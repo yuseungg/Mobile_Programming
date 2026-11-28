@@ -3,6 +3,7 @@
 // 시안: claude/여백-노트-디자인.md (홈 시안 · 조립 미리보기)
 // 그림 속 자리는 그림 크기에 대한 비율로 적는다 — 화면 너비가 달라도 같은 자리에 온다.
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
@@ -62,8 +63,9 @@ class TodayPoemNote extends StatelessWidget {
         if (limit != null) {
           noteW = math.min(noteW, math.max(limit / heightPerWidth, (full - 12) * 0.7));
         }
-        // 줄여도 왼쪽 페이지 끝은 화면 왼쪽에 붙인 채로 (시안 — 왼쪽 페이지가 화면 밖으로 이어진다)
-        final width = noteW >= full - 12 ? full : noteW + 12;
+        // 줄여도 왼쪽 페이지 끝은 화면 왼쪽에 붙인 채로 (시안 — 왼쪽 페이지가 화면 밖으로 이어진다).
+        // 오른쪽에 남는 자리(rightGap)에는 연필 · 지우개를 둔다
+        final width = full;
         final noteH = noteW / _noteAspect;
         final rightGap = width - noteW;
 
@@ -123,6 +125,14 @@ class TodayPoemNote extends StatelessWidget {
                 width: noteW * 0.4,
                 child: _StickyStartButton(onPressed: onStart),
               ),
+              // 노트를 줄여서 오른쪽에 빈자리가 생기면 책상 위 연필 · 지우개 (장식 — 누를 수 없음)
+              if (rightGap >= _deskItemsMinGap)
+                ..._deskItems(
+                  left: noteW,
+                  gap: rightGap,
+                  top: top + noteH * 0.22,
+                  maxHeight: noteH * 0.78,
+                ),
               Positioned(
                 right: rightGap + noteW * 0.07,
                 top: 0,
@@ -140,6 +150,85 @@ class TodayPoemNote extends StatelessWidget {
         ),
         );
       },
+    );
+  }
+}
+
+/// 노트 옆 빈자리가 이만큼은 돼야 연필 · 지우개를 놓는다
+const _deskItemsMinGap = 56.0;
+
+const _pencilAspect = 292 / 1284; // 너비 / 높이
+const _eraserAspect = 426 / 750; // 높이 / 너비
+
+/// 노트 오른쪽 빈자리(폭 [gap])에 세워 둔 연필과 그 아래 지우개
+List<Widget> _deskItems({
+  required double left,
+  required double gap,
+  required double top,
+  required double maxHeight,
+}) {
+  final pencilH =
+      math.min((gap * 0.3).clamp(18.0, 34.0) / _pencilAspect, maxHeight * 0.68);
+  final pencilW = pencilH * _pencilAspect;
+  final eraserW = math.min(gap * 0.72, 72.0);
+  final eraserH = eraserW * _eraserAspect;
+  return [
+    Positioned(
+      left: left + (gap - pencilW) / 2,
+      top: top,
+      width: pencilW,
+      height: pencilH,
+      child: const _DeskItem(AppImages.pencil),
+    ),
+    Positioned(
+      left: left + (gap - eraserW) / 2,
+      top: top + pencilH + 18,
+      width: eraserW,
+      height: eraserH,
+      child: const _DeskItem(AppImages.eraser),
+    ),
+  ];
+}
+
+/// 책상 위 소품 — 아래에 옅은 그림자를 깔아 종이 위에 놓인 것처럼
+class _DeskItem extends StatelessWidget {
+  const _DeskItem(this.image);
+
+  final String image;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget picture({ColorFilter? filter}) {
+      final img = Image.asset(
+        image,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+      );
+      return filter == null ? img : ColorFiltered(colorFilter: filter, child: img);
+    }
+
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Transform.translate(
+              offset: const Offset(2, 3),
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+                child: Opacity(
+                  opacity: 0.3,
+                  child: picture(
+                    filter: const ColorFilter.mode(
+                        AppColors.stickyShadow, BlendMode.srcIn),
+                  ),
+                ),
+              ),
+            ),
+            picture(),
+          ],
+        ),
+      ),
     );
   }
 }

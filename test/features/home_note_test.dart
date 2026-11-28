@@ -139,4 +139,31 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  testWidgets('노트 옆에 빈자리가 있으면 연필 · 지우개, 폰처럼 자리가 없으면 안 그린다', (tester) async {
+    Finder deskImage(String path) => find.byWidgetPredicate(
+        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == path);
+
+    // 태블릿(노트를 줄여 오른쪽이 빔)
+    tester.view.physicalSize = const Size(600, 960) * 3;
+    tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      onGenerateRoute: AppRouter.onGenerateRoute,
+      home: const TabShell(initialTab: AppTab.poems),
+    ));
+    await tester.pumpAndSettle();
+    final gapShown = deskImage(AppImages.pencil).evaluate().isNotEmpty;
+
+    // 노트가 화면 폭을 다 쓰면(아주 긴 화면) 자리가 없어 안 그린다
+    tester.view.physicalSize = const Size(390, 1400) * 3;
+    await tester.pumpAndSettle();
+    expect(deskImage(AppImages.pencil), findsNothing);
+    expect(deskImage(AppImages.eraser), findsNothing);
+    expect(tester.takeException(), isNull);
+    // 600 × 960은 노트가 줄어 빈자리가 생기는 크기 — 그때는 보인다
+    expect(gapShown, isTrue);
+  });
 }
