@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/models/poem.dart';
+import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/lined_note.dart';
 
 /// 책장에서 책 한 권의 상태 (11/28 결정)
@@ -258,7 +259,9 @@ class Bookshelf extends StatelessWidget {
 
   /// 대화 중인 시의 첫 낱말 — 읽어 주기(스크린 리더)에서 「'○○'에서 시작한 대화」로 알린다
   final String Function(String poemId) firstWordOf;
-  final ValueChanged<String> onOpen;
+
+  /// 책을 누르면 — 그 책의 자리와 표지를 함께 넘겨서 책이 펼쳐지며 S04로 갈 수 있게
+  final void Function(String poemId, BookOpenArgs from) onOpen;
 
   /// 책 표지는 시 순서대로 돌려 쓴다. 빨강 · 자주는 종이 위에서 어두워 보여 조금 밝힌다
   static const _covers = [
@@ -307,7 +310,7 @@ class Bookshelf extends StatelessWidget {
                         ribbonOver: ribbonOver,
                         state: stateOf(poems[i].poemId),
                         firstWord: firstWordOf(poems[i].poemId),
-                        onTap: () => onOpen(poems[i].poemId),
+                        onOpen: (from) => onOpen(poems[i].poemId, from),
                       ),
                     ],
                   ],
@@ -351,7 +354,7 @@ class _Book extends StatelessWidget {
     required this.ribbonOver,
     required this.state,
     required this.firstWord,
-    required this.onTap,
+    required this.onOpen,
   });
 
   final Poem poem;
@@ -361,7 +364,7 @@ class _Book extends StatelessWidget {
   final double ribbonOver;
   final BookState state;
   final String firstWord;
-  final VoidCallback onTap;
+  final ValueChanged<BookOpenArgs> onOpen;
 
   String get _stateLabel {
     switch (state) {
@@ -376,11 +379,34 @@ class _Book extends StatelessWidget {
     }
   }
 
+  /// 표지 그림 (리본 · 도장 없이) — 책 펼치기 동안 앞에 그린다
+  Widget _coverImage(String image, double brightness) {
+    return ColorFiltered(
+      colorFilter: brightnessFilter(brightness),
+      child: Image.asset(
+        image,
+        fit: BoxFit.fill,
+        errorBuilder: (context, error, stack) =>
+            const ColoredBox(color: AppColors.bookOlive),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final (image, brightness) = cover;
     final stateLabel = _stateLabel;
     final ribbonW = width * 0.26;
+
+    // 누른 순간 책 표지의 화면 위 자리를 재서 넘긴다
+    void onTap() {
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box?.localToGlobal(Offset(0, ribbonOver)) ?? Offset.zero;
+      onOpen(BookOpenArgs(
+        from: origin & Size(width, height),
+        cover: _coverImage(image, brightness),
+      ));
+    }
 
     return Semantics(
       button: true,
@@ -402,15 +428,7 @@ class _Book extends StatelessWidget {
                 top: ribbonOver,
                 width: width,
                 height: height,
-                child: ColorFiltered(
-                  colorFilter: brightnessFilter(brightness),
-                  child: Image.asset(
-                    image,
-                    fit: BoxFit.fill,
-                    errorBuilder: (context, error, stack) =>
-                        const ColoredBox(color: AppColors.bookOlive),
-                  ),
-                ),
+                child: _coverImage(image, brightness),
               ),
               // 표지 글씨 — 왼쪽 책등만큼 오른쪽으로
               Positioned(

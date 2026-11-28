@@ -9,6 +9,7 @@ import '../../data/models/poem.dart';
 import '../../data/models/reading.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories.dart';
+import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/paper_background.dart';
 import '../save/pending_saves.dart';
@@ -97,17 +98,19 @@ class _HomeScreenState extends State<HomeScreen> {
   // 읽기 화면에서 돌아오면 누적일수랑 읽음 표시 다시 불러옴
   // 대화했거나 저장한 시는 이어 읽을지 초기화할지 먼저 고르게 함 (11/25 회의)
   // 초기화하면 대화는 비고 저장은 남아서 해석까지 봄. 안 그러면 빈 대화로 S05가 열림
-  void openReading(String poemId) {
+  // [from]이 있으면 책장의 그 책이 펼쳐지며 S04로 (노트 디자인, 11/28)
+  void openReading(String poemId, [BookOpenArgs? from]) {
     Reading? reading = _readings[poemId];
     if (reading != null &&
         (reading.conversation.isNotEmpty || (reading.isSaved && reading.interpretation.isNotEmpty))) {
-      _askContinueOrReset(poemId);
+      _askContinueOrReset(poemId, from);
       return;
     }
-    Navigator.of(context).pushNamed(AppRoutes.reading(poemId)).then((_) => _load());
+    Navigator.of(context).pushNamed(AppRoutes.reading(poemId), arguments: from).then((_) => _load());
   }
 
-  Future<void> _askContinueOrReset(String poemId) async {
+  // 책 펼치기는 창에서 고른 뒤에 (11/28): 초기화 → 펼치며 S04, 이어 읽기 → 펼치지 않고 바로 S05
+  Future<void> _askContinueOrReset(String poemId, [BookOpenArgs? from]) async {
     bool? reset = await showModalBottomSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
@@ -148,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (await _confirmReset()) {
-      await _reset(poemId);
+      await _reset(poemId, from);
     }
   }
 
@@ -200,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // 지우고 나면 대화가 비어서 S04에서 첫 낱말부터 다시 씀
-  Future<void> _reset(String poemId) async {
+  Future<void> _reset(String poemId, [BookOpenArgs? from]) async {
     try {
       await Repositories.reading.resetReading(_userId, poemId);
     } catch (e) {
@@ -218,7 +221,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) {
       return;
     }
-    Navigator.of(context).pushNamed(AppRoutes.reading(poemId)).then((_) => _load());
+    Navigator.of(context).pushNamed(AppRoutes.reading(poemId), arguments: from).then((_) => _load());
   }
 
   // 이어 읽기는 읽기 화면 거치지 않고 바로 대화로. S05가 저장된 대화 불러와서 이어 감

@@ -173,6 +173,9 @@ class AppStrings {
   static String readingAppBarTitle(String author, String title) =>
       _t('$author 「$title」', '$author, “$title”');
   static String readingAuthorYear(String author, int year) => '$author · $year';
+  // 노트 쪽 넘기기 (S04, C) — 모서리 단추 · 읽어 주기
+  static String get pageNext => _t('다음 쪽', 'Next page');
+  static String get pagePrevious => _t('앞 쪽', 'Previous page');
   static String get readingStopGuide => _t(
         '마음이 멈춘 줄을 눌러 보세요. 아무것도 안 눌러도 됩니다.',
         'Tap a line where your mind paused. You can also tap nothing.',
