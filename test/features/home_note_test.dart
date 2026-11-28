@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/app/router.dart';
+import 'package:yeobaek/app/tab_shell.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
@@ -101,4 +102,27 @@ void main() {
     expect(bookTitleLines('봄은 고양이로다'), '봄은\n고양이로다');
     expect(bookTitleLines('The Road Not Taken'), 'The Road\nNot Taken');
   });
+
+  // 홈은 스크롤 없이 한 화면에 — 노트를 줄여서라도 책장이 탭바 위로 다 보이게
+  for (final size in const [Size(390, 844), Size(600, 960), Size(800, 1280)]) {
+    testWidgets('${size.width.toInt()} × ${size.height.toInt()}에서 책장까지 한 화면에', (tester) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        home: const TabShell(initialTab: AppTab.poems),
+      ));
+      await tester.pumpAndSettle();
+
+      final tabBarTop = tester.getRect(find.byType(NavigationBar)).top;
+      for (final poem in FakeData.poems) {
+        expect(tester.getRect(_book(poem.poemId)).bottom,
+            lessThanOrEqualTo(tabBarTop + 0.5), reason: poem.poemId);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

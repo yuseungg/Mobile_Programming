@@ -210,8 +210,11 @@ class _ReadingScreenState extends State<ReadingScreen> {
     if (full >= 8) return (lines: full.clamp(8, 16), compact: false);
     final compact = linesPerPageFor(usable - restCompact, ReadingNote.lineHeightFor(compact: true));
     if (compact >= 7) return (lines: compact.clamp(7, 16), compact: true);
-    final noteOnly = linesPerPageFor(usable - 200, ReadingNote.lineHeightFor(compact: false));
-    return (lines: noteOnly.clamp(6, 12), compact: false);
+    // 노트(병아리 · 머리말 · 쪽 넘기기 줄 포함)는 통째로 한 화면에 — 책 펼치기가 이 노트 자리로 커지므로
+    // 노트가 화면 밖으로 잘리면 펼쳐지는 책도 잘려 보인다
+    const noteChrome = 300.0;
+    final noteOnly = linesPerPageFor(usable - noteChrome, ReadingNote.lineHeightFor(compact: false));
+    return (lines: noteOnly.clamp(5, 12), compact: false);
   }
 
   @override
