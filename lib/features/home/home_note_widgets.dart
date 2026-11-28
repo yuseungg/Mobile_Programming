@@ -64,7 +64,7 @@ class TodayPoemNote extends StatelessWidget {
           noteW = math.min(noteW, math.max(limit / heightPerWidth, (full - 12) * 0.7));
         }
         // 줄여도 왼쪽 페이지 끝은 화면 왼쪽에 붙인 채로 (시안 — 왼쪽 페이지가 화면 밖으로 이어진다).
-        // 오른쪽에 남는 자리(rightGap)에는 연필 · 지우개를 둔다
+        // 오른쪽에 남는 자리(rightGap)에는 만년필 · 펜 꽂이를 둔다
         final width = full;
         final noteH = noteW / _noteAspect;
         final rightGap = width - noteW;
@@ -125,13 +125,13 @@ class TodayPoemNote extends StatelessWidget {
                 width: noteW * 0.4,
                 child: _StickyStartButton(onPressed: onStart),
               ),
-              // 노트를 줄여서 오른쪽에 빈자리가 생기면 책상 위 연필 · 지우개 (장식 — 누를 수 없음)
+              // 노트를 줄여서 오른쪽에 빈자리가 생기면 책상 위 만년필 · 펜 꽂이 (장식 — 누를 수 없음)
               if (rightGap >= _deskItemsMinGap)
                 ..._deskItems(
                   left: noteW,
                   gap: rightGap,
-                  top: top + noteH * 0.22,
-                  maxHeight: noteH * 0.78,
+                  noteTop: top,
+                  noteH: noteH,
                 ),
               Positioned(
                 right: rightGap + noteW * 0.07,
@@ -154,38 +154,39 @@ class TodayPoemNote extends StatelessWidget {
   }
 }
 
-/// 노트 옆 빈자리가 이만큼은 돼야 연필 · 지우개를 놓는다
+/// 노트 옆 빈자리가 이만큼은 돼야 만년필 · 펜 꽂이를 놓는다
 const _deskItemsMinGap = 56.0;
 
-const _pencilAspect = 292 / 1284; // 너비 / 높이
-const _eraserAspect = 426 / 750; // 높이 / 너비
+const _penAspect = 302 / 1286; // 너비 / 높이
+const _standAspect = 604 / 625; // 높이 / 너비
 
-/// 노트 오른쪽 빈자리(폭 [gap])에 세워 둔 연필과 그 아래 지우개
+/// 노트 오른쪽 빈자리(폭 [gap])에 비스듬히 세운 만년필(노트 높이의 2/3쯤)과 그 아래 펜 꽂이
 List<Widget> _deskItems({
   required double left,
   required double gap,
-  required double top,
-  required double maxHeight,
+  required double noteTop,
+  required double noteH,
 }) {
-  final pencilH =
-      math.min((gap * 0.3).clamp(18.0, 34.0) / _pencilAspect, maxHeight * 0.68);
-  final pencilW = pencilH * _pencilAspect;
-  final eraserW = math.min(gap * 0.72, 72.0);
-  final eraserH = eraserW * _eraserAspect;
+  // 만년필은 노트 세로의 2/3 — 빈자리가 좁으면 폭에 맞춰 줄인다
+  final penH = math.min(noteH * 2 / 3, gap * 0.55 / _penAspect);
+  final penW = penH * _penAspect;
+  final standW = math.min(gap * 0.5, 84.0);
+  final standH = standW * _standAspect;
+  final penTop = noteTop + noteH * 0.06;
   return [
     Positioned(
-      left: left + (gap - pencilW) / 2,
-      top: top,
-      width: pencilW,
-      height: pencilH,
-      child: const _DeskItem(AppImages.pencil),
+      left: left + (gap - penW) / 2,
+      top: penTop,
+      width: penW,
+      height: penH,
+      child: const _DeskItem(AppImages.fountainPen),
     ),
     Positioned(
-      left: left + (gap - eraserW) / 2,
-      top: top + pencilH + 18,
-      width: eraserW,
-      height: eraserH,
-      child: const _DeskItem(AppImages.eraser),
+      left: left + (gap - standW) / 2,
+      top: math.min(penTop + penH + 14, noteTop + noteH - standH),
+      width: standW,
+      height: standH,
+      child: const _DeskItem(AppImages.penStand),
     ),
   ];
 }
@@ -333,8 +334,11 @@ class _StickyStartButton extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ).copyWith(
-                  overlayColor: WidgetStatePropertyAll(
-                    AppColors.poemInk.withValues(alpha: 0.06),
+                  // 마우스를 올려도 포스트잇 위에 네모가 생기지 않게 — 누르는 순간만 아주 옅게
+                  overlayColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.pressed)
+                        ? AppColors.poemInk.withValues(alpha: 0.05)
+                        : Colors.transparent,
                   ),
                 ),
                 child: FittedBox(

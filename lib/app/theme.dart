@@ -81,8 +81,8 @@ class AppImages {
   static const highlighter = '$_dir/highlighter.png'; // 형광펜 자국 — 주 버튼 뒤
   static const tapeShort = '$_dir/tape_short.png'; // 짧은 종이테이프 — S05 AI 질문 메모지 모서리
   static const tapeLong = '$_dir/tape_long.png'; // 긴 종이테이프 — S05 위 고정 시 쪽지
-  static const pencil = '$_dir/pencil.png'; // 책상 위 연필 — 홈 노트 옆 빈자리 장식
-  static const eraser = '$_dir/eraser.png'; // 책상 위 지우개 — 홈 노트 옆 빈자리 장식
+  static const fountainPen = '$_dir/fountain_pen.png'; // 책상 위 만년필 — 홈 노트 옆 빈자리 장식
+  static const penStand = '$_dir/pen_stand.png'; // 만년필 꽂이 — 홈 노트 옆 빈자리 장식
 }
 
 /// 디자인 토큰 — 글꼴
