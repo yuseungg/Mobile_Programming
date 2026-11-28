@@ -66,8 +66,11 @@ class ReadingNote extends StatelessWidget {
         final innerTop = _pageTop / scale + 14;
         final innerBottom = _pageBottom / scale + 10;
         final linesH = AppText.noteLineHeight * linesPerPage;
+        // 여러 쪽이면 쪽 아래에 「< 앞 쪽 · 다음 쪽 >」 줄 — 글씨를 가리지 않게 따로 자리를 잡는다
+        final pagesH = linesH +
+            (pages.length > 1 ? PageFlipView.controlsHeight : 0);
         const headerH = 92.0; // 제목 48 + 시인 · 연도 30 + 틈
-        final noteH = innerTop + headerH + linesH + innerBottom;
+        final noteH = innerTop + headerH + pagesH + innerBottom;
 
         return SizedBox(
           width: width,
@@ -106,7 +109,7 @@ class ReadingNote extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
                     SizedBox(
-                      height: linesH,
+                      height: pagesH,
                       child: PageFlipView(
                         key: ValueKey(linesPerPage), // 화면 크기가 바뀌어 쪽이 다시 나뉘면 첫 쪽부터
                         pageCount: pages.length,

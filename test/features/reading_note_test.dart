@@ -47,6 +47,20 @@ void main() {
     expect(find.text('Two roads diverged in a yellow wood,'), findsNothing);
   });
 
+  testWidgets('쪽 넘기기 단추는 시 글씨를 가리지 않게 마지막 줄 아래에 있다', (tester) async {
+    await _open(tester, 'theroadnottaken');
+    final lastLine = tester.getRect(find.byType(NotePoemLine).last);
+    final next = tester.getRect(find.byTooltip(AppStrings.pageNext));
+    expect(next.top, greaterThanOrEqualTo(lastLine.bottom - 0.5));
+    expect(find.text(AppStrings.pageNext), findsOneWidget); // 작은 글씨로 「다음 쪽」
+
+    await tester.tap(find.byTooltip(AppStrings.pageNext));
+    await tester.pumpAndSettle();
+    final lastLine2 = tester.getRect(find.byType(NotePoemLine).last);
+    final previous = tester.getRect(find.byTooltip(AppStrings.pagePrevious));
+    expect(previous.top, greaterThanOrEqualTo(lastLine2.bottom - 0.5));
+  });
+
   testWidgets('줄을 누르면 멈춘 줄이 되고, 여러 쪽인 시면 포스트잇에 멈춘 줄 수', (tester) async {
     await _open(tester, 'theroadnottaken');
     final first = find.byType(NotePoemLine).first;

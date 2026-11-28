@@ -1,6 +1,7 @@
 // 주인: C — 노트 쪽 넘기기 (앱의 대표 모션, claude/여백-노트-디자인.md)
 //
-// - 오른쪽 아래 모서리를 누르거나 왼쪽으로 밀면 다음 쪽, 왼쪽 아래 모서리 · 오른쪽으로 밀면 앞 쪽
+// - 쪽 아래 「다음 쪽 >」을 누르거나 왼쪽으로 밀면 다음 쪽, 「< 앞 쪽」 · 오른쪽으로 밀면 앞 쪽
+//   (단추는 글씨를 가리지 않게 쪽 아래 따로 둔 줄에 — [controlsHeight])
 // - 쪽은 왼쪽 가장자리(제본 선)를 축으로 돌며 넘어간다 — 약 0.35초
 // - 모션 줄이기(접근성 설정)면 돌리지 않고 페이드
 // - 쪽이 하나면 넘기기 장치를 아예 두지 않는다
@@ -28,6 +29,9 @@ class PageFlipView extends StatefulWidget {
   final int initialPage;
   final ValueChanged<int>? onPageChanged;
   final Duration duration;
+
+  /// 쪽이 여럿일 때 쪽 아래에 붙는 넘기기 단추 줄의 높이 — 이만큼 자리를 더 잡아야 한다
+  static const controlsHeight = 40.0;
 
   @override
   State<PageFlipView> createState() => PageFlipViewState();
@@ -96,19 +100,43 @@ class PageFlipViewState extends State<PageFlipView>
               if (v < -150) next();
               if (v > 150) previous();
             },
-      child: Stack(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (reduced)
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 150),
-              child: KeyedSubtree(
-                key: ValueKey(_page),
-                child: widget.pageBuilder(context, _page),
+          Expanded(
+            child: reduced
+                ? AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 150),
+                    child: KeyedSubtree(
+                      key: ValueKey(_page),
+                      child: widget.pageBuilder(context, _page),
+                    ),
+                  )
+                : _flipping(context),
+          ),
+          if (widget.pageCount > 1)
+            SizedBox(
+              height: PageFlipView.controlsHeight,
+              child: Row(
+                children: [
+                  if (canGoPrevious)
+                    _PageButton(
+                      label: AppStrings.pagePrevious,
+                      icon: Icons.chevron_left,
+                      iconFirst: true,
+                      onTap: previous,
+                    ),
+                  const Spacer(),
+                  if (canGoNext)
+                    _PageButton(
+                      label: AppStrings.pageNext,
+                      icon: Icons.chevron_right,
+                      iconFirst: false,
+                      onTap: next,
+                    ),
+                ],
               ),
-            )
-          else
-            _flipping(context),
-          if (widget.pageCount > 1) ..._cornerButtons(),
+            ),
         ],
       ),
     );
@@ -160,57 +188,37 @@ class PageFlipViewState extends State<PageFlipView>
       },
     );
   }
-
-  List<Widget> _cornerButtons() {
-    return [
-      if (canGoPrevious)
-        Positioned(
-          left: 0,
-          bottom: 0,
-          child: _Corner(
-            label: AppStrings.pagePrevious,
-            icon: Icons.chevron_left,
-            onTap: previous,
-          ),
-        ),
-      if (canGoNext)
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: _Corner(
-            label: AppStrings.pageNext,
-            icon: Icons.chevron_right,
-            onTap: next,
-          ),
-        ),
-    ];
-  }
 }
 
-/// 모서리 넘기기 단추 — 누르는 자리는 48 × 48
-class _Corner extends StatelessWidget {
-  const _Corner({required this.label, required this.icon, required this.onTap});
+/// 쪽 아래 작은 글씨 단추 — 「< 앞 쪽」 · 「다음 쪽 >」. 누르는 자리는 높이 40
+class _PageButton extends StatelessWidget {
+  const _PageButton({
+    required this.label,
+    required this.icon,
+    required this.iconFirst,
+    required this.onTap,
+  });
 
   final String label;
   final IconData icon;
+  final bool iconFirst;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      onTap: onTap,
-      child: Tooltip(
-        message: label,
-        child: InkResponse(
-          onTap: onTap,
-          radius: 28,
-          child: SizedBox(
-            width: 48,
-            height: 48,
-            child: Icon(icon, color: AppColors.textSub),
+    final arrow = Icon(icon, size: 18, color: AppColors.textSub);
+    final text = Text(label, style: AppText.caption.copyWith(color: AppColors.textSub));
+    return Tooltip(
+      message: label,
+      excludeFromSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: iconFirst ? [arrow, text] : [text, arrow],
           ),
         ),
       ),
