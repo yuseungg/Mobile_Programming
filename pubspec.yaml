@@ -72,14 +72,15 @@ flutter:
     # 테마 이미지 — 머리 띠 · 마스코트 · 로고 · 질감 · 선반 (계절 테마)
     - assets/images/
 
-  # 글꼴 — 명조는 시·사용자 해석·앱 이름, 고딕은 앱 UI (기획서 부록 B)
+  # 글꼴 — 시는 교보손글씨 2020 박도연, 사용자 해석은 온글잎 범준필기체, 나머지는 고딕 (기획서 부록 B)
   # 시 본문은 네트워크 없이 보여야 하므로 앱에 직접 넣는다.
   fonts:
-    - family: NanumMyeongjo
+    - family: KyoboHand2020
       fonts:
-        - asset: assets/fonts/NanumMyeongjo-Regular.ttf
-        - asset: assets/fonts/NanumMyeongjo-Bold.ttf
-          weight: 700
+        - asset: assets/fonts/KyoboHandwriting2020pdy.ttf
+    - family: OwnglyphBeomjun
+      fonts:
+        - asset: assets/fonts/OwnglyphBeomjun.ttf
     - family: NotoSansKR
       fonts:
         - asset: assets/fonts/NotoSansKR-Regular.otf

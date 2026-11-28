@@ -21,12 +21,15 @@ class AppColors {
 }
 
 /// 디자인 토큰 — 글꼴
-/// 명조: 시 본문, 시 제목, 사용자가 쓴 해석, 앱 이름
-/// 고딕: AI 메시지, UI 라벨, 버튼, 설명
+/// 시: 시 본문, 시 제목, 시 인용 — 교보손글씨 2020 박도연
+/// 해석: 사용자가 쓴 해석 — 온글잎 범준필기체
+/// 고딕: 앱 이름, 첫 낱말, AI 메시지, UI 라벨, 버튼, 설명
+/// 글꼴 바꿀 땐 여기 이름만 바꾸면 됨 (화면은 AppText만 씀)
 class AppFonts {
   AppFonts._();
 
-  static const myeongjo = 'NanumMyeongjo';
+  static const poem = 'KyoboHand2020';
+  static const interpretation = 'OwnglyphBeomjun';
   static const gothic = 'NotoSansKR';
 }
 
@@ -34,65 +37,63 @@ class AppFonts {
 class AppText {
   AppText._();
 
-  // ── 명조 (시의 편) ──────────────────────────────
+  // ── 시 · 해석은 손글씨, 앱 이름 · 첫 낱말 · 동그라미 글자는 고딕 ──
   static const appName = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.gothic,
     fontSize: 44,
     fontWeight: FontWeight.w700,
     letterSpacing: 6,
     color: AppColors.text,
   );
   static const appNameSmall = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.gothic,
     fontSize: 22,
     fontWeight: FontWeight.w700,
     letterSpacing: 3,
     color: AppColors.text,
   );
   static const poemTitle = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.poem,
     fontSize: 24,
-    fontWeight: FontWeight.w700,
     color: AppColors.text,
   );
   static const poemTitleSmall = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.poem,
     fontSize: 18,
-    fontWeight: FontWeight.w700,
     color: AppColors.text,
   );
   static const poemLine = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.poem,
     fontSize: 17,
     height: 2.0,
     color: AppColors.text,
   );
   static const poemLineCompact = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.poem,
     fontSize: 14,
     height: 1.8,
     color: AppColors.text,
   );
   static const interpretation = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.interpretation,
     fontSize: 16,
     height: 1.85,
     color: AppColors.text,
   );
   static const interpretationLarge = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.interpretation,
     fontSize: 17,
     height: 1.9,
     color: AppColors.text,
   );
   static const poemQuote = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.poem,
     fontSize: 15,
     height: 1.6,
     color: AppColors.textSub,
   );
   static const firstWord = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.gothic,
     fontSize: 26,
     fontWeight: FontWeight.w700,
     color: AppColors.accent,
@@ -100,7 +101,7 @@ class AppText {
 
   /// 사용자 해석을 작게 (대조 화면, 공개 대화 상세)
   static const interpretationSmall = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.interpretation,
     fontSize: 15,
     height: 1.6,
     color: AppColors.text,
@@ -108,7 +109,7 @@ class AppText {
 
   /// 사용자 해석 미리보기 (공개 대화 카드, 두 줄 자르기)
   static const interpretationPreview = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.interpretation,
     fontSize: 13,
     height: 1.4,
     color: AppColors.text,
@@ -116,7 +117,7 @@ class AppText {
 
   /// 프로필 동그라미 안의 닉네임 첫 글자
   static const avatarInitial = TextStyle(
-    fontFamily: AppFonts.myeongjo,
+    fontFamily: AppFonts.gothic,
     fontSize: 28,
     fontWeight: FontWeight.w700,
     color: AppColors.accent,
