@@ -1,6 +1,4 @@
 // S08 · S09 노트 디자인 조각 — 주인: C (화면 로직은 community_*_screen, 주인 D)
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../app/strings.dart';
@@ -8,6 +6,7 @@ import '../../app/theme.dart';
 import '../../data/models/poem.dart';
 import '../../data/models/public_conversation.dart';
 import '../../shared/widgets/lined_note.dart';
+import '../../shared/widgets/nine_slice_image.dart';
 
 /// 그림자 진 종이 카드 (card_paper · card_paper_short를 9조각으로 늘린 것).
 /// 가장자리 그림자는 그대로 두고 가운데만 늘어난다. 그림을 못 읽으면 종이 색만 남는다.
@@ -33,17 +32,10 @@ class CardPaper extends StatelessWidget {
         return Stack(
           children: [
             Positioned.fill(
-              // 9조각은 그림이 칸보다 작아야만 그려진다 (아니면 assert).
-              // 카드가 그림보다 낮을 수 있어서 높이로도 맞춰 줄인다
-              child: LayoutBuilder(
-                builder: (context, box) => Image.asset(
-                  short ? AppImages.cardPaperShort : AppImages.cardPaper,
-                  scale: math.max(scale, imageH / box.maxHeight),
-                  centerSlice: slice,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.paper),
-                ),
+              child: NineSliceImage(
+                asset: short ? AppImages.cardPaperShort : AppImages.cardPaper,
+                imageWidth: _imageWidth,
+                centerSlice: slice,
               ),
             ),
             Padding(
