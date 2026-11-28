@@ -1,7 +1,7 @@
 // 주인: C — 책장의 책을 누르면 책이 커지며 표지가 열리고 읽기 화면(S04)이 된다 (약 0.7초)
 //
-// 앞 절반: 책이 누른 자리에서 화면 크기로 커진다 (표지가 앞을 가린다)
-// 뒤 절반: 표지가 왼쪽 가장자리(책등)를 축으로 열리며 안쪽 화면이 드러난다
+// 앞 절반: 책이 누른 자리에서 화면 가운데로 오며 손에 든 책 크기로 커진다
+// 뒤 절반: 표지가 왼쪽 가장자리(책등)를 축으로 열리고, 안쪽 화면이 책 크기에서 화면 전체로 펼쳐진다
 // 뒤로 가면 거꾸로 — 표지가 닫히고 책이 제자리로 줄어든다.
 // 모션 줄이기(접근성 설정)면 페이드만.
 import 'dart:math' as math;
@@ -114,11 +114,21 @@ class BookOpenTransition extends StatelessWidget {
                 .transform((t / _growEnd).clamp(0.0, 1.0).toDouble());
             final open = Curves.easeInOut.transform(
                 ((t - _growEnd) / (1 - _growEnd)).clamp(0.0, 1.0).toDouble());
-            final rect = Rect.lerp(from, screen, grow)!;
+            // 책은 화면 가운데에서 손에 든 책 크기까지만 커진다 (책 비율 그대로)
+            final bookW = math.min(screen.width * 0.58, 260.0);
+            final bookH = from.width > 0 ? bookW * from.height / from.width : bookW * 1.34;
+            final held = Rect.fromCenter(
+              center: screen.center,
+              width: bookW,
+              height: math.min(bookH, screen.height * 0.7),
+            );
+            final coverRect = Rect.lerp(from, held, grow)!;
+            // 표지가 열리는 동안 안쪽 화면이 책 크기에서 화면 전체로 펼쳐진다
+            final rect = open == 0 ? coverRect : Rect.lerp(held, screen, open)!;
 
             return Stack(
               children: [
-                // 안쪽 화면은 책 자리만큼만 보인다 (나머지는 아래 홈이 그대로 보임)
+                // 안쪽 화면은 이 자리만큼만 보인다 (나머지는 아래 홈이 그대로 보임)
                 Positioned.fromRect(
                   rect: rect,
                   child: ClipRect(
@@ -138,7 +148,7 @@ class BookOpenTransition extends StatelessWidget {
                 // 표지 — 커지는 동안 앞을 가리고, 그다음 책등을 축으로 열린다
                 if (open < 1)
                   Positioned.fromRect(
-                    rect: rect,
+                    rect: coverRect,
                     child: IgnorePointer(
                       child: Transform(
                         alignment: Alignment.centerLeft,
