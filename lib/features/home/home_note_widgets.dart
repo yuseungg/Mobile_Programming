@@ -336,6 +336,11 @@ class Bookshelf extends StatelessWidget {
   }
 }
 
+/// 표지 위 글씨 그림자 — 표지 그림의 결 · 밝은 얼룩 위에서도 글씨가 묻히지 않게 (A 리뷰 #75)
+const _coverTextShadow = [
+  Shadow(color: AppColors.bookTextShadow, blurRadius: 2, offset: Offset(0, 1)),
+];
+
 class _Book extends StatelessWidget {
   const _Book({
     super.key,
@@ -424,6 +429,7 @@ class _Book extends StatelessWidget {
                           style: AppText.poemHandSmall.copyWith(
                             color: AppColors.bookTitle,
                             height: 1.15,
+                            shadows: _coverTextShadow,
                           ),
                         ),
                       ),
@@ -433,7 +439,10 @@ class _Book extends StatelessWidget {
                       fit: BoxFit.scaleDown,
                       child: Text(
                         poem.author,
-                        style: AppText.caption.copyWith(color: AppColors.bookAuthor),
+                        style: AppText.caption.copyWith(
+                          color: AppColors.bookAuthor,
+                          shadows: _coverTextShadow,
+                        ),
                       ),
                     ),
                   ],
