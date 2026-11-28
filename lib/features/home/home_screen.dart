@@ -262,7 +262,8 @@ class _HomeScreenState extends State<HomeScreen> {
       body: PaperBackground(
         child: SafeArea(
           bottom: false,
-          child: ListView(
+          child: LayoutBuilder(
+            builder: (context, viewport) => ListView(
             // 태블릿에서는 노트 · 책장 · 포스트잇을 가운데 한 폭으로 모은다
             padding: EdgeInsets.fromLTRB(
               AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
@@ -288,6 +289,8 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 4),
               TodayPoemNote(
                 poem: poem,
+                // 홈이 한 화면에 들어가게: 위 누적일수 · 아래 책장 제목 · 책장 · 여백을 뺀 높이
+                maxHeight: viewport.maxHeight - _homeFixedHeight(viewport.maxWidth),
                 // 포스트잇으로 열어도 아래 책장의 그 시 책이 펼쳐지며 S04로
                 onStart: () => openReading(
                   poem.poemId,
@@ -314,8 +317,15 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
+          ),
         ),
       ),
     );
+  }
+
+  // 홈에서 노트 말고 늘 필요한 높이 — 누적일수 · 틈 · 「시 목록」 · 책장 · 아래 여백
+  double _homeFixedHeight(double width) {
+    final content = width - 2 * AppLayout.sidePadding(MediaQuery.sizeOf(context).width);
+    return 22 + 4 + 24 + 24 + 12 + Bookshelf.heightFor(content) + 28;
   }
 }

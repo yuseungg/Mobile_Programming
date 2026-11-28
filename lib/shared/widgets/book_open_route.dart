@@ -114,6 +114,19 @@ class BookOpenTransition extends StatelessWidget {
   /// 앞 절반은 커지기, 뒤 절반은 표지 열기
   static const _growEnd = 0.5;
 
+  /// [target] 안에 들어가는 책 — 누른 책과 같은 비율, 노트 높이에 맞추고 왼쪽 위에 붙인다
+  Rect _bookInside(Rect target) {
+    if (from.width <= 0 || from.height <= 0) return target;
+    final aspect = from.width / from.height; // 너비 / 높이
+    var w = target.height * aspect;
+    var h = target.height;
+    if (w > target.width) {
+      w = target.width;
+      h = w / aspect;
+    }
+    return Rect.fromLTWH(target.left, target.top, w, h);
+  }
+
   /// 갈 자리를 모를 때: 화면 가운데, 손에 든 책 크기 (책 비율 그대로)
   Rect _heldBook(Rect screen) {
     final bookW = math.min(screen.width * 0.58, 260.0);
@@ -145,10 +158,19 @@ class BookOpenTransition extends StatelessWidget {
                 .transform((t / _growEnd).clamp(0.0, 1.0).toDouble());
             final open = Curves.easeInOut.transform(
                 ((t - _growEnd) / (1 - _growEnd)).clamp(0.0, 1.0).toDouble());
-            final held = targetListenable?.value ?? _heldBook(screen);
-            final coverRect = Rect.lerp(from, held, grow)!;
-            // 표지가 열리는 동안 노트 둘레가 펼쳐져 화면 전체가 된다
-            final rect = open == 0 ? coverRect : Rect.lerp(held, screen, open)!;
+            // 노트 자리 — 화면 밖으로 나가면 보이는 만큼만 (잘린 채로 펼쳐지지 않게)
+            final target = (targetListenable?.value ?? _heldBook(screen))
+                .intersect(screen);
+            // 앞 절반: 책 비율 그대로 커져서 노트 높이에 맞춘 책이 된다 (노트 왼쪽 · 위에 붙여서)
+            final asBook = _bookInside(target);
+            // 뒤 절반: 표지가 열리며 책 폭이 노트 폭으로 넓어진다 → 다 열리면 노트와 딱 맞는다
+            final coverRect = open == 0
+                ? Rect.lerp(from, asBook, grow)!
+                : Rect.lerp(asBook, target, open)!;
+            // 안쪽 화면은 표지 자리만큼 보이다가, 다 열리면 노트 둘레가 펼쳐져 화면 전체가 된다
+            final rect = open == 0
+                ? coverRect
+                : Rect.lerp(coverRect, screen, Curves.easeIn.transform(open))!;
 
             return Stack(
               children: [

@@ -22,10 +22,23 @@ enum BookState { none, reading, saved }
 /// 오늘의 시 — 펼친 노트 위에 제목 · 시인 · 첫 두 줄, 오른쪽 아래 포스트잇 「혼자 읽기 시작」,
 /// 오른쪽 위 모서리에 책 읽는 병아리, 아래로 갈색 책갈피 리본.
 class TodayPoemNote extends StatelessWidget {
-  const TodayPoemNote({super.key, required this.poem, required this.onStart});
+  const TodayPoemNote({
+    super.key,
+    required this.poem,
+    required this.onStart,
+    this.maxHeight,
+  });
 
   final Poem poem;
   final VoidCallback onStart;
+
+  /// 이 노트(병아리 · 리본 포함)가 차지해도 되는 높이 — 홈이 한 화면에 들어가게 홈이 계산해 준다.
+  /// 넘치면 노트를 작게 해서 가운데에 둔다. 비우면 폭에 맞춘 크기 그대로
+  final double? maxHeight;
+
+  /// 노트 폭 1에 대한 이 위젯 전체 높이 (병아리가 걸친 위쪽 + 노트 + 아래로 늘어진 리본)
+  static const heightPerWidth =
+      0.17 * _mascotAspect * 0.8 + 1 / _noteAspect + 0.05 * _ribbonAspect * 0.45;
 
   // note_home.png 1141 × 1013 — 오른쪽 페이지가 그림의 이 비율 안에 있다
   static const _noteAspect = 1141 / 1013;
@@ -41,9 +54,16 @@ class TodayPoemNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
+        final full = constraints.maxWidth;
         // 왼쪽 페이지 끝은 화면 왼쪽에 붙이고, 오른쪽은 조금 띄운다 (시안). 태블릿에서는 너무 커지지 않게
-        final noteW = math.min(width - 12, 560.0);
+        var noteW = math.min(full - 12, 560.0);
+        // 화면이 짧으면 노트를 줄여 홈이 한 화면에 들어가게 — 너무 작아지지는 않게(폭의 70%까지)
+        final limit = maxHeight;
+        if (limit != null) {
+          noteW = math.min(noteW, math.max(limit / heightPerWidth, (full - 12) * 0.7));
+        }
+        // 줄였으면 가운데로 (그때만 왼쪽 페이지 끝이 화면 끝에서 떨어진다)
+        final width = noteW >= full - 12 ? full : noteW + 12;
         final noteH = noteW / _noteAspect;
         final rightGap = width - noteW;
 
@@ -55,7 +75,8 @@ class TodayPoemNote extends StatelessWidget {
         final ribbonH = ribbonW * _ribbonAspect;
         final ribbonHang = ribbonH * 0.45; // 노트 아래로 늘어진 길이
 
-        return SizedBox(
+        return Center(
+          child: SizedBox(
           width: width,
           height: top + noteH + ribbonHang,
           child: Stack(
@@ -115,6 +136,7 @@ class TodayPoemNote extends StatelessWidget {
               ),
             ],
           ),
+        ),
         );
       },
     );
@@ -278,6 +300,14 @@ class Bookshelf extends StatelessWidget {
 
   static const _bookAspect = 406 / 303; // 높이 / 너비
   static const _shelfAspect = 137 / 1412;
+
+  /// 폭 [width]일 때 책장 전체 높이 — 홈이 한 화면에 들어가게 노트 크기를 정할 때 쓴다
+  static double heightFor(double width) {
+    final shelfW = math.min(width - 32, 520.0);
+    final gap = shelfW * 0.035;
+    final bookW = math.min((shelfW * 0.9 - gap * 3) / 4, 120.0);
+    return bookW * 0.12 + bookW * _bookAspect + shelfW * _shelfAspect * 0.45;
+  }
 
   @override
   Widget build(BuildContext context) {
