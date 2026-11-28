@@ -12,11 +12,11 @@ import 'package:yeobaek/shared/widgets/app_loading.dart';
 import '../support/pump.dart';
 import '../support/stub_reading_source.dart';
 
-/// 근거 10행만 가진 전문가 해석
-const expertAtLine10 = ExpertInterpretation(
+/// 근거 9행(서시의 마지막 행)만 가진 전문가 해석
+const expertAtLastLine = ExpertInterpretation(
   label: '전문가 해석 T',
   stance: '테스트용 입장',
-  claims: [Claim(lines: [10], point: '주장')],
+  claims: [Claim(lines: [9], point: '주장')],
 );
 
 void main() {
@@ -50,11 +50,11 @@ void main() {
     expect(find.text(AppStrings.comparisonRelationSameLines), findsNothing);
   });
 
-  testWidgets('서시 — 전문가 B는 10행을 중심으로 읽었다고 나온다', (tester) async {
+  testWidgets('서시 — 전문가 B는 9행을 중심으로 읽었다고 나온다', (tester) async {
     await openSeosi(tester);
 
     expect(
-      find.text(AppStrings.comparisonRelationDifferentLines(const [10])),
+      find.text(AppStrings.comparisonRelationDifferentLines(const [9])),
       findsOneWidget,
     );
   });
@@ -117,7 +117,7 @@ void main() {
           poemId: 'seosi',
           source: StubReadingSource(
             readings: {'seosi': FakeData.myReadings['seosi']!},
-            experts: const {'seosi': [expertAtLine10]},
+            experts: const {'seosi': [expertAtLastLine]},
             // comparisonTexts를 주지 않는다 → 폴백이 관계 한 줄을 채운다
           ),
         ),
@@ -126,7 +126,7 @@ void main() {
     await pumpUntilLoaded(tester);
 
     expect(
-      find.text(AppStrings.comparisonRelationDifferentLines(const [10])),
+      find.text(AppStrings.comparisonRelationDifferentLines(const [9])),
       findsOneWidget,
     );
   });

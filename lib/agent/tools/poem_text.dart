@@ -28,7 +28,7 @@ String normalizeQuote(String text) {
 /// 공백만 한 칸으로 줄인다. 사용자 말 안에 구절이 들어 있는지 볼 때 쓴다.
 String collapseSpaces(String text) => text.replaceAll(_spaces, ' ').trim();
 
-/// 글에서 "N행"(영어는 "line N")으로 짚은 행 번호. 나온 순서대로, 시에 실제로 있는 행만 (1부터, 빈 줄 제외)
+/// 글에서 "N행"(영어는 "line N")으로 짚은 행 번호. 나온 순서대로, 시에 실제로 있는 행만 (1부터)
 List<int> lineNosMentioned(String text, Poem poem) {
   final lineNos = <int>[];
   final mentioned = [

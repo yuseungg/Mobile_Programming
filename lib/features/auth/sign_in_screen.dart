@@ -77,8 +77,8 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 앱 이름 아래 한 줄 — 서시 10행
-    final quote = FakeData.poemById('seosi').lineAt(10);
+    // 앱 이름 아래 한 줄 — 서시 9행 (마지막 행)
+    final quote = FakeData.poemById('seosi').lineAt(9);
 
     return Scaffold(
       body: Stack(

@@ -181,7 +181,7 @@ void main() {
 
   test('시에 없는 행 번호를 부르면 쓰지 않는다', () async {
     final transport = _ScriptedTransport([
-      _text('11행에서 두 읽기가 만나요.'), // 서시는 10행까지다
+      _text('10행에서 두 읽기가 만나요.'), // 서시는 9행까지다
       _text('12행에서 두 읽기가 만나요.'),
     ]);
 

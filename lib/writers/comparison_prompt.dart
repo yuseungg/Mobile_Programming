@@ -53,7 +53,7 @@ Rules
 - Do not correct the user's reading. Do not call it lacking, and do not teach what was missed.
 - Put in quotation marks only words that appear exactly in the materials below, in their original language.
   Never put a translation inside quotation marks.
-- Call lines "line N". Lines are counted from 1, and the blank line between stanzas also takes a number.
+- Call lines "line N". Lines are counted from 1. The gap between stanzas is not a line and takes no number.
   The last line of the poem is line ${request.poem.lines.length}. Never name a larger number.
 - Do not state meanings, such as "this means ..." or "this symbolizes ...".
 - Never use words like $forbiddenWords.
@@ -79,7 +79,7 @@ String _koreanSystemPrompt(ComparisonRequest request, Tone tone) {
 - 공통점을 먼저 적는다. 두 읽기가 함께 본 행이 있으면 그 행에서 출발한다.
 - 사용자의 읽기를 고치지 않는다. 모자라다고 하지 않고, 놓친 것을 가르치지 않는다.
 - 아래에 준 재료에 없는 말을 따옴표에 넣지 않는다. 인용은 재료에 있는 그대로만 옮긴다.
-- 행은 "N행"이라고 부른다. 행 번호는 1부터 세고, 연을 나누는 빈 줄도 번호를 하나 차지한다.
+- 행은 "N행"이라고 부른다. 행 번호는 1부터 세고, 연을 나누는 빈 자리는 번호를 차지하지 않는다.
   준 시의 마지막 행은 ${request.poem.lines.length}행이다. 그보다 큰 번호를 부르지 않는다.
 - "~을 뜻한다", "~을 상징한다"처럼 단정하지 않는다. "~입니다" 대신 "~요"로 적는다.
 - $forbiddenWords 같은 말은 쓰지 않는다.
