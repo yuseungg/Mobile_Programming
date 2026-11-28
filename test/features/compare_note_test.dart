@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/features/compare/compare_note_widgets.dart';
 import 'package:yeobaek/features/compare/comparison_screen.dart';
 import 'package:yeobaek/shared/widgets/note_buttons.dart';
@@ -12,7 +13,8 @@ import 'package:yeobaek/shared/widgets/note_sheet.dart';
 import '../support/pump.dart';
 import '../support/stub_reading_source.dart';
 
-Future<void> _open(WidgetTester tester, {Size size = const Size(600, 960)}) async {
+Future<void> _open(WidgetTester tester,
+    {Size size = const Size(600, 960), Reading? reading}) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
@@ -23,7 +25,7 @@ Future<void> _open(WidgetTester tester, {Size size = const Size(600, 960)}) asyn
       home: ComparisonScreen(
         poemId: 'seosi',
         source: StubReadingSource(
-          readings: {'seosi': FakeData.myReadings['seosi']!},
+          readings: {'seosi': reading ?? FakeData.myReadings['seosi']!},
           experts: {'seosi': FakeData.expertInterpretations['seosi']!},
         ),
       ),
@@ -39,12 +41,40 @@ void main() {
     expect(find.byType(MyInterpretationNote), findsOneWidget);
     expect(find.byType(NoteSheet), findsOneWidget);
 
-    final mine = tester.widget<Text>(
-      find.text(FakeData.myReadings['seosi']!.interpretation),
-    );
-    expect(mine.style?.fontFamily, AppFonts.handwriting);
-    expect(mine.style?.color, AppColors.myInk);
+    final mine = tester
+        .widgetList<Text>(find.descendant(
+          of: find.byType(MyInterpretationNote),
+          matching: find.byType(Text),
+        ))
+        .where((t) => t.style?.fontFamily == AppFonts.handwriting);
+    expect(mine, isNotEmpty);
+    expect(mine.first.style?.color, AppColors.myInk);
     expect(find.text(AppStrings.comparisonMine(const [6])), findsOneWidget);
+  });
+
+  testWidgets('짧은 해석은 한 쪽 — 넘기기 단추 없음', (tester) async {
+    await _open(tester,
+        reading: const Reading(
+            poemId: 'seosi', interpretation: '짧은 해석', evidenceLines: [6], isSaved: true));
+    expect(find.text('짧은 해석'), findsOneWidget);
+    expect(find.text(AppStrings.pageNext), findsNothing);
+  });
+
+  testWidgets('노트보다 긴 해석은 쪽을 나누고 「다음 쪽」으로 넘긴다', (tester) async {
+    final long = List.generate(30, (i) => '${i + 1}번째 줄').join('\n');
+    await _open(tester,
+        reading: Reading(
+            poemId: 'seosi', interpretation: long, evidenceLines: const [6], isSaved: true));
+    expect(find.text('1번째 줄'), findsOneWidget);
+    expect(find.text('30번째 줄'), findsNothing);
+    expect(find.text(AppStrings.pageNext), findsOneWidget);
+
+    // 노트 높이는 쪽 수와 상관없이 그대로 — 한 쪽 줄 수만큼
+    final h = tester.getSize(find.byType(MyInterpretationNote)).height;
+    await tester.tap(find.text(AppStrings.pageNext));
+    await tester.pumpAndSettle();
+    expect(find.text('1번째 줄'), findsNothing);
+    expect(tester.getSize(find.byType(MyInterpretationNote)).height, h);
   });
 
   testWidgets('전문가 해석은 종이 한 장씩, 테이프는 번갈아', (tester) async {
