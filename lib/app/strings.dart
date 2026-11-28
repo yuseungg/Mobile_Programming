@@ -343,19 +343,24 @@ class AppStrings {
   static String get noticeUnavailableAction => _t('다시 시도', 'Try again');
 
   // ── S09 대화 보기 (D) ─────────────────────────
+  /// 노트 디자인 (11/29) 화면 제목 — 시인 · 시 제목은 옆에 작게 따로 붙인다
+  static String get communityDetailHeading =>
+      _t('한 사람의 대화', "One reader's conversation");
+  static String get communityDetailEvidenceLabel =>
+      _t('확인된 근거', 'Confirmed evidence');
   static String communityDetailTitle(String poemTitle) =>
       _t('$poemTitle · 읽은이의 대화', "$poemTitle · A reader's conversation");
-  static String get communityDetailFirstWord => _t('1. 첫 낱말', '1. First word');
+  static String get communityDetailFirstWord => _t('1  처음 떠오른 낱말', '1  First word');
   static String get communityDetailFirstWordCaption => _t(
         '시를 읽고 가장 먼저 떠올린 말',
         'The first word that came to mind after reading',
       );
   static String get communityDetailFirstWordNote => _t(
-        '이 낱말에서 AI와의 대화가 시작되었습니다.',
+        '이 낱말에서 AI와의 대화가 시작됐어요.',
         'The conversation with AI began from this word.',
       );
   static String get communityDetailSummary =>
-      _t('2. 대화 과정', '2. How the conversation went');
+      _t('2  대화의 흐름', '2  How the conversation went');
 
   /// 요약을 모델이 쓰지 못했을 때 (키 없음 · 실패 · 취소). 사실만 적는다.
   static String communitySummaryFallback(String firstWord, int questionCount) =>
@@ -377,7 +382,7 @@ class AppStrings {
         'Confirmed evidence: ${lineList(lines)}',
       );
   static String get communityDetailInterpretation =>
-      _t('3. 최종 해석', '3. Final interpretation');
+      _t('3  끝에 남긴 해석', '3  The interpretation they left');
   static String get communityDetailInterpretationCaption => _t(
         '대화를 거쳐 도달한 고유한 생각',
         'A thought of their own, reached through the conversation',
@@ -385,7 +390,7 @@ class AppStrings {
   static String communityDetailEmpathyCount(int count) =>
       _t('공감 $count', 'Empathy $count');
   static String get communityDetailEmpathyNote => _t(
-        '공감은 우열이나 순위에 반영되지 않습니다.',
+        '공감은 순위나 평가에 쓰이지 않아요.',
         'Empathy is never used for ranking or rating.',
       );
   static String get communityDetailEmpathyFailed => _t(
