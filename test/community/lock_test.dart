@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/features/community/community_detail_screen.dart';
 import 'package:yeobaek/features/community/community_list_screen.dart';
+import 'package:yeobaek/features/community/community_note_widgets.dart';
 import 'package:yeobaek/features/community/locked_notice.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/models/chat_message.dart';
@@ -26,7 +27,7 @@ void main() {
 
       expect(find.byType(LockedNotice), findsNothing);
       expect(find.text(AppStrings.communityLockedTitle), findsNothing);
-      expect(find.textContaining('#'), findsWidgets); // 첫 낱말 태그
+      expect(find.byType(ConversationCard), findsWidgets); // 대화 카드 (노트 디자인 11/29 — 첫 낱말은 # 대신 동그라미)
     });
 
     testWidgets('S06에서 저장하면 그 시의 잠금이 풀린다 (저장소 연결)', (tester) async {
@@ -62,7 +63,7 @@ void main() {
       expect(find.text(AppStrings.communityLockedTitle), findsOneWidget);
       expect(find.text(AppStrings.communityLockedBody), findsOneWidget);
       // 남의 대화는 한 장도 남아 있지 않다
-      expect(find.textContaining('#'), findsNothing);
+      expect(find.byType(ConversationCard), findsNothing);
     });
 
     testWidgets('잠긴 시 칩에는 자물쇠가 붙는다', (tester) async {
@@ -87,7 +88,7 @@ void main() {
       await tester.tap(find.text('서시'));
       await tester.pumpAndSettle();
       expect(find.byType(LockedNotice), findsNothing);
-      expect(find.textContaining('#'), findsWidgets);
+      expect(find.byType(ConversationCard), findsWidgets);
     });
   });
 
