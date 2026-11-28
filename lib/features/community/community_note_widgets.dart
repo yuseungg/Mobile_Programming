@@ -1,4 +1,6 @@
 // S08 · S09 노트 디자인 조각 — 주인: C (화면 로직은 community_*_screen, 주인 D)
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/strings.dart';
@@ -31,13 +33,17 @@ class CardPaper extends StatelessWidget {
         return Stack(
           children: [
             Positioned.fill(
-              child: Image.asset(
-                short ? AppImages.cardPaperShort : AppImages.cardPaper,
-                scale: scale,
-                centerSlice: slice,
-                fit: BoxFit.fill,
-                errorBuilder: (context, error, stack) =>
-                    const ColoredBox(color: AppColors.paper),
+              // 9조각은 그림이 칸보다 작아야만 그려진다 (아니면 assert).
+              // 카드가 그림보다 낮을 수 있어서 높이로도 맞춰 줄인다
+              child: LayoutBuilder(
+                builder: (context, box) => Image.asset(
+                  short ? AppImages.cardPaperShort : AppImages.cardPaper,
+                  scale: math.max(scale, imageH / box.maxHeight),
+                  centerSlice: slice,
+                  fit: BoxFit.fill,
+                  errorBuilder: (context, error, stack) =>
+                      const ColoredBox(color: AppColors.paper),
+                ),
               ),
             ),
             Padding(
