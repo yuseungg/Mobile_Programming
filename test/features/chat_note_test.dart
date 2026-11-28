@@ -1,0 +1,63 @@
+// S05 대화 노트 디자인 (11/29) — 시 쪽지 · 테이프 메모지 · 파란 잉크 · 포스트잇 입력
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/app/theme.dart';
+import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/repositories.dart';
+import 'package:yeobaek/features/chat/chat_note_widgets.dart';
+import 'package:yeobaek/features/chat/chat_screen.dart';
+import 'package:yeobaek/shared/widgets/note_buttons.dart';
+
+Future<void> _open(WidgetTester tester, String poemId,
+    {Size size = const Size(600, 960)}) async {
+  tester.view.physicalSize = size * 3;
+  tester.view.devicePixelRatio = 3;
+  tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+      MaterialApp(theme: buildAppTheme(), home: ChatScreen(poemId: poemId)));
+  await tester.pump(const Duration(seconds: 1)); // 가짜 에이전트 첫 질문
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    Repositories.useFakes(signedInUserId: FakeData.myUserId);
+  });
+
+  testWidgets('위에 시 쪽지(행 번호), AI 질문은 테이프 메모지, 내 답은 노트 위 손글씨', (tester) async {
+    await _open(tester, 'jindallae'); // 가짜 데이터: 대화 중인 시
+    expect(find.byType(PinnedPoemSlip), findsOneWidget);
+    expect(find.text('1'), findsWidgets); // 행 번호
+    expect(find.byType(TapedMemo), findsWidgets);
+
+    final user = FakeData.myReadings['jindallae']!.conversation
+        .firstWhere((m) => m.isUser);
+    final text = tester.widget<Text>(find.text(user.text).first);
+    expect(text.style?.fontFamily, AppFonts.handwriting);
+    expect(text.style?.color, AppColors.myInk);
+  });
+
+  testWidgets('정리하기는 형광펜(속은 FilledButton), 힌트는 글씨 단추', (tester) async {
+    await _open(tester, 'seosi');
+    expect(
+      find.widgetWithText(FilledButton, AppStrings.chatSummarizeButton),
+      findsOneWidget,
+    );
+    expect(find.byType(HighlighterButton), findsOneWidget);
+    expect(find.text(AppStrings.chatHintButton), findsOneWidget);
+    expect(find.text(AppStrings.chatSendButton), findsOneWidget);
+  });
+
+  for (final size in const [Size(600, 960), Size(800, 1280), Size(390, 844), Size(360, 640)]) {
+    testWidgets('${size.width.toInt()} × ${size.height.toInt()}에서 넘치지 않고 입력 · 버튼이 화면 안에', (tester) async {
+      await _open(tester, 'theroadnottaken', size: size);
+      expect(tester.takeException(), isNull);
+      final summarize = tester.getRect(find.byType(HighlighterButton));
+      expect(summarize.bottom, lessThanOrEqualTo(size.height - 48 + 0.5));
+    });
+  }
+}

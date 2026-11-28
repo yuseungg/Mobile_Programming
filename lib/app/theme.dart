@@ -32,6 +32,8 @@ class AppColors {
   static const sticky = Color(0xFFFBE3AE); // 포스트잇
   static const stickyShadow = Color(0x332A1A08); // 포스트잇 · 종이 그림자
   static const highlighter = Color(0xFFFCCE57); // 형광펜
+  static const pencil = Color(0xFF8C7B68); // 연필 점선 — AI가 지금 가리키는 줄 (S05)
+  static const memo = Color(0xFFFBF7EF); // 테이프로 붙인 메모지 — AI 질문 (S05)
   static const pausedUnderline = Color(0xFFB5582A); // 멈춘 줄 밑줄
   static const tabSelected = accent; // 선택된 탭
   static const ribbonBrown = Color(0xFF7A4A26); // 노트 아래 책갈피 리본 (주황 리본에 입히는 색)
@@ -77,6 +79,8 @@ class AppImages {
   static const pageSingle = '$_dir/page_single.png'; // 노트 종이 한 장 — 쪽 넘길 때 넘어가는 쪽
   static const stickyLarge = '$_dir/sticky_large.png'; // S04 아래 큰 포스트잇
   static const highlighter = '$_dir/highlighter.png'; // 형광펜 자국 — 주 버튼 뒤
+  static const tapeShort = '$_dir/tape_short.png'; // 짧은 종이테이프 — S05 AI 질문 메모지 모서리
+  static const tapeLong = '$_dir/tape_long.png'; // 긴 종이테이프 — S05 위 고정 시 쪽지
 }
 
 /// 디자인 토큰 — 글꼴
