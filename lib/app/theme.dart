@@ -46,6 +46,17 @@ class AppColors {
   static const bookAuthor = Color(0xFFF3E6D2); // 책 표지 위 시인 (불투명 — 네 표지 모두 4.6:1 이상, A 리뷰 #75)
 }
 
+/// 노트 디자인 화면의 내용 폭 — 태블릿(동료 평가 기기)에서는 가운데 이 폭으로 모은다
+class AppLayout {
+  AppLayout._();
+
+  static const maxContentWidth = 600.0;
+
+  /// 화면 폭 [width]에서 내용을 가운데로 모으는 좌우 여백 (폰에서는 0)
+  static double sidePadding(double width) =>
+      width > maxContentWidth ? (width - maxContentWidth) / 2 : 0;
+}
+
 /// 노트 디자인 이미지 경로 (assets/images/note/). 화면에서는 이 이름만 쓴다.
 class AppImages {
   AppImages._();

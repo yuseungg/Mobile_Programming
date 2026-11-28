@@ -265,7 +265,13 @@ class _HomeScreenState extends State<HomeScreen> {
         child: SafeArea(
           bottom: false,
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 28),
+            // 태블릿에서는 노트 · 책장 · 포스트잇을 가운데 한 폭으로 모은다
+            padding: EdgeInsets.fromLTRB(
+              AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
+              0,
+              AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
+              28,
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
