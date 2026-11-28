@@ -33,7 +33,7 @@ class TodayPoemNote extends StatelessWidget {
   final VoidCallback onStart;
 
   /// 이 노트(병아리 · 리본 포함)가 차지해도 되는 높이 — 홈이 한 화면에 들어가게 홈이 계산해 준다.
-  /// 넘치면 노트를 작게 해서 가운데에 둔다. 비우면 폭에 맞춘 크기 그대로
+  /// 넘치면 노트를 작게 한다 (왼쪽 끝은 화면 왼쪽에 붙인 채로). 비우면 폭에 맞춘 크기 그대로
   final double? maxHeight;
 
   /// 노트 폭 1에 대한 이 위젯 전체 높이 (병아리가 걸친 위쪽 + 노트 + 아래로 늘어진 리본)
@@ -62,7 +62,7 @@ class TodayPoemNote extends StatelessWidget {
         if (limit != null) {
           noteW = math.min(noteW, math.max(limit / heightPerWidth, (full - 12) * 0.7));
         }
-        // 줄였으면 가운데로 (그때만 왼쪽 페이지 끝이 화면 끝에서 떨어진다)
+        // 줄여도 왼쪽 페이지 끝은 화면 왼쪽에 붙인 채로 (시안 — 왼쪽 페이지가 화면 밖으로 이어진다)
         final width = noteW >= full - 12 ? full : noteW + 12;
         final noteH = noteW / _noteAspect;
         final rightGap = width - noteW;
@@ -75,7 +75,8 @@ class TodayPoemNote extends StatelessWidget {
         final ribbonH = ribbonW * _ribbonAspect;
         final ribbonHang = ribbonH * 0.45; // 노트 아래로 늘어진 길이
 
-        return Center(
+        return Align(
+          alignment: Alignment.centerLeft,
           child: SizedBox(
           width: width,
           height: top + noteH + ribbonHang,

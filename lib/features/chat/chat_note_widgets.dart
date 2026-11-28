@@ -216,14 +216,13 @@ class TapedMemo extends StatelessWidget {
                   child: Text(text, style: AppText.aiMessage),
                 ),
               ),
-              // 모서리의 짧은 테이프
+              // 왼쪽 위 모서리의 짧은 테이프 — 메모지가 어느 쪽에 붙든 같은 자리
               Positioned(
                 top: -10,
-                left: onRight ? null : 18,
-                right: onRight ? 18 : null,
+                left: 18,
                 child: IgnorePointer(
                   child: Transform.rotate(
-                    angle: onRight ? 0.04 : -0.04,
+                    angle: -0.04,
                     child: Image.asset(
                       AppImages.tapeShort,
                       width: 64,
