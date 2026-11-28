@@ -25,11 +25,12 @@ void main() {
     return const MaterialApp(onGenerateRoute: AppRouter.onGenerateRoute, home: HomeScreen());
   }
 
-  // 시 목록에서 누름 (진달래꽃은 위 이어 읽기에도 있어서 맨 아래 것)
+  // 책장에서 그 시의 책을 누름 (노트 디자인 11/28 — 시 목록이 책장으로 바뀜)
   Future<void> tapPoem(WidgetTester tester, String title) async {
-    Finder tile = find.widgetWithText(ListTile, title);
-    await tester.scrollUntilVisible(tile, 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(tile.last);
+    String poemId = FakeData.poems.firstWhere((p) => p.title == title).poemId;
+    Finder book = find.byKey(ValueKey('home-book-$poemId'));
+    await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(book);
     await tester.pumpAndSettle();
   }
 

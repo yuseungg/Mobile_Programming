@@ -1,0 +1,90 @@
+// S03 홈 노트 디자인 (11/28) — 오늘의 시 노트와 책장
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yeobaek/app/router.dart';
+import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/app/theme.dart';
+import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/repositories.dart';
+import 'package:yeobaek/features/home/home_note_widgets.dart';
+import 'package:yeobaek/features/home/home_screen.dart';
+
+Widget _homeApp() => MaterialApp(
+      theme: buildAppTheme(),
+      onGenerateRoute: AppRouter.onGenerateRoute,
+      home: const HomeScreen(),
+    );
+
+Finder _book(String poemId) => find.byKey(ValueKey('home-book-$poemId'));
+
+Future<void> _scrollTo(WidgetTester tester, Finder finder) => tester
+    .scrollUntilVisible(finder, 200, scrollable: find.byType(Scrollable).first);
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    Repositories.useFakes();
+  });
+
+  testWidgets('책장에 시 4편이 모두 책으로 꽂혀 있다', (tester) async {
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+
+    for (final poem in FakeData.poems) {
+      await _scrollTo(tester, _book(poem.poemId));
+      expect(_book(poem.poemId), findsOneWidget);
+      expect(tester.getSemantics(_book(poem.poemId)).label,
+          contains(poem.author));
+    }
+  });
+
+  testWidgets('저장한 시는 읽음 도장, 안 읽은 시는 표시 없음', (tester) async {
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, _book('bomgoyangi'));
+
+    // 가짜 데이터: 서시는 해석까지 저장, 진달래꽃은 대화 중, 봄은 고양이로다는 안 읽음
+    expect(find.descendant(of: _book('seosi'), matching: find.text('읽음')),
+        findsOneWidget);
+    expect(
+        find.descendant(of: _book('jindallae'), matching: find.text('읽음')),
+        findsNothing);
+    expect(
+        find.descendant(of: _book('bomgoyangi'), matching: find.text('읽음')),
+        findsNothing);
+    expect(tester.getSemantics(_book('bomgoyangi')).label,
+        isNot(contains('읽음')));
+  });
+
+  testWidgets('오늘의 시 노트: 제목 · 첫 줄 · 포스트잇 버튼(속은 FilledButton)', (tester) async {
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+
+    final today = todayPoem(FakeData.poems, DateTime.now());
+    expect(find.text(AppStrings.homeTodayPoem), findsOneWidget);
+    expect(find.text(today.lines.first), findsOneWidget);
+    expect(
+      find.widgetWithText(FilledButton, AppStrings.homeStartReading),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('작은 폰(360 × 740)에서도 넘치지 않는다', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2220);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, _book('theroadnottaken'));
+
+    expect(tester.takeException(), isNull);
+  });
+
+  test('표지 제목은 가운데에 가까운 띄어쓰기에서 두 줄로', () {
+    expect(bookTitleLines('서시'), '서시');
+    expect(bookTitleLines('봄은 고양이로다'), '봄은\n고양이로다');
+    expect(bookTitleLines('The Road Not Taken'), 'The Road\nNot Taken');
+  });
+}

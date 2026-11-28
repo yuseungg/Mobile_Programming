@@ -1,0 +1,536 @@
+// S03 홈 — 노트 디자인 조각 (오늘의 시 노트 · 책장). 주인: B, 노트 디자인 C
+//
+// 시안: claude/여백-노트-디자인.md (홈 시안 · 조립 미리보기)
+// 그림 속 자리는 그림 크기에 대한 비율로 적는다 — 화면 너비가 달라도 같은 자리에 온다.
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+
+import '../../app/strings.dart';
+import '../../app/theme.dart';
+import '../../data/models/poem.dart';
+import '../../shared/widgets/lined_note.dart';
+
+/// 책장에서 책 한 권의 상태 (11/28 결정)
+/// - [none]: 아직 안 읽음
+/// - [reading]: 읽기 기록이 있음 — 주황 책갈피 리본
+/// - [saved]: 해석까지 저장함 — 리본 + 「읽음」 도장
+enum BookState { none, reading, saved }
+
+/// 오늘의 시 — 펼친 노트 위에 제목 · 시인 · 첫 두 줄, 오른쪽 아래 포스트잇 「혼자 읽기 시작」,
+/// 오른쪽 위 모서리에 책 읽는 병아리, 아래로 갈색 책갈피 리본.
+class TodayPoemNote extends StatelessWidget {
+  const TodayPoemNote({super.key, required this.poem, required this.onStart});
+
+  final Poem poem;
+  final VoidCallback onStart;
+
+  // note_home.png 1141 × 1013 — 오른쪽 페이지가 그림의 이 비율 안에 있다
+  static const _noteAspect = 1141 / 1013;
+  static const _pageLeft = 0.07;
+  static const _pageRight = 0.045;
+  static const _pageTop = 0.02;
+  static const _pageBottom = 0.045;
+
+  static const _mascotAspect = 812 / 615; // 높이 / 너비
+  static const _ribbonAspect = 773 / 298;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        // 왼쪽 페이지 끝은 화면 왼쪽에 붙이고, 오른쪽은 조금 띄운다 (시안). 태블릿에서는 너무 커지지 않게
+        final noteW = math.min(width - 12, 560.0);
+        final noteH = noteW / _noteAspect;
+        final rightGap = width - noteW;
+
+        final mascotW = noteW * 0.17;
+        final mascotH = mascotW * _mascotAspect;
+        final top = mascotH * 0.8; // 병아리 아랫부분이 노트 위 모서리에 걸쳐 앉는다
+
+        final ribbonW = noteW * 0.05;
+        final ribbonH = ribbonW * _ribbonAspect;
+        final ribbonHang = ribbonH * 0.45; // 노트 아래로 늘어진 길이
+
+        return SizedBox(
+          width: width,
+          height: top + noteH + ribbonHang,
+          child: Stack(
+            children: [
+              // 노트 아래로 늘어진 갈색 책갈피 리본 — 노트 뒤에 그린다
+              Positioned(
+                left: noteW * 0.1,
+                top: top + noteH + ribbonHang - ribbonH,
+                width: ribbonW,
+                child: ExcludeSemantics(
+                  child: ColorFiltered(
+                    colorFilter: tintFilter(AppColors.ribbonBrown),
+                    child: Image.asset(
+                      AppImages.bookRibbon,
+                      errorBuilder: (context, error, stack) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                left: 0,
+                top: top,
+                width: noteW,
+                height: noteH,
+                child: Image.asset(
+                  AppImages.noteHome,
+                  fit: BoxFit.fill,
+                  errorBuilder: (context, error, stack) =>
+                      const ColoredBox(color: AppColors.paper),
+                ),
+              ),
+              Positioned(
+                left: noteW * _pageLeft + 22,
+                right: rightGap + noteW * _pageRight + 18,
+                top: top + noteH * _pageTop + 16,
+                bottom: ribbonHang + noteH * _pageBottom + 8,
+                child: _TodayPoemPage(poem: poem),
+              ),
+              Positioned(
+                right: rightGap + noteW * 0.05,
+                bottom: ribbonHang + noteH * 0.07,
+                width: noteW * 0.4,
+                child: _StickyStartButton(onPressed: onStart),
+              ),
+              Positioned(
+                right: rightGap + noteW * 0.07,
+                top: 0,
+                width: mascotW,
+                child: ExcludeSemantics(
+                  child: Image.asset(
+                    AppImages.mascotReading,
+                    errorBuilder: (context, error, stack) =>
+                        const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// 노트 페이지 안: 「오늘의 시」, 제목, 시인, 그리고 줄 노트 위에 첫 두 줄
+class _TodayPoemPage extends StatelessWidget {
+  const _TodayPoemPage({required this.poem});
+
+  final Poem poem;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRect(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(AppStrings.homeTodayPoem, style: AppText.label),
+          _OneLine(poem.title, style: AppText.poemTitleHand),
+          _OneLine(
+            poem.author,
+            style: AppText.poemHandSmall.copyWith(color: AppColors.textSub),
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: LinedNote(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final line in poem.lines.take(2))
+                    SizedBox(
+                      height: AppText.noteLineHeight,
+                      child: _OneLine(line, style: AppText.poemHand),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 한 줄에 다 들어가게 — 넘치면 줄바꿈 대신 글씨를 줄인다 (노트 줄과 어긋나지 않게)
+class _OneLine extends StatelessWidget {
+  const _OneLine(this.text, {required this.style});
+
+  final String text;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    return FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.centerLeft,
+      child: Text(text, style: style, maxLines: 1, softWrap: false),
+    );
+  }
+}
+
+/// 노트 오른쪽 아래에 붙은 작은 포스트잇 — 「혼자 읽기 시작 →」. 속은 FilledButton
+class _StickyStartButton extends StatelessWidget {
+  const _StickyStartButton({required this.onPressed});
+
+  static const _aspect = 718 / 1087; // sticky_small.png 높이 / 너비
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.04,
+      child: AspectRatio(
+        aspectRatio: 1 / _aspect,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            ExcludeSemantics(
+              child: Image.asset(
+                AppImages.stickySmall,
+                fit: BoxFit.fill,
+                errorBuilder: (context, error, stack) =>
+                    const ColoredBox(color: AppColors.sticky),
+              ),
+            ),
+            // 포스트잇 그림의 종이 부분 안쪽에만 버튼을 둔다
+            FractionallySizedBox(
+              widthFactor: 0.84,
+              heightFactor: 0.7,
+              alignment: const Alignment(0, -0.3),
+              child: FilledButton(
+                onPressed: onPressed,
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.transparent,
+                  foregroundColor: AppColors.poemInk,
+                  shadowColor: Colors.transparent,
+                  elevation: 0,
+                  minimumSize: Size.zero,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  textStyle: AppText.bodyStrong,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ).copyWith(
+                  overlayColor: WidgetStatePropertyAll(
+                    AppColors.poemInk.withValues(alpha: 0.06),
+                  ),
+                ),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(AppStrings.homeStartReading),
+                      const SizedBox(width: 6),
+                      const Icon(Icons.arrow_forward, size: 18),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 책장 — 시 한 편이 책 한 권. 누르면 [onOpen]
+class Bookshelf extends StatelessWidget {
+  const Bookshelf({
+    super.key,
+    required this.poems,
+    required this.stateOf,
+    required this.firstWordOf,
+    required this.onOpen,
+  });
+
+  final List<Poem> poems;
+  final BookState Function(String poemId) stateOf;
+
+  /// 대화 중인 시의 첫 낱말 — 읽어 주기(스크린 리더)에서 「'○○'에서 시작한 대화」로 알린다
+  final String Function(String poemId) firstWordOf;
+  final ValueChanged<String> onOpen;
+
+  /// 책 표지는 시 순서대로 돌려 쓴다. 빨강 · 자주는 종이 위에서 어두워 보여 조금 밝힌다
+  static const _covers = [
+    (AppImages.bookOlive, 1.0),
+    (AppImages.bookRed, 1.12),
+    (AppImages.bookSlate, 1.0),
+    (AppImages.bookBurgundy, 1.22),
+  ];
+
+  static const _bookAspect = 406 / 303; // 높이 / 너비
+  static const _shelfAspect = 137 / 1412;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.maxWidth;
+        final shelfW = math.min(width - 32, 520.0);
+        final shelfH = shelfW * _shelfAspect;
+        final gap = shelfW * 0.035;
+        final bookW = math.min((shelfW * 0.9 - gap * 3) / 4, 120.0);
+        final bookH = bookW * _bookAspect;
+        final ribbonOver = bookW * 0.12; // 리본이 책 위로 삐져나온 높이
+        final rowW = bookW * poems.length + gap * (poems.length - 1);
+
+        return SizedBox(
+          width: width,
+          height: ribbonOver + bookH + shelfH * 0.45,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: (width - rowW) / 2,
+                top: 0,
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    for (var i = 0; i < poems.length; i++) ...[
+                      if (i > 0) SizedBox(width: gap),
+                      _Book(
+                        key: ValueKey('home-book-${poems[i].poemId}'),
+                        poem: poems[i],
+                        cover: _covers[i % _covers.length],
+                        width: bookW,
+                        height: bookH,
+                        ribbonOver: ribbonOver,
+                        state: stateOf(poems[i].poemId),
+                        firstWord: firstWordOf(poems[i].poemId),
+                        onTap: () => onOpen(poems[i].poemId),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              // 선반 판자가 책 아랫부분을 살짝 가린다 (판자 윗면 = 그림의 51%)
+              Positioned(
+                left: (width - shelfW) / 2,
+                top: ribbonOver + bookH - shelfH * 0.55,
+                width: shelfW,
+                child: ExcludeSemantics(
+                  child: IgnorePointer(
+                    child: Image.asset(
+                      AppImages.shelf,
+                      errorBuilder: (context, error, stack) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _Book extends StatelessWidget {
+  const _Book({
+    super.key,
+    required this.poem,
+    required this.cover,
+    required this.width,
+    required this.height,
+    required this.ribbonOver,
+    required this.state,
+    required this.firstWord,
+    required this.onTap,
+  });
+
+  final Poem poem;
+  final (String, double) cover;
+  final double width;
+  final double height;
+  final double ribbonOver;
+  final BookState state;
+  final String firstWord;
+  final VoidCallback onTap;
+
+  String get _stateLabel {
+    switch (state) {
+      case BookState.none:
+        return '';
+      case BookState.reading:
+        return firstWord.isEmpty
+            ? AppStrings.homeContinueTitle
+            : AppStrings.homeContinueSubtitle(firstWord);
+      case BookState.saved:
+        return AppStrings.homeReadMark;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (image, brightness) = cover;
+    final stateLabel = _stateLabel;
+    final ribbonW = width * 0.26;
+
+    return Semantics(
+      button: true,
+      label: [poem.title, poem.author, if (stateLabel.isNotEmpty) stateLabel]
+          .join(', '),
+      excludeSemantics: true,
+      onTap: onTap,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: SizedBox(
+          width: width,
+          height: ribbonOver + height,
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Positioned(
+                left: 0,
+                top: ribbonOver,
+                width: width,
+                height: height,
+                child: ColorFiltered(
+                  colorFilter: brightnessFilter(brightness),
+                  child: Image.asset(
+                    image,
+                    fit: BoxFit.fill,
+                    errorBuilder: (context, error, stack) =>
+                        const ColoredBox(color: AppColors.bookOlive),
+                  ),
+                ),
+              ),
+              // 표지 글씨 — 왼쪽 책등만큼 오른쪽으로
+              Positioned(
+                left: width * 0.14,
+                right: width * 0.06,
+                top: ribbonOver + height * 0.16,
+                bottom: height * 0.2,
+                child: Column(
+                  children: [
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          bookTitleLines(poem.title),
+                          textAlign: TextAlign.center,
+                          style: AppText.poemHandSmall.copyWith(
+                            color: AppColors.bookTitle,
+                            height: 1.15,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        poem.author,
+                        style: AppText.caption.copyWith(color: AppColors.bookAuthor),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (state != BookState.none)
+                Positioned(
+                  left: width * 0.02,
+                  top: 0,
+                  width: ribbonW,
+                  child: Image.asset(
+                    AppImages.bookRibbon,
+                    errorBuilder: (context, error, stack) =>
+                        const SizedBox.shrink(),
+                  ),
+                ),
+              if (state == BookState.saved)
+                Positioned(
+                  left: -width * 0.1,
+                  top: ribbonOver + height * 0.3,
+                  child: _ReadStamp(size: width * 0.42),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 리본 위에 찍힌 둥근 「읽음」 도장
+class _ReadStamp extends StatelessWidget {
+  const _ReadStamp({required this.size});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return Transform.rotate(
+      angle: -0.17,
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.paper.withValues(alpha: 0.92),
+          border: Border.all(color: AppColors.pausedUnderline, width: 2),
+        ),
+        padding: const EdgeInsets.all(3),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            AppStrings.homeReadMark,
+            style: AppText.label.copyWith(
+              color: AppColors.pausedUnderline,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 표지에 쓸 제목 — 띄어쓰기가 있으면 가운데에 가까운 띄어쓰기에서 두 줄로 나눈다
+/// (「봄은 / 고양이로다」, 「The Road / Not Taken」)
+String bookTitleLines(String title) {
+  final middle = title.length / 2;
+  int? best;
+  for (var i = 0; i < title.length; i++) {
+    if (title[i] != ' ') continue;
+    if (best == null || (i - middle).abs() < (best - middle).abs()) best = i;
+  }
+  if (best == null) return title;
+  return '${title.substring(0, best)}\n${title.substring(best + 1)}';
+}
+
+/// 그림을 한 색으로 물들인다 (밝기는 살린다). 주황 리본을 갈색 리본으로 쓸 때
+ColorFilter tintFilter(Color color, {double gain = 1.6}) {
+  final r = color.r * gain;
+  final g = color.g * gain;
+  final b = color.b * gain;
+  return ColorFilter.matrix(<double>[
+    0.2126 * r, 0.7152 * r, 0.0722 * r, 0, 0, //
+    0.2126 * g, 0.7152 * g, 0.0722 * g, 0, 0, //
+    0.2126 * b, 0.7152 * b, 0.0722 * b, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+}
+
+/// 그림을 [factor]배 밝게 (1이면 그대로)
+ColorFilter brightnessFilter(double factor) {
+  return ColorFilter.matrix(<double>[
+    factor, 0, 0, 0, 0, //
+    0, factor, 0, 0, 0, //
+    0, 0, factor, 0, 0, //
+    0, 0, 0, 1, 0,
+  ]);
+}

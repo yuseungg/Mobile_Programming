@@ -41,6 +41,8 @@ class AppColors {
   static const bookRed = Color(0xFFAD6145);
   static const bookSlate = Color(0xFF5F6F78);
   static const bookBurgundy = Color(0xFF6B4A5E);
+  static const bookTitle = Color(0xFFFBF3E6); // 책 표지 위 제목
+  static const bookAuthor = Color(0xE6F3E6D2); // 책 표지 위 시인
 }
 
 /// 노트 디자인 이미지 경로 (assets/images/note/). 화면에서는 이 이름만 쓴다.
