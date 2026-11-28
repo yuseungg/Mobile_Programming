@@ -101,4 +101,18 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  // 동료 평가는 태블릿(세로)으로 한다 — 시 · 안내 · 포스트잇이 스크롤 없이 한 화면에
+  for (final poemId in ['seosi', 'jindallae', 'bomgoyangi', 'theroadnottaken']) {
+    testWidgets('태블릿(800 × 1280)에서는 포스트잇까지 한 화면에 — $poemId', (tester) async {
+      await _open(tester, poemId, size: const Size(800, 1280));
+      final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
+      expect(tester.getRect(end).bottom, lessThanOrEqualTo(1280));
+      // 노트와 포스트잇이 가운데 한 폭(600)으로 모인다
+      final note = tester.getRect(find.byType(ReadingNote));
+      expect(note.left, closeTo(100, 0.5));
+      expect(note.width, closeTo(600, 0.5));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

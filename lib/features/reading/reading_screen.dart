@@ -227,7 +227,13 @@ class _ReadingScreenState extends State<ReadingScreen> {
         // 폰 내비게이션 바에 맨 아래 버튼 가려져서
         child: SafeArea(
           child: ListView(
-            padding: const EdgeInsets.only(bottom: 20),
+            // 태블릿에서는 노트 · 책장 · 포스트잇을 가운데 한 폭으로 모은다
+            padding: EdgeInsets.fromLTRB(
+              AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
+              0,
+              AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
+              20,
+            ),
             children: [
               ReadingNote(
                 poem: poem,
