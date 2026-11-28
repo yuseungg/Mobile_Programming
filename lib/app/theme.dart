@@ -146,6 +146,14 @@ class AppText {
     color: AppColors.myInk,
   );
 
+  /// S02 종이 쪽지 위 닉네임 — 앱이 정해 준 이름이라 손글씨가 아니라 명조
+  static const nicknameSlip = TextStyle(
+    fontFamily: AppFonts.myeongjo,
+    fontSize: 22,
+    fontWeight: FontWeight.w700,
+    color: AppColors.poemInk,
+  );
+
   /// 포스트잇 위 첫 낱말 — 크게
   static const myHandLarge = TextStyle(
     fontFamily: AppFonts.handwriting,

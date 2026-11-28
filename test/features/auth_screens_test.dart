@@ -214,6 +214,6 @@ void main() {
 /// 닉네임 카드에 보이는 닉네임 — 화면에서 AppText.bodyStrong으로 쓰인 글은 닉네임뿐이다
 String _nicknameShown(WidgetTester tester) => tester
     .widgetList<Text>(find.byType(Text))
-    .where((t) => t.style == AppText.bodyStrong)
+    .where((t) => t.style == AppText.nicknameSlip) // S02 종이 쪽지 위 닉네임
     .single
     .data!;

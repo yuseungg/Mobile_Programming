@@ -87,6 +87,11 @@ class AppStrings {
         '영문 소문자와 숫자만 쓸 수 있어요',
         'Lowercase letters and numbers only',
       );
+  /// 노트 디자인 (11/29) 비밀번호 칸 아래 한 줄 — 길이와 글자 규칙을 함께
+  static String get signUpPasswordRule => _t(
+        '6자 이상 · 영문 소문자와 숫자만 쓸 수 있어요',
+        'At least 6 · lowercase letters and numbers only',
+      );
   static String get signUpPasswordConfirmLabel =>
       _t('비밀번호 확인', 'Confirm password');
   static String get signUpPasswordConfirmHint =>
