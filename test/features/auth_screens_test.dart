@@ -1,11 +1,13 @@
 // S01 로그인 · S02 가입 — 주인: C
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/app/router.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/tab_shell.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_auth_repository.dart';
+import 'package:yeobaek/data/nickname_words.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/auth/auth_input_rules.dart';
 import 'package:yeobaek/features/auth/sign_in_screen.dart';
@@ -64,6 +66,15 @@ void main() {
       await tester.enterText(_field(0), 'demo @gmail.com');
       expect(tester.widget<TextField>(_field(0)).controller!.text,
           'demo@gmail.com');
+    });
+
+    testWidgets('긴 글을 넣어도 이메일 64자 · 비밀번호 32자까지만 들어간다', (tester) async {
+      await tester.pumpWidget(_app(const SignInScreen()));
+      await tester.enterText(_field(0), '${'a' * 200}@gmail.com');
+      await tester.enterText(_field(1), 'a1' * 100);
+      expect(tester.widget<TextField>(_field(0)).controller!.text.length, maxEmailLength);
+      expect(tester.widget<TextField>(_field(1)).controller!.text.length, maxPasswordLength);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('gmail 주소가 아니면 로그인 버튼이 눌리지 않는다', (tester) async {
@@ -143,6 +154,14 @@ void main() {
       await tester.tap(find.byTooltip(AppStrings.signUpNicknameRefresh));
       await tester.pump();
       expect(_nicknameShown(tester), isNot(before));
+    });
+
+    testWidgets('EN으로 열면 닉네임이 영어 단어로 지어진다', (tester) async {
+      appLanguage.value = AppLanguage.en;
+      addTearDown(() => appLanguage.value = AppLanguage.ko);
+      await tester.pumpWidget(_app(const SignUpScreen()));
+      final noun = _nicknameShown(tester).split(' ').last;
+      expect(nicknameNounsEn, contains(noun));
     });
 
     testWidgets('가입하면 계정과 프로필이 생기고 홈으로 간다', (tester) async {

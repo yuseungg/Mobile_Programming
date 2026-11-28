@@ -108,7 +108,18 @@ class FirestoreReadingRepository implements ReadingRepository {
       final createsConversation = saved.isPublic &&
           !conversationSnap.exists &&
           saved.interpretation.trim().isNotEmpty;
-      if (createsConversation && !isCompleteSummary(summary)) {
+      // 처음부터 다시 해서 해석 · 첫 낱말 · 근거 행 · 대화 중 하나라도 바뀌었으면 있던 공개 대화를 새 것으로 바꿈
+      // (공개 대화에 대화 전체가 담기므로 대화가 바뀐 것도 바뀐 것이다 — 안 그러면 S09에 옛 대화가 남는다)
+      final old = conversationSnap.data();
+      final replacesConversation = saved.isPublic &&
+          conversationSnap.exists &&
+          saved.interpretation.trim().isNotEmpty &&
+          (old?['interpretation'] != saved.interpretation ||
+              old?['firstWord'] != saved.firstWord ||
+              (old?['evidenceLines'] as List? ?? const []).join(',') != saved.evidenceLines.join(',') ||
+              _transcriptOf(old?['conversation']) !=
+                  _transcriptOf(saved.conversation.map(chatMessageToMap).toList()));
+      if ((createsConversation || replacesConversation) && !isCompleteSummary(summary)) {
         throw ArgumentError.value(summary, 'summary', '공개 저장에는 한/영 요약이 모두 필요함');
       }
 
@@ -122,6 +133,16 @@ class FirestoreReadingRepository implements ReadingRepository {
         });
       }
 
+      if (replacesConversation) {
+        tx.update(conversationRef, {
+          'firstWord': saved.firstWord,
+          'summaryKo': summary!.ko.trim(),
+          'summaryEn': summary.en.trim(),
+          'interpretation': saved.interpretation,
+          'evidenceLines': saved.evidenceLines,
+          'conversation': saved.conversation.map(chatMessageToMap).toList(),
+        });
+      }
       if (!createsConversation) return null;
       tx.set(conversationRef, {
         'userId': userId,
@@ -132,7 +153,7 @@ class FirestoreReadingRepository implements ReadingRepository {
         'interpretation': saved.interpretation,
         'empathyCount': 0,
         'evidenceLines': saved.evidenceLines,
-        // 대화 전체를 공개 문서로 복사한다 (S09 「3. 대화 기록」)
+        // 대화 전체를 공개 문서로 복사한다 (S09 「4. 대화 기록」)
         'conversation': saved.conversation.map(chatMessageToMap).toList(),
         'createdAt': FieldValue.serverTimestamp(),
       });
@@ -146,7 +167,27 @@ class FirestoreReadingRepository implements ReadingRepository {
     return _db.runTransaction((tx) async {
       final saved = _readingOf(poemId, await tx.get(ref));
       if (saved == null || !saved.isSaved || saved.hasOpenedComparison) return;
+      if (saved.interpretation.trim().isEmpty) return;
       tx.update(ref, {'hasOpenedComparison': true});
+    });
+  }
+
+  @override
+  Future<void> resetReading(String userId, String poemId) {
+    final ref = _reading(userId, poemId);
+    return _db.runTransaction((tx) async {
+      final saved = _readingOf(poemId, await tx.get(ref)) ?? Reading(poemId: poemId);
+      // 보안 규칙 isFreshStart — 넷 다 비워야 대조 잠금이 풀림
+      tx.set(
+        ref,
+        readingToDoc(saved.copyWith(
+          firstWord: '',
+          conversation: const [],
+          evidenceLines: const [],
+          interpretation: '',
+          hasOpenedComparison: false,
+        )),
+      );
     });
   }
 
@@ -191,3 +232,11 @@ class FirestoreReadingRepository implements ReadingRepository {
     await batch.commit();
   }
 }
+
+/// 대화를 견줄 수 있는 글 하나로 — Firestore가 돌려준 목록과 새로 만든 목록을 같은 기준으로
+String _transcriptOf(Object? conversation) => conversation is List
+    ? conversation
+        .whereType<Map>()
+        .map((message) => '${message['role']}:${message['text']}')
+        .join('\n')
+    : '';

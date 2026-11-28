@@ -77,6 +77,16 @@ class _OfflineReadingRepository extends FakeReadingRepository {
   }
 }
 
+// 테스트용: 오프라인에서 처음 여는 시처럼 내 기록 불러오기만 실패하는 저장소
+class _LoadFailsReadingRepository extends FakeReadingRepository {
+  _LoadFailsReadingRepository(super.store);
+
+  @override
+  Future<Reading?> fetchReading(String userId, String poemId) async {
+    throw Exception('client is offline');
+  }
+}
+
 // 테스트용: 네트워크 끊긴 것처럼 저장만 실패하는 저장소
 class _NetworkDownReadingRepository extends FakeReadingRepository {
   _NetworkDownReadingRepository(super.store);
@@ -110,7 +120,13 @@ void main() {
     final seosiTile = find.widgetWithText(ListTile,'서시');
     await tester.scrollUntilVisible(seosiTile, 200, scrollable: find.byType(Scrollable).first);
 
+    // 서시는 가짜 데이터에 대화 · 저장한 해석이 있어서 이어 읽기 / 초기화 고르는 창이 뜸
+    // → 초기화하고 처음부터 (11/25 회의)
     await tester.tap(seosiTile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, AppStrings.homeReset));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, AppStrings.homeReset));
     await tester.pumpAndSettle();
 
     expect(find.text('12명'), findsNothing);
@@ -118,19 +134,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('13명'), findsOneWidget); // 다른 사람 12 + 나
 
-    // 서시는 가짜 데이터에 '부끄러움'으로 시작한 대화가 있어서 첫 낱말은 못 고치고 버튼이 '대화 이어 하기'
-    await tester.scrollUntilVisible(
-      find.text('대화 이어 하기'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('대화 이어 하기'));
+    // 초기화해서 첫 낱말 칸이 비어 있고 새로 씀
+    await tester.scrollUntilVisible(find.text('이 낱말로 대화 시작'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(find.byType(TextField), '별');
+    await tester.pump();
+    await tester.tap(find.text('이 낱말로 대화 시작'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1)); // 가짜 에이전트 첫 질문 (700ms)
     await tester.pumpAndSettle();
 
-    // 첫 낱말은 대화 시작한 그대로 (S05가 여기서 꺼내 씀)
+    // 첫 낱말은 새로 쓴 걸로 (S05가 여기서 꺼내 씀)
     Reading? reading = await Repositories.reading.fetchReading(FakeData.myUserId, 'seosi');
-    expect(reading!.firstWord, '부끄러움');
+    expect(reading!.firstWord, '별');
     expect(reading.markedLines, contains(2));
+
+    // 새 대화라 내가 한 말이 있어야 S06 초안이 생김
+    await tester.enterText(find.byType(TextField), '별이 바람에 스치는 게 마음에 남음');
+    await tester.pump(); // 글자 들어가야 보내기 버튼이 켜짐
+    await tester.tap(find.text('보내기'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('내 해석 정리하기'));
     await tester.pumpAndSettle();
@@ -214,9 +237,10 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('지금까지 12일 시를 읽었어요'), findsOneWidget);
 
-    Finder seosiTile = find.widgetWithText(ListTile, '서시');
-    await tester.scrollUntilVisible(seosiTile, 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(seosiTile);
+    // 대화한 시는 고르는 창이 먼저 떠서 처음 읽는 시로
+    Finder poemTile = find.widgetWithText(ListTile, '봄은 고양이로다');
+    await tester.scrollUntilVisible(poemTile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(poemTile);
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -502,6 +526,29 @@ void main() {
 
     expect(find.text(AppStrings.saveFailed), findsOneWidget);
     expect(find.byType(ChatScreen), findsNothing);
+  });
+
+  testWidgets('S04 기록 못 불러오면 안내만 뜨고 첫 낱말 칸 · 버튼 안 보임, 다시 시도하면 불러옴', (tester) async {
+    // 화면 끝까지 한 번에 그려지게 길게 (스크롤 밖은 안 그려져서 없는 걸 못 확인함)
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    FakeStore store = FakeStore();
+    Repositories.reading = _LoadFailsReadingRepository(store);
+    await tester.pumpWidget(const MaterialApp(home: ReadingScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.noticeUnavailable), findsOneWidget);
+
+    // 진달래꽃은 하던 대화가 있는데 못 불러옴. 처음 읽는 시처럼 「대화 시작하기」가 뜨면 안 됨
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(AppStrings.readingStartChat), findsNothing);
+
+    // 네트워크 돌아옴
+    Repositories.reading = FakeReadingRepository(store);
+    await tester.tap(find.text(AppStrings.noticeUnavailableAction));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.noticeUnavailable), findsNothing);
+    expect(find.text(AppStrings.readingContinueChat), findsOneWidget); // 하던 대화 불러옴
   });
 
   testWidgets('홈 내 기록 못 불러오면 안내 뜨고 다시 시도하면 불러옴', (tester) async {
