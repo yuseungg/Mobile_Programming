@@ -40,6 +40,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final String _userId = Repositories.userId;
 
   UserProfile? _me;
+  // 책장 표지마다 키 — 오늘의 시 포스트잇을 눌러도 책장의 그 책이 펼쳐지게
+  final Map<String, GlobalKey> _coverKeys = {
+    for (final p in FakeData.poems) p.poemId: GlobalKey(debugLabel: 'cover-${p.poemId}'),
+  };
+
   // 시마다 내 읽기 기록 — 책장 표시(리본 · 읽음 도장)와, 누를 때 이어 읽기 / 초기화 고를지 보려고
   Map<String, Reading> _readings = {};
   bool _loadFailed = false;
@@ -275,7 +280,19 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
               ),
               const SizedBox(height: 4),
-              TodayPoemNote(poem: poem, onStart: () => openReading(poem.poemId)),
+              TodayPoemNote(
+                poem: poem,
+                // 포스트잇으로 열어도 아래 책장의 그 시 책이 펼쳐지며 S04로
+                onStart: () => openReading(
+                  poem.poemId,
+                  bookOpenArgsFromShelf(
+                    context,
+                    poems: FakeData.poems,
+                    poemId: poem.poemId,
+                    coverKey: _coverKeys[poem.poemId],
+                  ),
+                ),
+              ),
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -287,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 stateOf: _bookState,
                 firstWordOf: _firstWord,
                 onOpen: openReading,
+                coverKeys: _coverKeys,
               ),
             ],
           ),

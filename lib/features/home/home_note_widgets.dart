@@ -253,9 +253,13 @@ class Bookshelf extends StatelessWidget {
     required this.stateOf,
     required this.firstWordOf,
     required this.onOpen,
+    this.coverKeys = const {},
   });
 
   final List<Poem> poems;
+
+  /// 시마다 책 표지에 붙일 키 — 책장 밖(오늘의 시 포스트잇)에서 그 책의 자리를 찾을 때 쓴다
+  final Map<String, GlobalKey> coverKeys;
   final BookState Function(String poemId) stateOf;
 
   /// 대화 중인 시의 첫 낱말 — 읽어 주기(스크린 리더)에서 「'○○'에서 시작한 대화」로 알린다
@@ -306,6 +310,7 @@ class Bookshelf extends StatelessWidget {
                         key: ValueKey('home-book-${poems[i].poemId}'),
                         poem: poems[i],
                         cover: _covers[i % _covers.length],
+                        coverKey: coverKeys[poems[i].poemId],
                         width: bookW,
                         height: bookH,
                         ribbonOver: ribbonOver,
@@ -356,10 +361,12 @@ class _Book extends StatelessWidget {
     required this.state,
     required this.firstWord,
     required this.onOpen,
+    this.coverKey,
   });
 
   final Poem poem;
   final (String, double) cover;
+  final GlobalKey? coverKey;
   final double width;
   final double height;
   final double ribbonOver;
@@ -380,19 +387,6 @@ class _Book extends StatelessWidget {
     }
   }
 
-  /// 표지 그림 (리본 · 도장 없이) — 책 펼치기 동안 앞에 그린다
-  Widget _coverImage(String image, double brightness) {
-    return ColorFiltered(
-      colorFilter: brightnessFilter(brightness),
-      child: Image.asset(
-        image,
-        fit: BoxFit.fill,
-        errorBuilder: (context, error, stack) =>
-            const ColoredBox(color: AppColors.bookOlive),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final (image, brightness) = cover;
@@ -405,7 +399,7 @@ class _Book extends StatelessWidget {
       final origin = box?.localToGlobal(Offset(0, ribbonOver)) ?? Offset.zero;
       onOpen(BookOpenArgs(
         from: origin & Size(width, height),
-        cover: _coverImage(image, brightness),
+        cover: bookCoverImage(image, brightness),
       ));
     }
 
@@ -429,7 +423,10 @@ class _Book extends StatelessWidget {
                 top: ribbonOver,
                 width: width,
                 height: height,
-                child: _coverImage(image, brightness),
+                child: KeyedSubtree(
+                  key: coverKey,
+                  child: bookCoverImage(image, brightness),
+                ),
               ),
               // 표지 글씨 — 왼쪽 책등만큼 오른쪽으로
               Positioned(
@@ -490,6 +487,48 @@ class _Book extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 책 표지 그림 (리본 · 도장 없이) — 책장에 그리고, 책 펼치기 동안 앞에도 그린다
+Widget bookCoverImage(String image, double brightness) {
+  return ColorFiltered(
+    colorFilter: brightnessFilter(brightness),
+    child: Image.asset(
+      image,
+      fit: BoxFit.fill,
+      errorBuilder: (context, error, stack) =>
+          const ColoredBox(color: AppColors.bookOlive),
+    ),
+  );
+}
+
+/// 책장 밖(오늘의 시 포스트잇)에서 시를 열 때도 책장의 그 책이 펼쳐지게 —
+/// [coverKey]가 붙은 표지의 지금 자리와 그림을 넘긴다.
+/// 책장이 아직 그려지지 않았으면(화면 아래 멀리) 화면 아래 가운데에서 책이 올라온다.
+BookOpenArgs bookOpenArgsFromShelf(
+  BuildContext context, {
+  required List<Poem> poems,
+  required String poemId,
+  GlobalKey? coverKey,
+}) {
+  final index = math.max(0, poems.indexWhere((p) => p.poemId == poemId));
+  final (image, brightness) = Bookshelf._covers[index % Bookshelf._covers.length];
+  final cover = bookCoverImage(image, brightness);
+
+  final box = coverKey?.currentContext?.findRenderObject();
+  if (box is RenderBox && box.hasSize && box.attached) {
+    return BookOpenArgs(
+      from: box.localToGlobal(Offset.zero) & box.size,
+      cover: cover,
+    );
+  }
+  final screen = MediaQuery.sizeOf(context);
+  const w = 80.0;
+  final h = w * Bookshelf._bookAspect;
+  return BookOpenArgs(
+    from: Rect.fromLTWH(screen.width / 2 - w / 2, screen.height, w, h),
+    cover: cover,
+  );
 }
 
 /// 리본 위에 찍힌 둥근 「읽음」 도장

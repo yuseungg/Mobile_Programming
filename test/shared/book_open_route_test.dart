@@ -123,7 +123,7 @@ void main() {
       expect(target.height, closeTo(note.height, 0.5));
     });
 
-    testWidgets('오늘의 시 포스트잇으로 열면 보통 화면 넘김', (tester) async {
+    testWidgets('오늘의 시 포스트잇으로 열어도 책장의 그 책이 펼쳐지며 S04로', (tester) async {
       await tester.pumpWidget(MaterialApp(
         theme: buildAppTheme(),
         onGenerateRoute: AppRouter.onGenerateRoute,
@@ -137,8 +137,7 @@ void main() {
       // 오늘의 시가 대화한 시면 고르는 창이 먼저 뜬다 — 그날은 여기까지만
       final reading = find.byType(ReadingScreen);
       if (reading.evaluate().isEmpty) return;
-      expect(ModalRoute.of(tester.element(reading)),
-          isNot(isA<BookOpenRoute<void>>()));
+      expect(ModalRoute.of(tester.element(reading)), isA<BookOpenRoute<void>>());
     });
   });
 }
