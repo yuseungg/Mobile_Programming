@@ -10,9 +10,13 @@ import 'package:yeobaek/features/reading/reading_note_widgets.dart';
 import 'package:yeobaek/features/reading/reading_screen.dart';
 
 Future<void> _open(WidgetTester tester, String poemId,
-    {Size size = const Size(390, 844)}) async {
+    {Size size = const Size(390, 844), bool systemBars = true}) async {
   tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
+  // 실기기처럼 위 상태바(24) · 아래 내비게이션 바(48)를 둔다 (없으면 화면이 실제보다 길게 잡힌다)
+  if (systemBars) {
+    tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+  }
   addTearDown(tester.view.reset);
   await tester.pumpWidget(MaterialApp(
     theme: buildAppTheme(),
@@ -123,6 +127,18 @@ void main() {
       final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
       expect(tester.getRect(end).bottom, lessThanOrEqualTo(size.height));
       expect(tester.takeException(), isNull);
+    });
+  }
+
+  // 동료 평가 기기: 레노버 · 삼성 8인치 1280 × 800 → 앱 기준 약 600 × 960 (상태바 · 내비게이션 바 포함)
+  for (final poemId in ['seosi', 'jindallae', 'bomgoyangi', 'theroadnottaken']) {
+    testWidgets('8인치 태블릿(600 × 960)에서도 포스트잇까지 한 화면에 — $poemId', (tester) async {
+      await _open(tester, poemId, size: const Size(600, 960), systemBars: true);
+      final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
+      expect(tester.getRect(end).bottom, lessThanOrEqualTo(960 - 48));
+      expect(tester.takeException(), isNull);
+      // 작게 줄인 노트 — 줄 높이 30
+      expect(tester.getSize(find.byType(NotePoemLine).first).height, 30);
     });
   }
 }

@@ -14,10 +14,14 @@ class HighlighterButton extends StatelessWidget {
     super.key,
     required this.label,
     this.onPressed,
+    this.height,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// 버튼 높이 — 비우면 테마 기본(52). 작은 화면에서 줄일 때
+  final double? height;
 
   @override
   Widget build(BuildContext context) {
@@ -34,6 +38,7 @@ class HighlighterButton extends StatelessWidget {
           shadowColor: Colors.transparent,
           elevation: 0,
           textStyle: AppText.button,
+          minimumSize: height == null ? null : Size.fromHeight(height!),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
         ).copyWith(
           overlayColor: WidgetStatePropertyAll(

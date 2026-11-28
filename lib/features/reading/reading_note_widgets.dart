@@ -27,10 +27,19 @@ class ReadingNote extends StatelessWidget {
     required this.stopCounts,
     required this.onLineTap,
     this.onPageChanged,
+    this.compact = false,
   });
 
   final Poem poem;
   final List<PoemPage> pages;
+
+  /// 작은 태블릿(8인치 · 약 600 × 960)용 — 줄 · 제목 · 병아리를 조금 작게 해서
+  /// 포스트잇까지 한 화면에 들어가게 한다 (줄 높이 36 → 30)
+  final bool compact;
+
+  /// 노트 한 줄 높이 — 작은 화면이면 30
+  static double lineHeightFor({required bool compact}) =>
+      compact ? 30.0 : AppText.noteLineHeight;
 
   /// 한 쪽 줄 수 — 노트 높이가 쪽마다 달라지지 않게 가장 긴 쪽에 맞춘다
   final int linesPerPage;
@@ -57,7 +66,7 @@ class ReadingNote extends StatelessWidget {
         final width = constraints.maxWidth;
         final noteW = math.min(width - 8, 600.0);
         final scale = _imageWidth / noteW; // 그림 1px → 화면
-        final mascotW = math.min(noteW * 0.16, 72.0);
+        final mascotW = math.min(noteW * 0.16, compact ? 56.0 : 72.0);
         final mascotH = mascotW * _mascotAspect;
         final top = mascotH * 0.75;
 
@@ -65,11 +74,16 @@ class ReadingNote extends StatelessWidget {
         final innerRight = _pageRight / scale + 16;
         final innerTop = _pageTop / scale + 14;
         final innerBottom = _pageBottom / scale + 10;
-        final linesH = AppText.noteLineHeight * linesPerPage;
+        final lineH = lineHeightFor(compact: compact);
+        final linesH = lineH * linesPerPage;
         // 여러 쪽이면 쪽 아래에 「< 앞 쪽 · 다음 쪽 >」 줄 — 글씨를 가리지 않게 따로 자리를 잡는다
         final pagesH = linesH +
             (pages.length > 1 ? PageFlipView.controlsHeight : 0);
-        const headerH = 92.0; // 제목 48 + 시인 · 연도 30 + 틈
+        final titleStyle = compact
+            ? AppText.poemTitleHand.copyWith(fontSize: 32)
+            : AppText.poemTitleHand;
+        // 제목 + 시인 · 연도 30 + 틈 14
+        final headerH = titleStyle.fontSize! * titleStyle.height! + 30 + 14;
         final noteH = innerTop + headerH + pagesH + innerBottom;
 
         return SizedBox(
@@ -101,13 +115,13 @@ class ReadingNote extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _OneLine(poem.title, style: AppText.poemTitleHand),
+                    _OneLine(poem.title, style: titleStyle),
                     _OneLine(
                       AppStrings.readingAuthorYear(poem.author, poem.year),
                       style: AppText.poemHandSmall
                           .copyWith(color: AppColors.textSub),
                     ),
-                    const SizedBox(height: 14),
+                    const SizedBox(height: 14), // headerH의 틈
                     SizedBox(
                       height: pagesH,
                       child: PageFlipView(
@@ -116,6 +130,7 @@ class ReadingNote extends StatelessWidget {
                         onPageChanged: onPageChanged,
                         pageBuilder: (context, i) => _NotePage(
                           page: pages[i],
+                          lineHeight: lineH,
                           markedLines: markedLines,
                           stopCounts: stopCounts,
                           onLineTap: onLineTap,
@@ -150,12 +165,14 @@ class ReadingNote extends StatelessWidget {
 class _NotePage extends StatelessWidget {
   const _NotePage({
     required this.page,
+    required this.lineHeight,
     required this.markedLines,
     required this.stopCounts,
     required this.onLineTap,
   });
 
   final PoemPage page;
+  final double lineHeight;
   final Set<int> markedLines;
   final Map<int, int> stopCounts;
   final ValueChanged<int> onLineTap;
@@ -172,11 +189,13 @@ class _NotePage extends StatelessWidget {
               const ColoredBox(color: AppColors.paper),
         ),
         LinedNote(
+          lineHeight: lineHeight,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               for (var i = 0; i < page.lines.length; i++)
                 NotePoemLine(
+                  lineHeight: lineHeight,
                   lineNo: page.lineNoAt(i),
                   text: page.lines[i],
                   isMarked: markedLines.contains(page.lineNoAt(i)),
@@ -202,8 +221,11 @@ class NotePoemLine extends StatelessWidget {
     required this.isMarked,
     required this.stopCount,
     required this.onTap,
+    this.lineHeight = AppText.noteLineHeight,
   });
 
+  /// 줄 높이 — 글씨 크기도 이 비율로 (36이면 24, 30이면 20)
+  final double lineHeight;
   final int lineNo;
   final String text;
   final bool isMarked;
@@ -213,7 +235,7 @@ class NotePoemLine extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (text.isEmpty) {
-      return const SizedBox(height: AppText.noteLineHeight);
+      return SizedBox(height: lineHeight);
     }
     return Semantics(
       button: true,
@@ -221,13 +243,14 @@ class NotePoemLine extends StatelessWidget {
       child: InkWell(
         onTap: () => onTap(lineNo),
         child: SizedBox(
-          height: AppText.noteLineHeight,
+          height: lineHeight,
           child: Row(
             children: [
               Expanded(
                 child: _OneLine(
                   text,
                   style: AppText.poemHand.copyWith(
+                    fontSize: 24 * lineHeight / AppText.noteLineHeight,
                     decoration: isMarked ? TextDecoration.underline : null,
                     decorationColor: AppColors.pausedUnderline,
                     decorationThickness: 2,

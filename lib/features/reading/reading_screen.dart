@@ -194,20 +194,24 @@ class _ReadingScreenState extends State<ReadingScreen> {
     super.dispose();
   }
 
-  // 한 쪽에 들어가는 줄 수 — 기기 화면 높이에 맞춘다 (키보드가 올라와도 바뀌지 않게 화면 전체 높이 기준)
-  // 1) 노트 · 안내 · 포스트잇이 스크롤 없이 한 화면에 들어가면 그만큼 (태블릿 — 동료 평가 기기)
-  // 2) 그게 너무 적으면(폰) 노트만 한 화면에 들어가게 하고, 포스트잇은 내려서 본다
-  int _linesPerPage(BuildContext context) {
+  // 노트 크기 · 한 쪽 줄 수를 기기 화면 높이에 맞춘다 (키보드가 올라와도 바뀌지 않게 화면 전체 높이 기준)
+  // 1) 큰 태블릿: 보통 크기로 노트 · 안내 · 포스트잇이 스크롤 없이 한 화면에
+  // 2) 작은 태블릿(8인치 · 동료 평가 기기): 노트를 조금 촘촘하게(줄 30) 해서 한 화면에
+  // 3) 그래도 안 되는 폰: 보통 크기로 노트만 한 화면에, 포스트잇은 내려서 본다
+  ({int lines, bool compact}) _noteLayout(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     final usable = size.height - padding.vertical - kToolbarHeight;
-    const lineH = AppText.noteLineHeight;
-    // 노트 머리말 · 여백 · 병아리, 쪽 넘기기 줄, 안내, 포스트잇(낱말 칸 · 버튼 둘)을 뺀 높이
-    const everythingElse = 620.0;
-    final fitAll = linesPerPageFor(usable - everythingElse, lineH);
-    if (fitAll >= 8) return fitAll.clamp(8, 16);
-    const noteOnly = 200.0; // 노트 머리말 · 여백 · 안내만
-    return linesPerPageFor(usable - noteOnly, lineH).clamp(6, 12);
+
+    // 시 줄 말고 필요한 높이 — 병아리 · 노트 머리말 · 쪽 넘기기 줄 · 안내 · 포스트잇 · 여백
+    const restFull = 620.0;
+    const restCompact = 556.0;
+    final full = linesPerPageFor(usable - restFull, ReadingNote.lineHeightFor(compact: false));
+    if (full >= 8) return (lines: full.clamp(8, 16), compact: false);
+    final compact = linesPerPageFor(usable - restCompact, ReadingNote.lineHeightFor(compact: true));
+    if (compact >= 7) return (lines: compact.clamp(7, 16), compact: true);
+    final noteOnly = linesPerPageFor(usable - 200, ReadingNote.lineHeightFor(compact: false));
+    return (lines: noteOnly.clamp(6, 12), compact: false);
   }
 
   @override
@@ -216,7 +220,9 @@ class _ReadingScreenState extends State<ReadingScreen> {
     // 낱말은 필수. 입력해야 두 버튼이 켜짐
     final hasFirstWord = _firstWordController.text.trim().isNotEmpty;
     final canPress = hasFirstWord && !_isSavingWord && !_loadFailed;
-    final pages = splitPoemIntoPages(poem.lines, _linesPerPage(context));
+    final layout = _noteLayout(context);
+    final compact = layout.compact;
+    final pages = splitPoemIntoPages(poem.lines, layout.lines);
     final noteLines = pages.map((p) => p.lines.length).fold(1, (a, b) => a > b ? a : b);
 
     // 노트 디자인 (11/28): 종이 배경을 AppBar 뒤까지 — 햇빛이 홈과 같은 자리에
@@ -250,6 +256,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                 stopCounts: _stopCounts,
                 onLineTap: _toggleLine,
                 onPageChanged: (page) => setState(() => _page = page),
+                compact: compact,
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
@@ -278,7 +285,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                     // 못 불러왔으면 하던 대화가 있는지 몰라서 칸 · 버튼 아예 안 그림
                     // (그리면 처음 읽는 시처럼 「대화 시작하기」가 떠서 헷갈림)
                     if (!_loadFailed) ...[
-                      const SizedBox(height: 20),
+                      SizedBox(height: compact ? 12 : 20),
                       StickyNote(
                         image: AppImages.stickyLarge,
                         padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
@@ -307,7 +314,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                               // 대화 시작한 낱말은 못 바꿈. 바꾸면 S05는 예전 낱말로 한 대화를 이어 가고
                               // 저장된 첫 낱말만 바뀌어서 S09에서 둘이 안 맞음
                               readOnly: _hasConversation,
-                              style: AppText.myHandLarge,
+                              style: compact ? AppText.myHandLarge.copyWith(fontSize: 26) : AppText.myHandLarge,
                               decoration: InputDecoration(
                                 filled: false,
                                 contentPadding: const EdgeInsets.symmetric(vertical: 6),
@@ -327,6 +334,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                             HighlighterButton(
                               label: _hasConversation ? AppStrings.readingContinueChat : AppStrings.readingStartChat,
                               onPressed: canPress ? _startChat : null,
+                              height: compact ? 44 : null,
                             ),
                             const SizedBox(height: 4),
                             // 포스트잇 위 글씨 버튼 — 속은 OutlinedButton 그대로 (테두리 · 바탕만 없앰)
@@ -336,6 +344,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                                 backgroundColor: Colors.transparent,
                                 side: BorderSide.none,
                                 foregroundColor: AppColors.poemInk,
+                                minimumSize: compact ? const Size.fromHeight(44) : null,
                               ),
                               child: Text(AppStrings.readingEndWithWord),
                             ),
