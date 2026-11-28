@@ -144,7 +144,7 @@ class BookOpenTransition extends StatelessWidget {
                         alignment: Alignment.centerLeft,
                         transform: Matrix4.identity()
                           ..setEntry(3, 2, 0.001)
-                          ..rotateY(-math.pi / 2 * open),
+                          ..rotateY(math.pi / 2 * open), // 오른쪽 끝이 보는 사람 쪽으로 들리며 열린다
                         child: Stack(
                           fit: StackFit.expand,
                           children: [

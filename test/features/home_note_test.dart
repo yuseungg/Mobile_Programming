@@ -57,6 +57,20 @@ void main() {
         isNot(contains('읽음')));
   });
 
+  testWidgets('초기화한 시는 리본 · 읽음 도장이 없어진다', (tester) async {
+    await Repositories.reading.resetReading(FakeData.myUserId, 'seosi');
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, _book('seosi'));
+
+    expect(find.descendant(of: _book('seosi'), matching: find.text('읽음')),
+        findsNothing);
+    expect(
+      find.descendant(of: _book('seosi'), matching: find.byType(Image)),
+      findsOneWidget, // 표지 그림만 — 리본 그림 없음
+    );
+  });
+
   testWidgets('오늘의 시 노트: 제목 · 첫 줄 · 포스트잇 버튼(속은 FilledButton)', (tester) async {
     await tester.pumpWidget(_homeApp());
     await tester.pumpAndSettle();

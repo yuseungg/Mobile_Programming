@@ -139,7 +139,7 @@ class PageFlipViewState extends State<PageFlipView>
               alignment: Alignment.centerLeft,
               transform: Matrix4.identity()
                 ..setEntry(3, 2, 0.0012) // 원근
-                ..rotateY(-math.pi / 2 * turn),
+                ..rotateY(math.pi / 2 * turn), // 쪽 끝이 보는 사람 쪽으로 들리며 넘어간다
               child: Stack(
                 children: [
                   widget.pageBuilder(context, turning),

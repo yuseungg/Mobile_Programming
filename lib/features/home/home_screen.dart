@@ -165,13 +165,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppStrings.homeContinueSubtitle(reading.firstWord);
   }
 
-  // 책장 표시: 기록이 있으면 리본, 해석까지 저장했으면 리본 + 읽음 도장 (11/28)
+  // 책장 표시 (11/28): 해석까지 저장했으면 리본 + 읽음 도장, 첫 낱말을 썼거나 대화했으면 리본
+  // 초기화하면 낱말 · 대화 · 해석이 비니까 리본 · 도장도 없어진다 (멈춘 줄만 남은 기록은 안 읽은 것으로)
   BookState _bookState(String poemId) {
     final reading = _readings[poemId];
     if (reading == null) {
       return BookState.none;
     }
-    return reading.isSaved ? BookState.saved : BookState.reading;
+    if (reading.isSaved && reading.interpretation.isNotEmpty) {
+      return BookState.saved;
+    }
+    if (reading.conversation.isNotEmpty || reading.firstWord.isNotEmpty) {
+      return BookState.reading;
+    }
+    return BookState.none;
   }
 
   String _firstWord(String poemId) {

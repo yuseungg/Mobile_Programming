@@ -14,8 +14,9 @@ import '../../shared/widgets/lined_note.dart';
 
 /// 책장에서 책 한 권의 상태 (11/28 결정)
 /// - [none]: 아직 안 읽음
-/// - [reading]: 읽기 기록이 있음 — 주황 책갈피 리본
+/// - [reading]: 첫 낱말을 썼거나 대화 중 — 주황 책갈피 리본
 /// - [saved]: 해석까지 저장함 — 리본 + 「읽음」 도장
+/// 초기화하면 다시 [none]
 enum BookState { none, reading, saved }
 
 /// 오늘의 시 — 펼친 노트 위에 제목 · 시인 · 첫 두 줄, 오른쪽 아래 포스트잇 「혼자 읽기 시작」,
