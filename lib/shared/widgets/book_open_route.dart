@@ -107,7 +107,7 @@ class BookOpenTransition extends StatelessWidget {
   final Rect from;
 
   /// 책이 커져서 갈 자리 (S04 노트). 비어 있으면 화면 가운데 손에 든 책 크기
-  final ValueListenable<Rect?>? target;
+  final ValueNotifier<Rect?>? target;
   final Widget cover;
   final Widget child;
 
