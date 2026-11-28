@@ -46,10 +46,16 @@ void main() {
     await tester.pump();
     await tester.pump(BookOpenRoute.duration * 0.25);
     expect(find.byKey(const ValueKey('cover')), findsOneWidget);
-    // 커지는 중: 책 자리보다 크고 화면보다 작다
+    // 커지는 중: 책 자리보다 크고, 화면 너비의 절반 남짓을 넘지 않는다
     final rect = tester.getRect(find.byKey(const ValueKey('cover')));
     expect(rect.width, greaterThan(60));
-    expect(rect.width, lessThan(800));
+    expect(rect.width, lessThanOrEqualTo(260));
+
+    // 다 커졌을 때도 손에 든 책 크기 — 화면을 덮지 않는다
+    await tester.pump(BookOpenRoute.duration * 0.25);
+    final held = tester.getRect(find.byKey(const ValueKey('cover')));
+    expect(held.width, lessThanOrEqualTo(260.5));
+    expect(held.height, lessThan(600));
 
     await tester.pumpAndSettle();
     expect(find.text('읽기 화면'), findsOneWidget);
