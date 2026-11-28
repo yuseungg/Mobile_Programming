@@ -154,39 +154,43 @@ class TodayPoemNote extends StatelessWidget {
   }
 }
 
-/// 노트 옆 빈자리가 이만큼은 돼야 만년필 · 펜 꽂이를 놓는다
+/// 노트 옆 빈자리가 이만큼은 돼야 펜 꽂이 · 만년필을 놓는다
 const _deskItemsMinGap = 56.0;
 
-const _penAspect = 302 / 1286; // 너비 / 높이
+const _penAspect = 124 / 1306; // 너비 / 높이 (똑바로 세운 만년필)
 const _standAspect = 604 / 625; // 높이 / 너비
 
-/// 노트 오른쪽 빈자리(폭 [gap])에 비스듬히 세운 만년필(노트 높이의 2/3쯤)과 그 아래 펜 꽂이
+/// 노트 오른쪽 빈자리(폭 [gap]) — 위에 펜 꽂이, 그 아래 똑바로 세운 만년필(노트 높이의 2/3쯤)
 List<Widget> _deskItems({
   required double left,
   required double gap,
   required double noteTop,
   required double noteH,
 }) {
-  // 만년필은 노트 세로의 2/3 — 빈자리가 좁으면 폭에 맞춰 줄인다
-  final penH = math.min(noteH * 2 / 3, gap * 0.55 / _penAspect);
-  final penW = penH * _penAspect;
   final standW = math.min(gap * 0.5, 84.0);
   final standH = standW * _standAspect;
-  final penTop = noteTop + noteH * 0.06;
+  final standTop = noteTop + noteH * 0.06;
+  final penTop = standTop + standH + 18;
+  // 만년필은 노트 세로의 2/3 — 노트 아래 끝을 넘지 않게, 빈자리가 좁으면 폭에 맞춰 줄인다
+  final penH = math.min(
+    math.min(noteH * 2 / 3, noteTop + noteH - penTop),
+    gap * 0.4 / _penAspect,
+  );
+  final penW = penH * _penAspect;
   return [
+    Positioned(
+      left: left + (gap - standW) / 2,
+      top: standTop,
+      width: standW,
+      height: standH,
+      child: const _DeskItem(AppImages.penStand),
+    ),
     Positioned(
       left: left + (gap - penW) / 2,
       top: penTop,
       width: penW,
       height: penH,
       child: const _DeskItem(AppImages.fountainPen),
-    ),
-    Positioned(
-      left: left + (gap - standW) / 2,
-      top: math.min(penTop + penH + 14, noteTop + noteH - standH),
-      width: standW,
-      height: standH,
-      child: const _DeskItem(AppImages.penStand),
     ),
   ];
 }
