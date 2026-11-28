@@ -115,4 +115,14 @@ void main() {
       expect(tester.takeException(), isNull);
     });
   }
+
+  // 어떤 기기든: 화면이 길면 한 쪽에 더 많이, 짧으면 쪽을 나눠도 포스트잇까지 한 화면에
+  for (final size in const [Size(800, 1280), Size(876, 1400), Size(800, 1100), Size(1000, 1600)]) {
+    testWidgets('태블릿 ${size.width.toInt()} × ${size.height.toInt()} — 진달래꽃도 포스트잇까지 한 화면에', (tester) async {
+      await _open(tester, 'jindallae', size: size);
+      final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
+      expect(tester.getRect(end).bottom, lessThanOrEqualTo(size.height));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }
