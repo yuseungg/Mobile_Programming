@@ -1,6 +1,6 @@
 // S09 대화 보기 — 주인: D
 // D의 part-d `S09DialogueDetailScreen`을 이름만 맞춰 옮겼다 (docs/여백-이름대조표.md).
-// - 한 사람의 첫 낱말 → 대화 요약 → 대화 기록 (AI 질문 + 쓴 사람의 답, 처음부터 끝까지)
+// - 한 사람의 첫 낱말 → 대화 요약 → 최종 해석 → 대화 기록 (AI 질문 + 쓴 사람의 답, 처음부터 끝까지)
 // - 닉네임 탭 → S12 남의 프로필
 // - 공감 버튼 (정렬·순위에 쓰지 않음). C의 저장소에 쓰고, 다시 열면 그대로 남는다
 // - 그 시의 해석을 저장하지 않았으면 내용 대신 잠금 안내 (기획서 5장)
@@ -342,7 +342,29 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             ),
             const SizedBox(height: 24),
 
-            // 3. 대화 기록 — AI 질문과 쓴 사람의 답, 처음부터 끝까지 (S05와 같은 말풍선)
+            // 3. 최종 해석 — 요약으로 가늠하고, 그 사람이 도달한 문장을 읽고,
+            //    더 보고 싶으면 4번에서 과정을 본다 (S08 카드는 이것을 두 줄로만 보여 준다)
+            _SectionHeader(
+              title: AppStrings.communityDetailInterpretation,
+              subtitle: AppStrings.communityDetailInterpretationCaption,
+            ),
+            const SizedBox(height: 8),
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: BoxDecoration(
+                color: AppColors.accentBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                    color: AppColors.accent.withValues(alpha: 0.3)),
+              ),
+              child: Text(
+                conversation.interpretation,
+                style: AppText.interpretationSmall,
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 4. 대화 기록 — AI 질문과 쓴 사람의 답, 처음부터 끝까지 (S05와 같은 말풍선)
             _SectionHeader(
               title: AppStrings.communityDetailTranscript,
               subtitle: AppStrings.communityDetailTranscriptCaption,

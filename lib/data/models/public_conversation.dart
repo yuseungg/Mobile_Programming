@@ -31,7 +31,7 @@ class PublicConversation {
   final int empathyCount; // 정렬·순위에 쓰지 않는다
   final List<int> evidenceLines; // 대화에서 확인된 근거 행 (1부터) — 기획서 F7 "근거 구절과 함께 표시"
 
-  // 공개할 때 복사한 대화 전체 (AI 질문 + 사용자 답, 처음부터 끝까지) — S09 「3. 대화 기록」.
+  // 공개할 때 복사한 대화 전체 (AI 질문 + 사용자 답, 처음부터 끝까지) — S09 「4. 대화 기록」.
   // 개인 기록(users/{uid}/readings)의 대화를 S11에서 지워도 이것은 남는다.
   final List<ChatMessage> conversation;
 

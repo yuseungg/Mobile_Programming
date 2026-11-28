@@ -121,9 +121,16 @@ class _SaveScreenState extends State<SaveScreen> {
     // (하나씩 만들면 저장이 두 배로 오래 걸림). 비공개면 요약 안 씀
     ({String ko, String en})? summary;
     if (_isPublic) {
+      // 요약기는 한 번만 만들어서 두 벌에 같이 씀 (만들 때 설정을 읽어서, 따로 만들면 두 번 읽음)
+      SummaryWriter writer;
+      try {
+        writer = widget.summaryWriter ?? await createSummaryWriter();
+      } catch (e) {
+        writer = const FakeSummaryWriter();
+      }
       List<String> written = await Future.wait([
-        _writeSummary(toSave, AppLanguage.ko),
-        _writeSummary(toSave, AppLanguage.en),
+        _writeSummary(writer, toSave, AppLanguage.ko),
+        _writeSummary(writer, toSave, AppLanguage.en),
       ]);
       summary = (ko: written[0], en: written[1]);
     }
@@ -162,13 +169,11 @@ class _SaveScreenState extends State<SaveScreen> {
 
   // 요약 한 벌 쓰기. 요약기는 원래 안 던지지만 혹시 새면 _isSaving이 안 풀려서 화면이 통째로 잠김
   // 요약 때문에 저장 못 하면 안 되니까 사실 문장으로 대신함
-  Future<String> _writeSummary(Reading toSave, AppLanguage language) async {
+  Future<String> _writeSummary(SummaryWriter writer, Reading toSave, AppLanguage language) async {
     SummaryRequest request = SummaryRequest(poemId: widget.poemId, firstWord: toSave.firstWord,
         conversation: toSave.conversation, interpretation: toSave.interpretation, language: language);
     SummaryText result;
     try {
-      SummaryWriter writer =
-          widget.summaryWriter ?? await createSummaryWriter();
       result = await writer.write(request);
     } catch (e) {
       result = await const FakeSummaryWriter().write(request);

@@ -102,8 +102,9 @@ void main() {
 
       expect(find.byType(LockedNotice), findsNothing);
       expect(find.text(AppStrings.communityDetailFirstWord), findsOneWidget);
+      expect(find.text(AppStrings.communityDetailInterpretation), findsOneWidget);
       expect(find.text(AppStrings.communityDetailTranscript), findsOneWidget);
-      // 3. 대화 기록 — 공개할 때 복사된 대화가 말풍선으로 처음부터 끝까지
+      // 4. 대화 기록 — 공개할 때 복사된 대화가 말풍선으로 처음부터 끝까지
       expect(find.byType(ChatBubble), findsNWidgets(4));
       expect(find.text('2행이요. 한 점 부끄럼이 없기를 바란다는 말이 오래 남았어요.'),
           findsOneWidget);
@@ -144,6 +145,7 @@ void main() {
 
       expect(find.byType(LockedNotice), findsOneWidget);
       expect(find.text('남의 해석'), findsNothing);
+      expect(find.text(AppStrings.communityDetailInterpretation), findsNothing);
       expect(find.text(AppStrings.communityDetailTranscript), findsNothing);
       // 대화 전체가 공개되므로 더 중요하다 — 저장하지 않은 사람에게는 한 줄도 보이지 않는다
       expect(find.text('남의 대화 속 질문'), findsNothing);
@@ -168,7 +170,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LockedNotice), findsNothing);
-      // S09 「3. 대화 기록」 — 공개할 때 복사된 대화가 보인다
+      // S09 「3. 최종 해석」 — S08 카드는 두 줄로 자르므로, 눌러 들어온 여기서 전부 보여야 한다
+      expect(find.text('남의 해석'), findsOneWidget);
+      // S09 「4. 대화 기록」 — 공개할 때 복사된 대화가 보인다
       expect(find.text('남의 대화 속 질문'), findsOneWidget);
       expect(find.text('남의 대화 속 답'), findsOneWidget);
     });
