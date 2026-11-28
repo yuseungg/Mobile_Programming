@@ -9,10 +9,12 @@ import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/fakes/fake_data.dart';
 import '../../data/repositories.dart';
-import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/note_sheet.dart';
+import '../../shared/widgets/paper_background.dart';
 import 'auth_input_rules.dart';
+import 'auth_note_widgets.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -78,111 +80,139 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   Widget build(BuildContext context) {
     // 앱 이름 아래 한 줄 — 서시 10행
-    final quote = FakeData.poemById('seosi').lineAt(10);
+    final seosi = FakeData.poemById('seosi');
+    final quote = seosi.lineAt(10);
 
+    // 노트 디자인 (11/29): 종이 배경 위 노트 한 장 — 노트 위에 책 읽는 마스코트
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(28, 56, 28, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(AppStrings.appName, style: AppText.appName),
-                  const SizedBox(height: 4),
-                  Text(AppStrings.appSubtitle, style: AppText.bodySub),
-                  const SizedBox(height: 24),
-                  _PoemQuote(text: quote),
-                  const SizedBox(height: 40),
-                  AppTextField(
-                    controller: _emailController,
-                    label: AppStrings.signInEmailLabel,
-                    hintText: AppStrings.signInEmailHint,
-                    keyboardType: TextInputType.emailAddress,
-                    inputFormatters: emailInputFormatters,
-                    onChanged: (_) => setState(() {}),
+      backgroundColor: Colors.transparent,
+      body: PaperBackground(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Center(
+                // 태블릿에서는 가운데 한 폭으로
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(12, 96, 16, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Stack(
+                          clipBehavior: Clip.none,
+                          children: [
+                            NoteSheet(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 28, 16, 28),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      AppStrings.appName,
+                                      style: AppText.appName
+                                          .copyWith(fontSize: 56),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(AppStrings.appSubtitle,
+                                        style: AppText.bodySub),
+                                    const SizedBox(height: 18),
+                                    Wrap(
+                                      spacing: 10,
+                                      crossAxisAlignment:
+                                          WrapCrossAlignment.end,
+                                      children: [
+                                        Text(
+                                          quote,
+                                          style: AppText.myHand.copyWith(
+                                            color: AppColors.poemInk,
+                                            fontSize: 22,
+                                            height: 1.4,
+                                          ),
+                                        ),
+                                        Text('— ${seosi.author}',
+                                            style: AppText.caption),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 32),
+                                    NoteInputField(
+                                      controller: _emailController,
+                                      label: AppStrings.signInEmailLabel,
+                                      hintText: AppStrings.signInEmailHint,
+                                      keyboardType: TextInputType.emailAddress,
+                                      inputFormatters: emailInputFormatters,
+                                      onChanged: (_) => setState(() {}),
+                                    ),
+                                    const SizedBox(height: 24),
+                                    NoteInputField(
+                                      controller: _passwordController,
+                                      label: AppStrings.signInPasswordLabel,
+                                      hintText: AppStrings.signInPasswordHint,
+                                      obscureText: true,
+                                      inputFormatters: passwordInputFormatters,
+                                      onChanged: (_) => setState(() {}),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            // 노트 윗변에 걸터앉은 마스코트 (장식 — 누를 수 없음)
+                            Positioned(
+                              top: -88,
+                              right: 72,
+                              child: IgnorePointer(
+                                child: Image.asset(
+                                  AppImages.mascotReading,
+                                  width: 96,
+                                  errorBuilder: (context, error, stack) =>
+                                      const SizedBox.shrink(),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 28),
+                        // 형광펜 「로그인」 (속은 FilledButton)
+                        Center(
+                          child: SizedBox(
+                            width: 300,
+                            child: HighlighterButton(
+                              label: AppStrings.signInButton,
+                              height: 56,
+                              onPressed: _canSubmit ? _signInWithEmail : null,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        const NoteOrDivider(),
+                        const SizedBox(height: 18),
+                        Center(
+                          child: PillButton(
+                            label: AppStrings.signInGoogleButton,
+                            onPressed: _isBusy ? null : _signInWithGoogle,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        NoteLinkRow(
+                          text: AppStrings.signInNoAccount,
+                          link: AppStrings.signInGoToSignUp,
+                          onPressed: _isBusy
+                              ? null
+                              : () => Navigator.of(context)
+                                  .pushNamed(AppRoutes.signUp),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 18),
-                  AppTextField(
-                    controller: _passwordController,
-                    label: AppStrings.signInPasswordLabel,
-                    hintText: AppStrings.signInPasswordHint,
-                    obscureText: true,
-                    inputFormatters: passwordInputFormatters,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 28),
-                  AppPrimaryButton(
-                    label: AppStrings.signInButton,
-                    onPressed: _canSubmit ? _signInWithEmail : null,
-                  ),
-                  const SizedBox(height: 20),
-                  const _OrDivider(),
-                  const SizedBox(height: 20),
-                  AppSecondaryButton(
-                    label: AppStrings.signInGoogleButton,
-                    icon: Icons.account_circle_outlined,
-                    onPressed: _isBusy ? null : _signInWithGoogle,
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(AppStrings.signInNoAccount, style: AppText.caption),
-                      TextButton(
-                        onPressed: _isBusy
-                            ? null
-                            : () =>
-                                  Navigator.of(context)
-                                      .pushNamed(AppRoutes.signUp),
-                        child: Text(AppStrings.signInGoToSignUp),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          const LanguageToggleCorner(),
-        ],
-      ),
-    );
-  }
-}
-
-/// 왼쪽에 세로줄이 있는 시 한 줄
-class _PoemQuote extends StatelessWidget {
-  const _PoemQuote({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(left: 14),
-      decoration: const BoxDecoration(
-        border: Border(left: BorderSide(color: AppColors.border, width: 2)),
-      ),
-      child: Text(text, style: AppText.poemQuote),
-    );
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Divider()),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Text(AppStrings.signInOr, style: AppText.caption),
+            const LanguageToggleCorner(),
+          ],
         ),
-        Expanded(child: Divider()),
-      ],
+      ),
     );
   }
 }
