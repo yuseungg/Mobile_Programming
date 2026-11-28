@@ -268,6 +268,10 @@ class AppStrings {
   // ── S07 대조 (D) ──────────────────────────────
   static String comparisonTitle(String poemTitle) =>
       _t('$poemTitle — 대조', '$poemTitle — comparison');
+  /// 노트 디자인 (11/29) 화면 제목 — 시 제목은 옆에 작게 따로 붙인다
+  static String get comparisonHeading =>
+      _t('다른 읽기와 나란히', 'Side by side with other readings');
+  static String get comparisonMineLabel => _t('내 해석', 'My interpretation');
   static String comparisonPoemInfo(String title, String author, int year) =>
       '$title · $author ($year)';
   /// 내 카드의 꼬리표. 전문가 카드의 「같은 줄에서 출발했어요」와 **짝이 되게
