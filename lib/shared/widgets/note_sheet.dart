@@ -1,4 +1,6 @@
 // 주인: C — 노트 한 장 (note_home을 9조각으로 늘린 것)
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
@@ -15,6 +17,7 @@ class NoteSheet extends StatelessWidget {
 
   // ReadingNote와 같은 9조각 — 가장자리(왼쪽 페이지 끝 · 제본 · 종이 두께)는 그대로
   static const _imageWidth = 1141.0;
+  static const _imageHeight = 1013.0;
   static const _slice = Rect.fromLTRB(90, 40, 1090, 950);
 
   @override
@@ -28,13 +31,17 @@ class NoteSheet extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: Image.asset(
-                  AppImages.noteHome,
-                  scale: scale,
-                  centerSlice: _slice,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.paper),
+                // 9조각은 그림이 칸보다 작아야만 그려진다 (아니면 assert).
+                // 노트가 그림보다 낮을 수 있어서 높이로도 맞춰 줄인다
+                child: LayoutBuilder(
+                  builder: (context, box) => Image.asset(
+                    AppImages.noteHome,
+                    scale: math.max(scale, _imageHeight / box.maxHeight),
+                    centerSlice: _slice,
+                    fit: BoxFit.fill,
+                    errorBuilder: (context, error, stack) =>
+                        const ColoredBox(color: AppColors.paper),
+                  ),
                 ),
               ),
               Padding(
