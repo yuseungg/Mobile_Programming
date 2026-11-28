@@ -30,6 +30,8 @@ void main() {
     String poemId = FakeData.poems.firstWhere((p) => p.title == title).poemId;
     Finder book = find.byKey(ValueKey('home-book-$poemId'));
     await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(book); // 책 윗부분만 보여도 멈춰서, 가운데까지 끌어옴
+    await tester.pumpAndSettle();
     await tester.tap(book);
     await tester.pumpAndSettle();
   }

@@ -117,6 +117,8 @@ void main() {
     //오늘의 시는 날마다 바뀌어서 책장에서 서시 고름 (노트 디자인 11/28 — 시 목록이 책장으로 바뀜)
     final seosiTile = find.byKey(const ValueKey('home-book-seosi'));
     await tester.scrollUntilVisible(seosiTile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(seosiTile); // 책 윗부분만 보여도 멈춰서, 가운데까지 끌어옴
+    await tester.pumpAndSettle();
 
     // 서시는 가짜 데이터에 대화 · 저장한 해석이 있어서 이어 읽기 / 초기화 고르는 창이 뜸
     // → 초기화하고 처음부터 (11/25 회의)
@@ -238,6 +240,8 @@ void main() {
     // 대화한 시는 고르는 창이 먼저 떠서 처음 읽는 시로
     Finder poemTile = find.byKey(const ValueKey('home-book-bomgoyangi'));
     await tester.scrollUntilVisible(poemTile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(poemTile);
+    await tester.pumpAndSettle();
     await tester.tap(poemTile);
     await tester.pumpAndSettle();
     await tester.pageBack();
@@ -339,6 +343,8 @@ void main() {
 
     Finder book = find.byKey(const ValueKey('home-book-jindallae'));
     await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(book); // 책 윗부분만 보여도 멈춰서, 가운데까지 끌어옴
+    await tester.pumpAndSettle();
     expect(
       tester.getSemantics(book).label,
       contains('‘이별’에서 시작한 대화를 이어 가요'),
@@ -539,7 +545,10 @@ void main() {
     await tester.tap(find.text(AppStrings.noticeUnavailableAction));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.noticeUnavailable), findsNothing);
-    expect(find.text(AppStrings.homeContinueTitle), findsOneWidget); // 진달래꽃 하던 대화
+    // 진달래꽃 하던 대화 — 노트 디자인(11/28)부터는 책장의 그 책에 리본 + 읽어 주기 설명
+    Finder book = find.byKey(const ValueKey('home-book-jindallae'));
+    await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.getSemantics(book).label, contains(AppStrings.homeContinueSubtitle('이별')));
   });
 
   testWidgets('대화한 시는 S04 첫 낱말 못 고치고 안내 보여줌', (tester) async {
