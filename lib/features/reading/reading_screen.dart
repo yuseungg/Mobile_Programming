@@ -194,13 +194,20 @@ class _ReadingScreenState extends State<ReadingScreen> {
     super.dispose();
   }
 
-  // 한 쪽에 들어가는 줄 수 — 화면 높이로 정한다 (키보드가 올라와도 바뀌지 않게 화면 전체 높이 기준)
+  // 한 쪽에 들어가는 줄 수 — 기기 화면 높이에 맞춘다 (키보드가 올라와도 바뀌지 않게 화면 전체 높이 기준)
+  // 1) 노트 · 안내 · 포스트잇이 스크롤 없이 한 화면에 들어가면 그만큼 (태블릿 — 동료 평가 기기)
+  // 2) 그게 너무 적으면(폰) 노트만 한 화면에 들어가게 하고, 포스트잇은 내려서 본다
   int _linesPerPage(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final padding = MediaQuery.paddingOf(context);
     final usable = size.height - padding.vertical - kToolbarHeight;
-    // 노트 머리말 · 여백 · 아래 안내까지 빼고 남는 높이. 너무 적거나 많지 않게 6~12줄
-    return linesPerPageFor(usable - 200, AppText.noteLineHeight).clamp(6, 12);
+    const lineH = AppText.noteLineHeight;
+    // 노트 머리말 · 여백 · 병아리, 쪽 넘기기 줄, 안내, 포스트잇(낱말 칸 · 버튼 둘)을 뺀 높이
+    const everythingElse = 620.0;
+    final fitAll = linesPerPageFor(usable - everythingElse, lineH);
+    if (fitAll >= 8) return fitAll.clamp(8, 16);
+    const noteOnly = 200.0; // 노트 머리말 · 여백 · 안내만
+    return linesPerPageFor(usable - noteOnly, lineH).clamp(6, 12);
   }
 
   @override
