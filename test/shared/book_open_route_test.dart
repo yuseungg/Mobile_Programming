@@ -111,7 +111,16 @@ void main() {
 
       final reading = find.byType(ReadingScreen);
       expect(reading, findsOneWidget);
-      expect(ModalRoute.of(tester.element(reading)), isA<BookOpenRoute<void>>());
+      final route = ModalRoute.of(tester.element(reading));
+      expect(route, isA<BookOpenRoute<void>>());
+      // S04 노트가 자기 자리를 알려 줘서 책이 그 자리로 커졌다 — 노트 그림의 자리와 같다
+      final target = (route! as BookOpenRoute<void>).target.value;
+      expect(target, isNotNull);
+      final note = tester.getRect(find.byType(BookOpenTarget));
+      expect(target!.left, closeTo(note.left, 0.5));
+      expect(target.top, closeTo(note.top, 0.5));
+      expect(target.width, closeTo(note.width, 0.5));
+      expect(target.height, closeTo(note.height, 0.5));
     });
 
     testWidgets('오늘의 시 포스트잇으로 열면 보통 화면 넘김', (tester) async {
