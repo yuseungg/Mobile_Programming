@@ -20,11 +20,11 @@ import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/chat/chat_screen.dart';
 import 'package:yeobaek/features/compare/comparison_screen.dart';
 import 'package:yeobaek/features/home/home_screen.dart';
+import 'package:yeobaek/features/reading/reading_note_widgets.dart';
 import 'package:yeobaek/features/reading/reading_screen.dart';
 import 'package:yeobaek/features/save/pending_saves.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/main.dart';
-import 'package:yeobaek/shared/widgets/poem_view.dart';
 import 'package:yeobaek/writers/summary_writer.dart';
 
 // 테스트용: S04 멈춤 표시 저장만 실패하는 저장소
@@ -463,7 +463,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 봄은 고양이로다 1행은 멈춘 사람 3명. 멈춘 행이 되면 그 줄에 '3명'이 보임
-    Finder firstLine = find.descendant(of: find.byType(PoemView), matching: find.byType(InkWell)).first;
+    Finder firstLine = find.byType(NotePoemLine).first; // 노트 디자인(11/28) — 노트의 시 한 줄
     await tester.tap(firstLine);
     await tester.pump();
     expect(find.text('3명'), findsOneWidget); // 저장 기다리기 전에 먼저 표시

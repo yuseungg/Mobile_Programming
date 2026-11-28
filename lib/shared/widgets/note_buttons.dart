@@ -40,16 +40,29 @@ class HighlighterButton extends StatelessWidget {
             AppColors.highlighter.withValues(alpha: 0.18),
           ),
         ),
-        child: CustomPaint(
-          painter: HighlighterStrokePainter(
-            color: enabled
-                ? AppColors.highlighter.withValues(alpha: 0.85)
-                : AppColors.highlighter.withValues(alpha: 0.3),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 4),
-            child: Text(label, textAlign: TextAlign.center),
-          ),
+        // 형광펜 그림(highlighter.png)을 글씨 뒤에 깐다. 그림을 못 읽으면 코드로 그은 자국
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Positioned.fill(
+              child: Opacity(
+                opacity: enabled ? 1 : 0.35,
+                child: Image.asset(
+                  AppImages.highlighter,
+                  fit: BoxFit.fill,
+                  errorBuilder: (context, error, stack) => CustomPaint(
+                    painter: HighlighterStrokePainter(
+                      color: AppColors.highlighter.withValues(alpha: 0.85),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 6),
+              child: Text(label, textAlign: TextAlign.center),
+            ),
+          ],
         ),
       ),
     );

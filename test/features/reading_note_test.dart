@@ -1,0 +1,90 @@
+// S04 읽기 노트 디자인 (11/28) — 노트 위의 시, 쪽 넘기기, 아래 포스트잇
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:yeobaek/app/router.dart';
+import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/app/theme.dart';
+import 'package:yeobaek/data/repositories.dart';
+import 'package:yeobaek/features/reading/reading_note_widgets.dart';
+import 'package:yeobaek/features/reading/reading_screen.dart';
+
+Future<void> _open(WidgetTester tester, String poemId,
+    {Size size = const Size(390, 844)}) async {
+  tester.view.physicalSize = size * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(MaterialApp(
+    theme: buildAppTheme(),
+    onGenerateRoute: AppRouter.onGenerateRoute,
+    home: ReadingScreen(poemId: poemId),
+  ));
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+    Repositories.useFakes();
+  });
+
+  testWidgets('서시는 한 쪽 — 넘기기 단추 · 쪽 번호가 없다', (tester) async {
+    await _open(tester, 'seosi');
+    expect(find.text('죽는 날까지 하늘을 우러러'), findsOneWidget);
+    expect(find.text('오늘 밤에도 별이 바람에 스치운다.'), findsOneWidget);
+    expect(find.byTooltip(AppStrings.pageNext), findsNothing);
+    expect(find.text('1 / 1'), findsNothing);
+  });
+
+  testWidgets('The Road Not Taken은 두 쪽 — 넘기면 2 / 2, 3연이 보인다', (tester) async {
+    await _open(tester, 'theroadnottaken');
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(find.text('Two roads diverged in a yellow wood,'), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppStrings.pageNext));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+    expect(find.text('Two roads diverged in a yellow wood,'), findsNothing);
+  });
+
+  testWidgets('줄을 누르면 멈춘 줄이 되고, 여러 쪽인 시면 포스트잇에 멈춘 줄 수', (tester) async {
+    await _open(tester, 'theroadnottaken');
+    final first = find.byType(NotePoemLine).first;
+    expect(tester.widget<NotePoemLine>(first).isMarked, isFalse);
+
+    await tester.tap(first);
+    await tester.pumpAndSettle();
+    expect(tester.widget<NotePoemLine>(find.byType(NotePoemLine).first).isMarked,
+        isTrue);
+    await tester.scrollUntilVisible(
+        find.text(AppStrings.readingMarkedCount(1)), 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(find.text(AppStrings.readingMarkedCount(1)), findsOneWidget);
+  });
+
+  testWidgets('포스트잇: 낱말을 써야 형광펜(FilledButton) · 끝내기(OutlinedButton)가 켜진다', (tester) async {
+    await _open(tester, 'bomgoyangi');
+    final start = find.widgetWithText(FilledButton, AppStrings.readingStartChat);
+    final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
+    await tester.scrollUntilVisible(end, 200,
+        scrollable: find.byType(Scrollable).first);
+    expect(tester.widget<FilledButton>(start).enabled, isFalse);
+    expect(tester.widget<OutlinedButton>(end).enabled, isFalse);
+
+    await tester.enterText(find.byType(TextField), '봄');
+    await tester.pump();
+    expect(tester.widget<FilledButton>(start).enabled, isTrue);
+    expect(tester.widget<OutlinedButton>(end).enabled, isTrue);
+  });
+
+  for (final poemId in ['seosi', 'jindallae', 'bomgoyangi', 'theroadnottaken']) {
+    testWidgets('작은 폰(360 × 640)에서도 넘치지 않는다 — $poemId', (tester) async {
+      await _open(tester, poemId, size: const Size(360, 640));
+      await tester.scrollUntilVisible(
+          find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord),
+          200,
+          scrollable: find.byType(Scrollable).first);
+      expect(tester.takeException(), isNull);
+    });
+  }
+}

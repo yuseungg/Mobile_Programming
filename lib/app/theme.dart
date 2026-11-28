@@ -63,6 +63,9 @@ class AppImages {
   static const bookRed = '$_dir/book_red.png';
   static const bookSlate = '$_dir/book_slate.png';
   static const bookBurgundy = '$_dir/book_burgundy.png';
+  static const pageSingle = '$_dir/page_single.png'; // 노트 종이 한 장 — 쪽 넘길 때 넘어가는 쪽
+  static const stickyLarge = '$_dir/sticky_large.png'; // S04 아래 큰 포스트잇
+  static const highlighter = '$_dir/highlighter.png'; // 형광펜 자국 — 주 버튼 뒤
 }
 
 /// 디자인 토큰 — 글꼴

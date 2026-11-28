@@ -12,6 +12,7 @@ class StickyNote extends StatelessWidget {
     this.angle = 0,
     this.padding = const EdgeInsets.fromLTRB(20, 18, 20, 18),
     this.color = AppColors.sticky,
+    this.image,
   });
 
   final Widget child;
@@ -19,11 +20,21 @@ class StickyNote extends StatelessWidget {
   final EdgeInsets padding;
   final Color color;
 
+  /// 포스트잇 종이 그림 (예: AppImages.stickyLarge). 내용에 맞춰 늘어난다. 없으면 [color]만
+  final String? image;
+
   @override
   Widget build(BuildContext context) {
     final note = DecoratedBox(
       decoration: BoxDecoration(
         color: color,
+        image: image == null
+            ? null
+            : DecorationImage(
+                image: AssetImage(image!),
+                fit: BoxFit.fill,
+                onError: (error, stack) {}, // 못 읽으면 색만 남는다
+              ),
         borderRadius: BorderRadius.circular(2),
         boxShadow: const [
           BoxShadow(

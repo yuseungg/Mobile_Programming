@@ -9,7 +9,11 @@ import '../../data/fakes/fake_data.dart';
 import '../../data/models/reading.dart';
 import '../../data/repositories.dart';
 import '../../shared/widgets/language_toggle.dart';
-import '../../shared/widgets/poem_view.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/paper_background.dart';
+import '../../shared/widgets/sticky_note.dart';
+import 'poem_pages.dart';
+import 'reading_note_widgets.dart';
 
 class ReadingScreen extends StatefulWidget {
   const ReadingScreen({super.key, required this.poemId});
@@ -30,6 +34,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
   bool _isSavingWord = false; // 첫 낱말 저장 중엔 버튼 막음 (두 번 눌러서 S05 두 번 열리는 거 방지)
   bool _loadFailed = false; // 기록 못 불러왔으면 안내 + 버튼 막음
   final TextEditingController _firstWordController = TextEditingController();
+  int _page = 0; // 노트에서 펼친 쪽 (여러 쪽인 시만)
 
   @override
   void initState() {
@@ -189,91 +194,148 @@ class _ReadingScreenState extends State<ReadingScreen> {
     super.dispose();
   }
 
+  // 한 쪽에 들어가는 줄 수 — 화면 높이로 정한다 (키보드가 올라와도 바뀌지 않게 화면 전체 높이 기준)
+  int _linesPerPage(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    final padding = MediaQuery.paddingOf(context);
+    final usable = size.height - padding.vertical - kToolbarHeight;
+    // 노트 머리말 · 여백 · 아래 안내까지 빼고 남는 높이. 너무 적거나 많지 않게 6~12줄
+    return linesPerPageFor(usable - 200, AppText.noteLineHeight).clamp(6, 12);
+  }
+
   @override
   Widget build(BuildContext context) {
     final poem = FakeData.poemById(widget.poemId);
     // 낱말은 필수. 입력해야 두 버튼이 켜짐
     final hasFirstWord = _firstWordController.text.trim().isNotEmpty;
+    final canPress = hasFirstWord && !_isSavingWord && !_loadFailed;
+    final pages = splitPoemIntoPages(poem.lines, _linesPerPage(context));
+    final noteLines = pages.map((p) => p.lines.length).fold(1, (a, b) => a > b ? a : b);
+
+    // 노트 디자인 (11/28): 종이 배경을 AppBar 뒤까지 — 햇빛이 홈과 같은 자리에
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
+        backgroundColor: Colors.transparent,
         title: Text(
           AppStrings.readingAppBarTitle(poem.author, poem.title),
-          style: AppText.bodySub,
+          style: AppText.bodyStrong,
         ),
-        backgroundColor: AppColors.background,
         actions: const [LanguageToggle()],
       ),
-      // 폰 내비게이션 바에 맨 아래 버튼 가려져서
-      body: SafeArea(
-        child: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            poem.title,
-            style: AppText.poemTitle,
+      body: PaperBackground(
+        // 폰 내비게이션 바에 맨 아래 버튼 가려져서
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 20),
+            children: [
+              ReadingNote(
+                poem: poem,
+                pages: pages,
+                linesPerPage: noteLines,
+                markedLines: _markedLines,
+                stopCounts: _stopCounts,
+                onLineTap: _toggleLine,
+                onPageChanged: (page) => setState(() => _page = page),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (pages.length > 1)
+                      Text(
+                        '${_page + 1} / ${pages.length}',
+                        textAlign: TextAlign.center,
+                        style: AppText.caption,
+                      ),
+                    if (_loadFailed)
+                      Row(
+                        children: [
+                          Expanded(child: Text(AppStrings.noticeUnavailable, style: AppText.bodySub)),
+                          TextButton(onPressed: _load, child: Text(AppStrings.noticeUnavailableAction)),
+                        ],
+                      ),
+                    const SizedBox(height: 6),
+                    Text(
+                      AppStrings.readingStopGuide,
+                      textAlign: TextAlign.center,
+                      style: AppText.bodySub, // caption은 작고 흐려서 잘 안 보임
+                    ),
+                    // 못 불러왔으면 하던 대화가 있는지 몰라서 칸 · 버튼 아예 안 그림
+                    // (그리면 처음 읽는 시처럼 「대화 시작하기」가 떠서 헷갈림)
+                    if (!_loadFailed) ...[
+                      const SizedBox(height: 20),
+                      StickyNote(
+                        image: AppImages.stickyLarge,
+                        padding: const EdgeInsets.fromLTRB(22, 20, 22, 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(AppStrings.readingFirstWordLabel, style: AppText.bodyStrong),
+                                ),
+                                // 여러 쪽인 시면 다른 쪽에서 멈춘 줄도 있다는 걸 알게
+                                if (pages.length > 1 && _markedLines.isNotEmpty)
+                                  Text(
+                                    AppStrings.readingMarkedCount(_markedLines.length),
+                                    style: AppText.caption.copyWith(color: AppColors.pausedUnderline),
+                                  ),
+                              ],
+                            ),
+                            TextField(
+                              controller: _firstWordController,
+                              maxLength: 20,
+                              //웹 기본값은 한글 조합 중엔 제한을 풀어서 20자 넘어감
+                              maxLengthEnforcement: MaxLengthEnforcement.enforced, //AI
+                              onChanged: (_) => setState(() {}),
+                              // 대화 시작한 낱말은 못 바꿈. 바꾸면 S05는 예전 낱말로 한 대화를 이어 가고
+                              // 저장된 첫 낱말만 바뀌어서 S09에서 둘이 안 맞음
+                              readOnly: _hasConversation,
+                              style: AppText.myHandLarge,
+                              decoration: InputDecoration(
+                                filled: false,
+                                contentPadding: const EdgeInsets.symmetric(vertical: 6),
+                                border: const UnderlineInputBorder(
+                                  borderSide: BorderSide(color: AppColors.poemInk),
+                                ),
+                                enabledBorder: const UnderlineInputBorder(
+                                  borderSide: BorderSide(color: AppColors.poemInk),
+                                ),
+                                focusedBorder: const UnderlineInputBorder(
+                                  borderSide: BorderSide(color: AppColors.myInk, width: 2),
+                                ),
+                                helperText: _hasConversation ? AppStrings.readingFirstWordFixed : null,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            HighlighterButton(
+                              label: _hasConversation ? AppStrings.readingContinueChat : AppStrings.readingStartChat,
+                              onPressed: canPress ? _startChat : null,
+                            ),
+                            const SizedBox(height: 4),
+                            // 포스트잇 위 글씨 버튼 — 속은 OutlinedButton 그대로 (테두리 · 바탕만 없앰)
+                            OutlinedButton(
+                              onPressed: canPress ? _endWithWord : null,
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                side: BorderSide.none,
+                                foregroundColor: AppColors.poemInk,
+                              ),
+                              child: Text(AppStrings.readingEndWithWord),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          Text(
-            AppStrings.readingAuthorYear(poem.author, poem.year),
-            style:AppText.bodySub,
-          ),
-          if (_loadFailed)
-            Row(
-              children: [
-                Expanded(child: Text(AppStrings.noticeUnavailable, style: AppText.bodySub)),
-                TextButton(onPressed: _load, child: Text(AppStrings.noticeUnavailableAction)),
-              ],
-            ),
-          const SizedBox(height: 24),
-          PoemView(
-            poem: poem,
-            markedLines: _markedLines,
-            stopCounts: _stopCounts,
-            onLineTap: _toggleLine,
-          ),
-          const SizedBox(height: 8),
-          Text(
-            AppStrings.readingStopGuide,
-            style: AppText.bodySub, // caption은 작고 흐려서 잘 안 보임
-          ),
-          // 못 불러왔으면 하던 대화가 있는지 몰라서 칸 · 버튼 아예 안 그림
-          // (그리면 처음 읽는 시처럼 「대화 시작하기」가 떠서 헷갈림)
-          if (!_loadFailed) ...[
-          const SizedBox(height: 32),
-          Text(
-            AppStrings.readingFirstWordLabel,
-            style: AppText.label,
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _firstWordController,
-            maxLength: 20,
-            //웹 기본값은 한글 조합 중엔 제한을 풀어서 20자 넘어감
-              maxLengthEnforcement:  MaxLengthEnforcement.enforced,//AI
-            onChanged: (_) => setState(() {}),
-            // 대화 시작한 낱말은 못 바꿈. 바꾸면 S05는 예전 낱말로 한 대화를 이어 가고
-            // 저장된 첫 낱말만 바뀌어서 S09에서 둘이 안 맞음
-            readOnly: _hasConversation,
-            decoration: InputDecoration(
-              filled: true,
-              fillColor: AppColors.input,
-              border: const OutlineInputBorder(),
-              helperText: _hasConversation ? AppStrings.readingFirstWordFixed : null,
-            ),
-          ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: (!hasFirstWord || _isSavingWord || _loadFailed) ? null : _startChat,
-            child: Text(_hasConversation ? AppStrings.readingContinueChat : AppStrings.readingStartChat),
-          ),
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: (!hasFirstWord || _isSavingWord || _loadFailed) ? null : _endWithWord,
-            child: Text(AppStrings.readingEndWithWord),
-          ),
-          ],
-        ],
-      ),
+        ),
       ),
     );
   }
