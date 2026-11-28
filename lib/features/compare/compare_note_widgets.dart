@@ -1,4 +1,6 @@
 // S07 노트 디자인 조각 — 주인: C (화면 로직은 comparison_screen, 주인 D)
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/strings.dart';
@@ -6,20 +8,29 @@ import '../../app/theme.dart';
 import '../../data/models/expert_interpretation.dart';
 import '../../shared/widgets/lined_note.dart';
 import '../../shared/widgets/note_sheet.dart';
+import '../../shared/widgets/page_flip_view.dart';
 
-/// 맨 위 — 내가 저장한 해석을 노트 위 파란 손글씨 그대로 (고칠 수 없다)
+/// 맨 위 — 내가 저장한 해석을 노트 위 파란 손글씨 그대로 (고칠 수 없다).
+///
+/// 노트 높이는 [linesPerPage]줄로 고정한다. 해석이 그보다 길면 S04처럼
+/// 쪽을 나누고 아래에 「< 앞 쪽 · 다음 쪽 >」을 단다 (PageFlipView).
 class MyInterpretationNote extends StatelessWidget {
   const MyInterpretationNote({
     super.key,
     required this.interpretation,
     required this.evidenceLines,
+    this.linesPerPage = 8,
   });
 
   final String interpretation;
   final List<int> evidenceLines;
+  final int linesPerPage;
+
+  static const _lineH = AppText.noteLineHeight;
 
   @override
   Widget build(BuildContext context) {
+    final textScaler = MediaQuery.textScalerOf(context);
     return NoteSheet(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 12, 10, 8),
@@ -28,8 +39,30 @@ class MyInterpretationNote extends StatelessWidget {
           children: [
             Text(AppStrings.comparisonMineLabel, style: AppText.label),
             const SizedBox(height: 4),
-            LinedNote(
-              child: Text(interpretation, style: AppText.myHand),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final lines = splitIntoVisualLines(
+                  interpretation,
+                  AppText.myHand,
+                  constraints.maxWidth,
+                  textScaler,
+                );
+                final pages = <List<String>>[
+                  for (var i = 0; i < lines.length; i += linesPerPage)
+                    lines.sublist(i, math.min(i + linesPerPage, lines.length)),
+                ];
+                if (pages.isEmpty) pages.add(const []);
+                final pageH = linesPerPage * _lineH;
+                return SizedBox(
+                  height: pageH +
+                      (pages.length > 1 ? PageFlipView.controlsHeight : 0),
+                  child: PageFlipView(
+                    key: ValueKey('${constraints.maxWidth}/${lines.length}'),
+                    pageCount: pages.length,
+                    pageBuilder: (context, i) => _MinePage(lines: pages[i]),
+                  ),
+                );
+              },
             ),
             const SizedBox(height: 6),
             // 전문가 쪽지의 「같은 줄에서 출발했어요」가 가리킬 곳 — 내가 출발한 줄
@@ -40,6 +73,82 @@ class MyInterpretationNote extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 글을 폭 [maxWidth]에서 실제로 줄이 바뀌는 자리대로 나눈다 (빈 줄도 한 줄)
+List<String> splitIntoVisualLines(
+  String text,
+  TextStyle style,
+  double maxWidth,
+  TextScaler textScaler,
+) {
+  if (text.isEmpty || maxWidth <= 0) return const [];
+  final painter = TextPainter(
+    text: TextSpan(text: text, style: style),
+    textDirection: TextDirection.ltr,
+    textScaler: textScaler,
+  )..layout(maxWidth: maxWidth);
+  final lines = <String>[];
+  var offset = 0;
+  while (offset < text.length) {
+    if (text[offset] == '\n') {
+      // 빈 줄
+      lines.add('');
+      offset++;
+      continue;
+    }
+    final range = painter.getLineBoundary(TextPosition(offset: offset));
+    if (range.end <= offset) {
+      lines.add(text.substring(offset));
+      break;
+    }
+    lines.add(text.substring(offset, range.end).trimRight());
+    offset = range.end;
+    // 줄 끝의 줄바꿈 문자는 건너뛴다 (다음 줄이 빈 줄로 잡히지 않게)
+    if (offset < text.length && text[offset] == '\n') offset++;
+  }
+  painter.dispose();
+  return lines;
+}
+
+/// 내 해석 한 쪽 — 종이 한 장 위에 줄을 긋고 한 줄씩 쓴다
+class _MinePage extends StatelessWidget {
+  const _MinePage({required this.lines});
+
+  final List<String> lines;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        Image.asset(
+          AppImages.pageSingle,
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stack) =>
+              const ColoredBox(color: AppColors.paper),
+        ),
+        LinedNote(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final line in lines)
+                SizedBox(
+                  height: AppText.noteLineHeight,
+                  child: Text(
+                    line,
+                    style: AppText.myHand,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

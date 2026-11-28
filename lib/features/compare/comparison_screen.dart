@@ -250,9 +250,15 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // 1. 내 해석 (가장 위) — 노트 위 손글씨
+                          // 노트 높이는 화면에 맞춰 고정 (태블릿 960이면 10줄) — 넘치면 쪽 넘기기
                           MyInterpretationNote(
                             interpretation: data.myInterpretation,
                             evidenceLines: myEvidenceLines,
+                            linesPerPage: (MediaQuery.sizeOf(context).height *
+                                    0.38 /
+                                    AppText.noteLineHeight)
+                                .floor()
+                                .clamp(5, 10),
                           ),
                           const SizedBox(height: 12),
 
