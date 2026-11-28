@@ -61,7 +61,8 @@ void main() {
     await tester.tap(find.text('책'));
     await tester.pumpAndSettle();
 
-    await tester.pageBack();
+    // 테스트용 화면엔 뒤로 단추가 없어서 내비게이터로 닫는다
+    tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pump();
     await tester.pump(BookOpenRoute.duration * 0.75);
     expect(find.byKey(const ValueKey('cover')), findsOneWidget); // 닫히는 중
