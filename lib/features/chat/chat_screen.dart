@@ -22,6 +22,7 @@ import '../../data/repositories.dart';
 import '../../data/settings_options.dart';
 import '../../ports/repository_reading_source.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/note_sheet.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'chat_note_widgets.dart';
@@ -323,7 +324,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   else ...[
                     // 노트 위 대화
                     Expanded(
-                      child: _NoteChatArea(
+                      child: NoteSheet(
                         child: ListView.builder(
                           controller: _scrollController,
                           padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
@@ -387,53 +388,6 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-/// 노트(note_home을 9조각으로 늘린 것) 위에 대화를 올린다
-class _NoteChatArea extends StatelessWidget {
-  const _NoteChatArea({required this.child});
-
-  final Widget child;
-
-  // ReadingNote와 같은 9조각 — 가장자리(왼쪽 페이지 끝 · 제본 · 종이 두께)는 그대로
-  static const _imageWidth = 1141.0;
-  static const _slice = Rect.fromLTRB(90, 40, 1090, 950);
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final noteW = constraints.maxWidth - 8;
-        final scale = _imageWidth / noteW;
-        return Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.asset(
-                  AppImages.noteHome,
-                  scale: scale,
-                  centerSlice: _slice,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.paper),
-                ),
-              ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  80 / scale + 10,
-                  20 / scale + 4,
-                  50 / scale + 8,
-                  60 / scale + 4,
-                ),
-                child: ClipRect(child: child),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }
