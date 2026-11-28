@@ -176,6 +176,9 @@ class AppStrings {
   // 노트 쪽 넘기기 (S04, C) — 모서리 단추 · 읽어 주기
   static String get pageNext => _t('다음 쪽', 'Next page');
   static String get pagePrevious => _t('앞 쪽', 'Previous page');
+  // 여러 쪽인 시에서 포스트잇 위에 — 다른 쪽에서 멈춘 줄도 있다는 걸 알게
+  static String readingMarkedCount(int count) =>
+      _t('멈춘 줄 $count', count == 1 ? '1 line marked' : '$count lines marked');
   static String get readingStopGuide => _t(
         '마음이 멈춘 줄을 눌러 보세요. 아무것도 안 눌러도 됩니다.',
         'Tap a line where your mind paused. You can also tap nothing.',
