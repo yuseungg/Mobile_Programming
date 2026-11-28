@@ -11,6 +11,7 @@ import 'package:flutter/material.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/models/poem.dart';
+import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/lined_note.dart';
 import '../../shared/widgets/page_flip_view.dart';
 import 'poem_pages.dart';
@@ -78,13 +79,16 @@ class ReadingNote extends StatelessWidget {
                 top: top,
                 width: noteW,
                 height: noteH,
-                child: Image.asset(
-                  AppImages.noteHome,
-                  scale: scale,
-                  centerSlice: _slice,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.paper),
+                // 책장에서 책을 눌러 왔으면 책이 이 노트 자리로 커져서 열린다
+                child: BookOpenTarget(
+                  child: Image.asset(
+                    AppImages.noteHome,
+                    scale: scale,
+                    centerSlice: _slice,
+                    fit: BoxFit.fill,
+                    errorBuilder: (context, error, stack) =>
+                        const ColoredBox(color: AppColors.paper),
+                  ),
                 ),
               ),
               Positioned(
