@@ -279,8 +279,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('저장하기'));
     // S07(D)은 불러오는 동안 스피너가 계속 돌아서 settle 말고 저장 끝날 만큼만 기다림
@@ -311,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.saveLockedNotice), findsOneWidget);
 
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('저장하기'));
     await tester.pump();
@@ -329,7 +329,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
 
-    SwitchListTile toggle = tester.widget(find.byType(SwitchListTile));
+    CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
     expect(toggle.onChanged, isNull);
     expect(find.text(AppStrings.savePublicFixed), findsOneWidget);
   });
@@ -521,7 +521,7 @@ void main() {
     await tester.tap(find.text(AppStrings.saveButton));
     await tester.pump();
 
-    SwitchListTile toggle = tester.widget(find.byType(SwitchListTile));
+    CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
     expect(toggle.onChanged, isNull);
     TextField field = tester.widget(find.byType(TextField));
     expect(field.readOnly, true);
@@ -636,8 +636,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae', summaryWriter: _ThrowingSummaryWriter())));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text(AppStrings.saveButton));
     await tester.pump();

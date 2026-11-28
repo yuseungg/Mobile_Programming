@@ -66,7 +66,7 @@ class PinnedPoemSlip extends StatelessWidget {
                   for (var i = 0; i < poem.lines.length; i++)
                     poem.lines[i].isEmpty
                         ? const SizedBox(height: 10)
-                        : _SlipLine(
+                        : PoemSlipLine(
                             lineNo: i + 1,
                             text: poem.lines[i],
                             isEvidence: evidenceLines.contains(i + 1),
@@ -97,12 +97,14 @@ class PinnedPoemSlip extends StatelessWidget {
   }
 }
 
-class _SlipLine extends StatelessWidget {
-  const _SlipLine({
+/// 쪽지 위 시 한 줄 — 행 번호 + 글씨. 근거 행은 형광펜, AI가 가리키는 행은 연필 점선
+class PoemSlipLine extends StatelessWidget {
+  const PoemSlipLine({
+    super.key,
     required this.lineNo,
     required this.text,
-    required this.isEvidence,
-    required this.isPointing,
+    this.isEvidence = false,
+    this.isPointing = false,
   });
 
   final int lineNo;

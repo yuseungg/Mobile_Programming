@@ -232,13 +232,13 @@ class AppStrings {
   // ── S06 정리 · 저장 (B) ────────────────────────
   static String get saveTitle => _t('내 해석', 'My interpretation');
   static String get saveDraftNotice => _t(
-        '대화에서 나온 내 말을 모았습니다. 고쳐서 저장하세요 — 저장하는 문장은 당신 것이어야 합니다.',
+        '대화에서 내가 한 말만 모았어요. 내 문장이 되도록 고쳐 쓰고 저장하세요.',
         'We gathered your own words from the conversation. Edit them and save — the sentences you save should be yours.',
       );
   static String get saveEvidenceLabel =>
-      _t('내가 근거로 삼은 구절', 'Lines I based it on');
+      _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
-      _t('대화를 모두의 대화에 공개', 'Share this conversation in Conversations');
+      _t('모두의 대화에 공개하기', 'Share in Conversations');
   // 공개하면 대화 전체 · 요약 · 해석이 올라간다 (S09 3 · 4번) — 동의하는 범위라 그대로 적는다
   static String get savePublicCaption => _t(
         '대화 전체와 요약, 해석을 닉네임과 함께 올립니다',
@@ -249,7 +249,7 @@ class AppStrings {
         "A conversation you've shared can't be unshared.",
       );
   static String get saveLockNotice => _t(
-        '저장한 뒤에야 전문가 해석과 다른 사람의 대화가 열립니다.',
+        '저장해야 전문가 해석과 다른 사람의 대화가 열려요.',
         "Expert interpretations and others' conversations open only after you save.",
       );
   static String get saveButton => _t('저장하기', 'Save');
