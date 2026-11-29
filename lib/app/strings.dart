@@ -206,6 +206,22 @@ class AppStrings {
   static String get chatStopButton => _t('중단', 'Stop');
   static String get chatResponding =>
       _t('질문을 고르는 중…', 'Choosing a question…');
+  // 힌트를 기다리는 동안 — 멈춘 게 아니라는 것을 보인다. 늦어지면 준비한 힌트로 대신한다
+  static String get chatHintWaiting =>
+      _t('시에서 실마리를 찾고 있어요…', 'Looking for a clue in the poem…');
+  static String get chatHintWaitingLong => _t(
+        '조금 걸리고 있어요. 늦어지면 준비해 둔 힌트를 보여 드릴게요.',
+        "This is taking a moment. If it runs late, you'll see a prepared hint.",
+      );
+  // 대화를 저장하지 못했을 때 — 조용히 넘어가면 대화가 날아가도 모른다
+  static String get chatSaveFailed => _t(
+        '대화를 저장하지 못했어요. 다음 말을 보낼 때 다시 저장할게요.',
+        "Couldn't save the conversation. We'll try again with your next message.",
+      );
+  static String get chatSaveBlocked => _t(
+        '대화를 아직 저장하지 못해 정리로 넘어갈 수 없어요. 연결을 확인하고 다시 눌러 주세요.',
+        "The conversation isn't saved yet, so you can't move on. Check your connection and tap again.",
+      );
 
   // ── S06 정리 · 저장 (B) ────────────────────────
   static String get saveTitle => _t('내 해석', 'My interpretation');
@@ -248,9 +264,16 @@ class AppStrings {
       _t('$poemTitle — 대조', '$poemTitle — comparison');
   static String comparisonPoemInfo(String title, String author, int year) =>
       '$title · $author ($year)';
-  static String comparisonMyEvidence(List<int> lines) =>
-      _t('내 근거: ${lineList(lines)}', 'My evidence: ${lineList(lines)}');
-  static String get comparisonMine => _t('내 해석', 'My interpretation');
+  /// 내 카드의 꼬리표. 전문가 카드의 「같은 줄에서 출발했어요」와 **짝이 되게
+  /// 「줄」로 말한다.** 「내 해석」이라고만 쓰면 무엇과 같은 줄인지 화면에
+  /// 가리킬 곳이 없다 (2026-11-25 사용자 피드백).
+  /// 고른 줄이 없으면 줄을 말할 수 없으므로 그때만 해석이라고 쓴다.
+  static String comparisonMine(List<int> lines) => lines.isEmpty
+      ? _t('내가 쓴 해석', 'What I wrote')
+      : _t(
+          '내가 출발한 줄: ${lineList(lines)}',
+          'I started from ${_englishLines(lines)}',
+        );
   static String get comparisonMineCaption =>
       _t('내가 직접 다듬어 저장한 생각', 'Thoughts I refined and saved myself');
   static String get comparisonRelationSameLines =>

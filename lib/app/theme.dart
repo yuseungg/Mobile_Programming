@@ -1,43 +1,133 @@
 // 주인: A
 // 색·글꼴은 여기서만 정한다. 화면 파일 안에 색 코드(Color(0x…))를 직접 쓰지 않는다.
-// 기준: docs/여백-기획서최종.md 부록 B 디자인 토큰
+// 기준: docs/여백-기획서최종.md 부록 B 디자인 토큰 → 노트 디자인(2026-11-28)으로 값 교체
 import 'package:flutter/material.dart';
 
-/// 디자인 토큰 — 색
+/// 디자인 토큰 — 색 (노트 디자인, claude/여백-노트-디자인.md 「색 제안」)
+///
+/// 이름은 처음 정한 그대로 두고 값만 노트 색으로 바꿨다 — 화면 파일에 색 코드가 없어서
+/// 여기만 바꾸면 앱 전체가 바뀐다. 글자 대비는 노트 종이(#F7EEDF) 위 4.5:1 이상으로 맞췄다.
 class AppColors {
   AppColors._();
 
-  static const background = Color(0xFFE8EAE2); // 배경
-  static const card = Color(0xFFFBFBF7); // 카드
-  static const input = Color(0xFFF1F2EC); // 입력 배경
-  static const text = Color(0xFF1E3038); // 본문
-  static const textSub = Color(0xFF5D6F74); // 보조 텍스트
-  static const textFaint = Color(0xFF8B9A9C); // 흐린 텍스트
-  static const border = Color(0xFFC9CFC3); // 테두리
-  static const accent = Color(0xFF8A3A50); // 사용자 · 강조 (와인)
-  static const accentBg = Color(0xFFF3E6E9); // 사용자 배경
-  static const confirmed = Color(0xFF3D6B52); // 확인됨 (초록)
-  static const info = Color(0xFF3B5470); // 정보
+  static const background = Color(0xFFEFE0C8); // 책상 — 화면 바탕
+  static const card = Color(0xFFF7EEDF); // 노트 종이 — 카드 · 시트 · 창
+  static const input = Color(0xFFFBF6EC); // 입력 배경 — 종이보다 한 단계 밝게
+  static const text = Color(0xFF3A2814); // 본문 · 시 잉크 (진갈색)
+  static const textSub = Color(0xFF6E5A44); // 보조 · 안내 글
+  static const textFaint = Color(0xFF7D6A55); // 흐린 글 (종이 위 4.5:1)
+  static const border = Color(0xFFD9C4A8); // 테두리 — 노트 줄보다 조금 진하게
+  static const accent = Color(0xFF92501A); // 강조 · 선택된 탭 (밤색)
+  static const accentBg = Color(0xFFF2DFC6); // 강조 배경
+  static const confirmed = Color(0xFF2F6B4F); // 확인됨 (초록, 종이 위 5.5:1)
+  static const info = Color(0xFF4F5F68); // 정보 (회청)
+
+  // ── 노트 디자인에서 새로 쓰는 색 ─────────────────
+  static const desk = background; // 책상
+  static const paper = card; // 노트 종이
+  static const noteLine = Color(0xFFE2CFB8); // 노트 가로줄
+  static const poemInk = text; // 시 글씨
+  static const myInk = Color(0xFF24477A); // 내 글(낱말 · 해석) — 파란 볼펜
+  static const guide = textSub; // 안내 글
+  static const sticky = Color(0xFFFBE3AE); // 포스트잇
+  static const stickyShadow = Color(0x332A1A08); // 포스트잇 · 종이 그림자
+  static const highlighter = Color(0xFFFCCE57); // 형광펜
+  static const pausedUnderline = Color(0xFFB5582A); // 멈춘 줄 밑줄
+  static const tabSelected = accent; // 선택된 탭
+  static const ribbonBrown = Color(0xFF7A4A26); // 노트 아래 책갈피 리본 (주황 리본에 입히는 색)
+
+  /// 책 표지 — 책장의 시 4편 (olive · red · slate · burgundy 순)
+  static const bookOlive = Color(0xFF6E6A43);
+  static const bookRed = Color(0xFFAD6145);
+  static const bookSlate = Color(0xFF5F6F78);
+  static const bookBurgundy = Color(0xFF6B4A5E);
+}
+
+/// 노트 디자인 이미지 경로 (assets/images/note/). 화면에서는 이 이름만 쓴다.
+class AppImages {
+  AppImages._();
+
+  static const _dir = 'assets/images/note';
+  static const paper = '$_dir/bg_paper.jpg'; // 민무늬 종이 배경
+  static const sunlight = '$_dir/bg_sunlight.png'; // 햇빛 그림자 — 왼쪽 위에 고정
+  static const desk = '$_dir/bg_desk.jpg'; // 예비 배경
+  static const noteHome = '$_dir/note_home.png'; // 홈 노트 (줄은 코드로)
+  static const mascotReading = '$_dir/mascot_reading.png';
+  static const stickySmall = '$_dir/sticky_small.png';
+  static const bookRibbon = '$_dir/book_ribbon.png'; // 주황 리본 — 이어 읽기
+  static const shelf = '$_dir/shelf_stand.png';
+  static const bookOlive = '$_dir/book_olive.png';
+  static const bookRed = '$_dir/book_red.png';
+  static const bookSlate = '$_dir/book_slate.png';
+  static const bookBurgundy = '$_dir/book_burgundy.png';
 }
 
 /// 디자인 토큰 — 글꼴
-/// 시: 시 본문, 시 제목, 시 인용 — 교보손글씨 2020 박도연
-/// 해석: 사용자가 쓴 해석 — 온글잎 범준필기체
-/// 고딕: 앱 이름, 첫 낱말, AI 메시지, UI 라벨, 버튼, 설명
-/// 글꼴 바꿀 땐 여기 이름만 바꾸면 됨 (화면은 AppText만 씀)
+/// 노트 디자인(원칙 5를 바꿈, 2026-11-28 팀 결정): 시는 손글씨 [poem], 내 글은 손글씨 [handwriting]
+/// 고딕: 그 밖의 모든 글씨 — 앱 이름, AI 메시지, UI 라벨, 버튼, 설명
+/// 폰트를 바꿀 때는 이 값과 pubspec.yaml만 고친다.
 class AppFonts {
   AppFonts._();
 
-  static const poem = 'KyoboHand2020';
-  static const interpretation = 'OwnglyphBeomjun';
   static const gothic = 'NotoSansKR';
+
+  /// 시 본문 · 시 제목 — 교보 손글씨 2020 박도연
+  static const poem = 'KyoboHandwriting2020';
+
+  /// 내 글(낱말 · 해석 · 대화 답) — 온글잎 범준필기체
+  static const handwriting = 'OwnglyphBeomjun';
 }
 
 /// 글자 스타일 모음. 화면에서는 이 스타일만 가져다 쓴다.
 class AppText {
   AppText._();
 
-  // ── 시 · 해석은 손글씨, 앱 이름 · 첫 낱말 · 동그라미 글자는 고딕 ──
+  // ── 손글씨 (노트 디자인 — 시 · 내 글만) ─────────────────
+  /// 노트 한 줄의 높이. 노트 줄(LinedNote)도 이 값으로 그어서 글씨가 줄 위에 앉는다
+  static const noteLineHeight = 36.0;
+
+  /// 노트 위 시 본문 — 시 잉크
+  static const poemHand = TextStyle(
+    fontFamily: AppFonts.poem,
+    fontSize: 24,
+    height: noteLineHeight / 24,
+    color: AppColors.poemInk,
+  );
+
+  /// 노트 위 시 제목
+  static const poemTitleHand = TextStyle(
+    fontFamily: AppFonts.poem,
+    fontSize: 40,
+    height: 1.2,
+    color: AppColors.poemInk,
+  );
+
+  /// 작은 시 글씨 (홈 오늘의 시 첫 두 줄, 책장 아래 제목)
+  static const poemHandSmall = TextStyle(
+    fontFamily: AppFonts.poem,
+    fontSize: 20,
+    height: 1.5,
+    color: AppColors.poemInk,
+  );
+
+  /// 노트 위 내 글 (해석 · 대화 답) — 파란 볼펜, 시와 같은 줄 높이
+  static const myHand = TextStyle(
+    fontFamily: AppFonts.handwriting,
+    fontSize: 24,
+    height: noteLineHeight / 24,
+    color: AppColors.myInk,
+  );
+
+  /// 포스트잇 위 첫 낱말 — 크게
+  static const myHandLarge = TextStyle(
+    fontFamily: AppFonts.handwriting,
+    fontSize: 32,
+    height: 1.3,
+    color: AppColors.myInk,
+  );
+
+
+  // ── 노트 밖 화면의 시 · 내 글 (원래 명조였음) · 앱 이름은 고딕 ──
   static const appName = TextStyle(
     fontFamily: AppFonts.gothic,
     fontSize: 44,
@@ -75,13 +165,13 @@ class AppText {
     color: AppColors.text,
   );
   static const interpretation = TextStyle(
-    fontFamily: AppFonts.interpretation,
+    fontFamily: AppFonts.handwriting,
     fontSize: 16,
     height: 1.85,
     color: AppColors.text,
   );
   static const interpretationLarge = TextStyle(
-    fontFamily: AppFonts.interpretation,
+    fontFamily: AppFonts.handwriting,
     fontSize: 17,
     height: 1.9,
     color: AppColors.text,
@@ -93,15 +183,14 @@ class AppText {
     color: AppColors.textSub,
   );
   static const firstWord = TextStyle(
-    fontFamily: AppFonts.gothic,
+    fontFamily: AppFonts.handwriting,
     fontSize: 26,
-    fontWeight: FontWeight.w700,
     color: AppColors.accent,
   );
 
   /// 사용자 해석을 작게 (대조 화면, 공개 대화 상세)
   static const interpretationSmall = TextStyle(
-    fontFamily: AppFonts.interpretation,
+    fontFamily: AppFonts.handwriting,
     fontSize: 15,
     height: 1.6,
     color: AppColors.text,
@@ -109,7 +198,7 @@ class AppText {
 
   /// 사용자 해석 미리보기 (공개 대화 카드, 두 줄 자르기)
   static const interpretationPreview = TextStyle(
-    fontFamily: AppFonts.interpretation,
+    fontFamily: AppFonts.handwriting,
     fontSize: 13,
     height: 1.4,
     color: AppColors.text,
@@ -229,7 +318,7 @@ class AppText {
   /// 프로필 닉네임. 값은 화면 제목과 같다.
   static const profileName = screenTitle;
 
-  /// 와인 배경 위의 작은 태그 글자 (예: 대조 화면의 「나」)
+  /// 강조색 배경 위의 작은 태그 글자 (예: 대조 화면의 「나」)
   static const tagOnAccent = TextStyle(
     fontFamily: AppFonts.gothic,
     fontSize: 12,
@@ -329,7 +418,7 @@ ThemeData buildAppTheme() {
         borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
       ),
     ),
-    // 주 버튼은 먹색(본문색). 와인은 '저장하기'처럼 잠금을 여는 순간에만 쓴다 (목업 기준).
+    // 주 버튼은 진갈색(본문색). 강조색은 '저장하기'처럼 잠금을 여는 순간에만 쓴다 (목업 기준).
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         backgroundColor: AppColors.text,

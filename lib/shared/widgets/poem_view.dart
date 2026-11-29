@@ -2,7 +2,7 @@
 // B의 part-b 위젯을 이름만 맞춰 옮겼다 (docs/여백-이름대조표.md 5장).
 //
 // - 행 번호는 1부터. 빈 문자열은 연 구분으로 보고 탭하지 않음
-// - 명조체
+// - 손글씨 (AppText.poemLine — 교보 손글씨)
 // - 밑줄: 초록 실선 = 확인된 근거 행, 회색 점선 = 지금 가리키는 중
 // - compact: S05 상단 고정용 작은 크기 (멈춘 사람 수 숨김)
 import 'package:flutter/material.dart';
