@@ -103,20 +103,18 @@ void main() {
   });
 
   group('마음에 남은 줄', () {
-    testWidgets('고른 줄이 시 제목과 함께 나온다', (tester) async {
+    // 마음에 남은 줄 = S04에서 누른 「마음이 멈춘 줄」, 시마다 앞쪽 한 줄 (팀 결정 11/30)
+    testWidgets('S04에서 멈춘 줄 중 앞쪽 줄이 시 제목과 함께 나온다', (tester) async {
       final source = StubReadingSource(
         readings: {
           'seosi': const Reading(
             poemId: 'seosi',
-            markedLines: [2, 9],
-            impressiveLine: 9,
+            markedLines: [9, 4], // 누른 순서와 상관없이 앞쪽(4행)
             isSaved: true,
           ),
           'jindallae': const Reading(
             poemId: 'jindallae',
             markedLines: [3],
-            impressiveLine: 3,
-            isSaved: true,
           ),
         },
         profiles: {FakeData.myUserId: profile()},
@@ -125,7 +123,8 @@ void main() {
       await tester.pumpWidget(withSource(source));
       await tester.pumpAndSettle();
 
-      expect(find.text('오늘 밤에도 별이 바람에 스치운다.'), findsOneWidget);
+      expect(find.text('나는 괴로워했다.'), findsOneWidget);
+      expect(find.text('오늘 밤에도 별이 바람에 스치운다.'), findsNothing); // 시마다 한 줄
       expect(find.text('말없이 고이 보내 드리우리다'), findsOneWidget);
       // 노트 디자인 (11/30): 줄 아래 출처는 「— 시인, 「제목」」
       expect(find.text(AppStrings.introLineSource('윤동주', '서시')), findsOneWidget);
@@ -134,10 +133,10 @@ void main() {
       expect(find.text(AppStrings.introLinesEmpty), findsNothing);
     });
 
-    testWidgets('아직 하나도 안 골랐으면 안내 한 줄만', (tester) async {
+    testWidgets('멈춘 줄을 하나도 안 눌렀으면 안내 한 줄만', (tester) async {
       final source = StubReadingSource(
         readings: {
-          'seosi': const Reading(poemId: 'seosi', markedLines: [2]),
+          'seosi': const Reading(poemId: 'seosi', isSaved: true),
         },
         profiles: {FakeData.myUserId: profile()},
       );
@@ -153,14 +152,12 @@ void main() {
         readings: {
           'seosi': const Reading(
             poemId: 'seosi',
-            markedLines: [999],
-            impressiveLine: 999, // 서시는 9행까지다
+            markedLines: [999], // 서시는 9행까지다
             isSaved: true,
           ),
           'jindallae': const Reading(
             poemId: 'jindallae',
             markedLines: [3],
-            impressiveLine: 3,
             isSaved: true,
           ),
         },

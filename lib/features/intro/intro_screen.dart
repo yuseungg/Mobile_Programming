@@ -12,9 +12,10 @@
 //
 // 버튼을 누르지 않아도 30초가 지나면 저절로 홈으로 넘어간다.
 //
-// 「마음에 남은 줄」은 S06 마지막 질문에서 고른 Reading.impressiveLine이다.
-// 아직 고른 적이 없으면 그 칸은 안내 한 줄만 남는다. Reading은 시마다
-// 하나라서 같은 시를 다시 읽으면 저절로 최신 것으로 덮인다.
+// 「마음에 남은 줄」은 S04에서 처음 읽을 때 누른 「마음이 멈춘 줄」(Reading.markedLines)이다.
+// 시마다 한 줄 — 여러 줄을 눌렀으면 앞쪽 줄. 아무 줄도 안 누른 시는 빠지고, 하나도 없으면
+// 그 칸은 안내 한 줄만 남는다. Reading은 시마다 하나라서 다시 읽으면 최신 것으로 덮인다.
+// (S06에 줄 고르는 질문이 없어 impressiveLine 대신 이걸 쓴다 — 팀 결정 11/30)
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -93,13 +94,21 @@ class _IntroScreenState extends State<IntroScreen> {
 
     final lines = <({String author, String title, String text})>[];
     for (final reading in readings) {
-      final lineNo = reading.impressiveLine;
-      if (lineNo == null) continue;
+      // 마음에 남은 줄 = S04에서 처음 읽을 때 누른 「마음이 멈춘 줄」 (D · 팀 결정 11/30).
+      // S06에 줄 고르는 질문이 없어서 impressiveLine은 채워지지 않는다 — 이미 저장되는
+      // markedLines를 쓴다. 시마다 한 줄(여러 줄이면 앞쪽 줄), 안 누른 시는 뺀다.
       final poem = await source.poemById(reading.poemId);
       // 행 번호가 시 밖을 가리키면 조용히 건너뛴다 — 안내 화면이 깨지면 안 된다
-      if (lineNo < 1 || lineNo > poem.lines.length) continue;
-      lines.add(
-          (author: poem.author, title: poem.title, text: poem.lineAt(lineNo)));
+      final valid = reading.markedLines
+          .where((n) => n >= 1 && n <= poem.lines.length)
+          .toList()
+        ..sort();
+      if (valid.isEmpty) continue;
+      lines.add((
+        author: poem.author,
+        title: poem.title,
+        text: poem.lineAt(valid.first),
+      ));
     }
 
     return _IntroData(
