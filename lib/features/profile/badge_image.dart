@@ -30,21 +30,22 @@ class BadgeImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // 노트 디자인 (11/30): 펠트 뱃지 그림을 동그라미 없이 그대로 (그림자도 그림에 있다)
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: AppColors.accentBg,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ClipOval(
-        child: Image.asset(
-          assetPathFor(poemId),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Icon(
+      child: Image.asset(
+        assetPathFor(poemId),
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => Container(
+          decoration: BoxDecoration(
+            color: AppColors.accentBg,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Icon(
             _fallbackIcon,
             size: size * 0.5,
             color: AppColors.accent,

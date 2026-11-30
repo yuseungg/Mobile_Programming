@@ -54,14 +54,14 @@ void main() {
         MaterialApp(home: ProfileScreen(userId: FakeData.myUserId)),
       );
       await pumpUntilLoaded(tester);
-      expect(find.text(AppStrings.homeTotalDays(before)), findsOneWidget);
+      expect(find.text(AppStrings.profileReadDays(before)), findsOneWidget);
 
       // S04에서 시를 읽으면 부르는 그 함수. 오늘 처음이면 하루가 오른다.
       await Repositories.user.countReadingDay(FakeData.myUserId);
       await tester.pumpAndSettle();
 
-      expect(find.text(AppStrings.homeTotalDays(before + 1)), findsOneWidget);
-      expect(find.text(AppStrings.homeTotalDays(before)), findsNothing);
+      expect(find.text(AppStrings.profileReadDays(before + 1)), findsOneWidget);
+      expect(find.text(AppStrings.profileReadDays(before)), findsNothing);
     });
   });
 
