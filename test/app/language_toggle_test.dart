@@ -156,8 +156,10 @@ void main() {
       await tester.pumpWidget(_app(const SettingsEditScreen()));
       await tester.pumpAndSettle();
       _expectTopRight(tester);
+      // 목록(ListView)은 화면 밖 항목을 아직 만들지 않으므로 내려서 찾는다
       final save = find.widgetWithText(FilledButton, '저장');
-      await tester.ensureVisible(save);
+      await tester.scrollUntilVisible(save, 200,
+          scrollable: find.byType(Scrollable).first);
       await tester.pumpAndSettle();
       expect(tester.getRect(save).top,
           greaterThan(tester.getRect(find.byType(LanguageToggle)).bottom));
