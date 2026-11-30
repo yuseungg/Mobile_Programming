@@ -135,7 +135,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text("Don't have an account?"), findsOneWidget); // S01
+      expect(find.text('New here?'), findsOneWidget); // S01 (노트 디자인: 「처음이라면」)
     });
   });
 
@@ -151,13 +151,16 @@ void main() {
           tester.getRect(find.byType(LanguageToggle)).left));
     });
 
-    testWidgets('S11 설정 바꾸기 — 저장 버튼 오른쪽', (tester) async {
+    // 노트 디자인 (11/30): 저장은 위쪽 바에서 화면 아래 노란 붓 자국(속은 FilledButton)으로 옮겼다
+    testWidgets('S11 설정 바꾸기 — 토글은 오른쪽 위, 저장은 그 아래', (tester) async {
       await tester.pumpWidget(_app(const SettingsEditScreen()));
       await tester.pumpAndSettle();
       _expectTopRight(tester);
-      final save = tester.getRect(find.widgetWithText(TextButton, '저장'));
-      expect(save.right,
-          lessThanOrEqualTo(tester.getRect(find.byType(LanguageToggle)).left));
+      final save = find.widgetWithText(FilledButton, '저장');
+      await tester.ensureVisible(save);
+      await tester.pumpAndSettle();
+      expect(tester.getRect(save).top,
+          greaterThan(tester.getRect(find.byType(LanguageToggle)).bottom));
     });
 
     testWidgets('S13 안내 — 건너뛰기 오른쪽', (tester) async {
