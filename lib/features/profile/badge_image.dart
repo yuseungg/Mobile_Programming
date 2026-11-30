@@ -20,7 +20,7 @@ class BadgeImage extends StatelessWidget {
 
   /// 이미지가 없을 때 쓰는 아이콘 (기획서: 서시 → 별, 진달래꽃 → 꽃,
   /// 봄은 고양이로다 → 고양이)
-  IconData get _fallbackIcon => switch (poemId) {
+  static IconData fallbackIconFor(String poemId) => switch (poemId) {
         'seosi' => Icons.star_rounded,
         'jindallae' => Icons.local_florist_rounded,
         'bomgoyangi' => Icons.pets_rounded,
@@ -46,7 +46,7 @@ class BadgeImage extends StatelessWidget {
             border: Border.all(color: AppColors.border),
           ),
           child: Icon(
-            _fallbackIcon,
+            fallbackIconFor(poemId),
             size: size * 0.5,
             color: AppColors.accent,
           ),
