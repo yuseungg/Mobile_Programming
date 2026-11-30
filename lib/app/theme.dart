@@ -15,7 +15,7 @@ class AppColors {
   static const input = Color(0xFFFBF6EC); // 입력 배경 — 종이보다 한 단계 밝게
   static const text = Color(0xFF3A2814); // 본문 · 시 잉크 (진갈색)
   static const textSub = Color(0xFF6E5A44); // 보조 · 안내 글
-  static const textFaint = Color(0xFF7D6A55); // 흐린 글 (종이 위 4.5:1)
+  static const textFaint = Color(0xFF73604B); // 흐린 글 (종이 5.2 · 바탕 4.6 · 강조 배경 4.6 : 1 — A 리뷰 #73)
   static const border = Color(0xFFD9C4A8); // 테두리 — 노트 줄보다 조금 진하게
   static const accent = Color(0xFF92501A); // 강조 · 선택된 탭 (밤색)
   static const accentBg = Color(0xFFF2DFC6); // 강조 배경
@@ -41,6 +41,9 @@ class AppColors {
   static const bookRed = Color(0xFFAD6145);
   static const bookSlate = Color(0xFF5F6F78);
   static const bookBurgundy = Color(0xFF6B4A5E);
+  static const bookTitle = Color(0xFFFBF3E6); // 책 표지 위 제목
+  static const bookTextShadow = Color(0x66000000); // 표지 결 · 얼룩 위에서도 글씨가 또렷하게
+  static const bookAuthor = Color(0xFFF3E6D2); // 책 표지 위 시인 (불투명 — 네 표지 모두 4.6:1 이상, A 리뷰 #75)
 }
 
 /// 노트 디자인 이미지 경로 (assets/images/note/). 화면에서는 이 이름만 쓴다.
