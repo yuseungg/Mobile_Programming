@@ -70,8 +70,7 @@ class AppStrings {
   static String get signInGoogleButton =>
       _t('구글로 시작하기', 'Continue with Google');
   static String get signInOr => _t('또는', 'or');
-  static String get signInNoAccount =>
-      _t('계정이 없다면', "Don't have an account?");
+  static String get signInNoAccount => _t('처음이라면', 'New here?');
   static String get signInGoToSignUp => _t('가입하기', 'Sign up');
 
   // ── S02 가입 ──────────────────────────────────

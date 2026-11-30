@@ -1,4 +1,4 @@
-// S01 로그인 · S02 가입 노트 디자인 (11/29) — 노트 위 입력칸 · 마스코트 · 형광펜 버튼
+// S01 로그인 · S02 가입 노트 디자인 (11/30 수정 시안) — 세로 제목 · 밑줄 입력칸 · 흰 붓 자국 버튼
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/app/strings.dart';
@@ -8,7 +8,6 @@ import 'package:yeobaek/features/auth/auth_note_widgets.dart';
 import 'package:yeobaek/features/auth/sign_in_screen.dart';
 import 'package:yeobaek/features/auth/sign_up_screen.dart';
 import 'package:yeobaek/shared/widgets/note_buttons.dart';
-import 'package:yeobaek/shared/widgets/note_sheet.dart';
 
 Future<void> _open(WidgetTester tester, Widget screen,
     {Size size = const Size(600, 960)}) async {
@@ -26,13 +25,15 @@ bool _isAsset(Widget w, String path) =>
 void main() {
   setUp(() => Repositories.useFakes(signedOut: true));
 
-  testWidgets('S01 — 노트 위 입력칸 둘, 마스코트, 형광펜 로그인 · 구글 알약', (tester) async {
+  testWidgets('S01 — 세로 제목, 밑줄 입력칸 둘, 흰 붓 자국 로그인 · 구글 알약', (tester) async {
     await _open(tester, const SignInScreen());
-    expect(find.byType(NoteSheet), findsOneWidget);
+    expect(find.byType(VerticalTitle), findsOneWidget);
+    expect(find.text('여\n백'), findsOneWidget);
     expect(find.byType(NoteInputField), findsNWidgets(2));
-    expect(find.byWidgetPredicate((w) => _isAsset(w, AppImages.mascotReading)),
+    final button = tester.widget<HighlighterButton>(find.byType(HighlighterButton));
+    expect(button.image, AppImages.brushWhite);
+    expect(find.byWidgetPredicate((w) => _isAsset(w, AppImages.brushWhite)),
         findsOneWidget);
-    expect(find.byType(HighlighterButton), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, AppStrings.signInGoogleButton),
         findsOneWidget);
 
@@ -48,13 +49,15 @@ void main() {
     expect(find.byType(TextField), findsNWidgets(3));
     expect(find.byType(NicknameSlip), findsOneWidget);
     expect(find.byTooltip(AppStrings.signUpNicknameRefresh), findsOneWidget);
+    expect(tester.widget<HighlighterButton>(find.byType(HighlighterButton)).image,
+        AppImages.brushWhite);
   });
 
   for (final size in const [Size(600, 960), Size(390, 844), Size(320, 640)]) {
     testWidgets('${size.width.toInt()} × ${size.height.toInt()}에서 S01 · S02가 넘치지 않는다', (tester) async {
       await _open(tester, const SignInScreen(), size: size);
       expect(tester.takeException(), isNull);
-      expect(tester.getRect(find.byType(NoteSheet)).width,
+      expect(tester.getRect(find.byType(NoteInputField).first).width,
           lessThanOrEqualTo(AppLayout.maxContentWidth));
 
       await _open(tester, const SignUpScreen(), size: size);
