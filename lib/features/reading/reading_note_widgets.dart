@@ -211,7 +211,7 @@ class _NotePage extends StatelessWidget {
 }
 
 /// 시 한 줄 — 누르면 멈춘 줄(주황 밑줄). 멈춘 줄에만 그 줄에 멈춘 사람 수를 보여 준다
-/// (누르기 전에 남의 선택을 보여 주지 않는다 — 예전 PoemView와 같은 규칙).
+/// (누르기 전에 남의 선택을 보여 주지 않는다).
 /// 빈 줄(연 사이 빈 자리)은 행이 아니라 누를 수 없다.
 class NotePoemLine extends StatelessWidget {
   const NotePoemLine({
