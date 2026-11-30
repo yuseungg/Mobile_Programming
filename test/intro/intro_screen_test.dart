@@ -11,6 +11,7 @@ import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/data/models/user_profile.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/intro/intro_screen.dart';
+import 'package:yeobaek/features/profile/badge_image.dart';
 import 'package:yeobaek/ports/reading_source.dart';
 
 import '../support/stub_reading_source.dart';
@@ -126,8 +127,10 @@ void main() {
 
       expect(find.text('오늘 밤에도 별이 바람에 스치운다.'), findsOneWidget);
       expect(find.text('말없이 고이 보내 드리우리다'), findsOneWidget);
-      expect(find.text('서시'), findsOneWidget);
-      expect(find.text('진달래꽃'), findsOneWidget);
+      // 노트 디자인 (11/30): 줄 아래 출처는 「— 시인, 「제목」」
+      expect(find.text(AppStrings.introLineSource('윤동주', '서시')), findsOneWidget);
+      expect(find.text(AppStrings.introLineSource('김소월', '진달래꽃')),
+          findsOneWidget);
       expect(find.text(AppStrings.introLinesEmpty), findsNothing);
     });
 
@@ -169,7 +172,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('말없이 고이 보내 드리우리다'), findsOneWidget);
-      expect(find.text('서시'), findsNothing);
+      expect(find.text(AppStrings.introLineSource('윤동주', '서시')), findsNothing);
     });
   });
 
@@ -194,10 +197,14 @@ void main() {
       await tester.pumpWidget(withSource(source));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(find.text(AppStrings.introDays(12)), 400);
-      expect(find.text(AppStrings.introDays(12)), findsOneWidget);
-      expect(find.text(AppStrings.introShared(1)), findsOneWidget);
-      expect(find.text(AppStrings.introBadges(2)), findsOneWidget);
+      // 노트 디자인 (11/30): 「시를 읽은 날 ······ 12일」처럼 이름과 값을 따로 쓴다
+      await tester.scrollUntilVisible(
+          find.text(AppStrings.introDaysValue(12)), 400);
+      expect(find.text(AppStrings.introDaysValue(12)), findsOneWidget);
+      expect(find.text(AppStrings.introSharedValue(1)), findsOneWidget);
+      expect(find.text(AppStrings.introBadgesValue(2)), findsOneWidget);
+      // 받은 뱃지는 그림으로도 놓인다
+      expect(find.byType(BadgeImage), findsNWidgets(2));
     });
 
     testWidgets('아무것도 없으면 0으로 나온다', (tester) async {
@@ -208,9 +215,11 @@ void main() {
       await tester.pumpWidget(withSource(source));
       await tester.pumpAndSettle();
 
-      await tester.scrollUntilVisible(find.text(AppStrings.introDays(0)), 400);
-      expect(find.text(AppStrings.introShared(0)), findsOneWidget);
-      expect(find.text(AppStrings.introBadges(0)), findsOneWidget);
+      await tester.scrollUntilVisible(
+          find.text(AppStrings.introDaysValue(0)), 400);
+      expect(find.text(AppStrings.introSharedValue(0)), findsOneWidget);
+      expect(find.text(AppStrings.introBadgesValue(0)), findsOneWidget);
+      expect(find.byType(BadgeImage), findsNothing);
     });
   });
 
