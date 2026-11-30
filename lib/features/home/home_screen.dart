@@ -168,7 +168,12 @@ class _HomeScreenState extends State<HomeScreen> {
     if (reading == null) {
       return BookState.none;
     }
-    return reading.isSaved ? BookState.saved : BookState.reading;
+    // openReading과 같은 기준 (B 리뷰 #75): 초기화하면 isSaved는 남고 해석만 비워진다 (#65).
+    // 그래서 해석까지 있어야 「읽음」, 대화가 있어야 리본. 줄만 눌러 둔 시는 표시 없음
+    if (reading.isSaved && reading.interpretation.isNotEmpty) {
+      return BookState.saved;
+    }
+    return reading.conversation.isNotEmpty ? BookState.reading : BookState.none;
   }
 
   String _firstWord(String poemId) {

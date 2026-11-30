@@ -57,6 +57,32 @@ void main() {
         isNot(contains('읽음')));
   });
 
+  // B 리뷰 (#75): 책 표시는 openReading(누르면 창이 뜨는지)과 같은 기준이어야 한다
+  testWidgets('초기화한 시는 「읽음」 도장이 지워진다 (isSaved는 남아도)', (tester) async {
+    // 초기화는 해석 · 대화만 비우고 isSaved는 그대로 둔다 (#65)
+    await Repositories.reading.resetReading(FakeData.myUserId, 'seosi');
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+    await _scrollTo(tester, _book('seosi'));
+
+    final shelf = tester.widget<Bookshelf>(find.byType(Bookshelf));
+    expect(shelf.stateOf('seosi'), BookState.none);
+    expect(find.descendant(of: _book('seosi'), matching: find.text('읽음')),
+        findsNothing);
+  });
+
+  testWidgets('대화 없이 줄만 눌러 둔 시는 리본이 달리지 않는다', (tester) async {
+    await Repositories.reading.setMarkedLine(
+        FakeData.myUserId, 'bomgoyangi', 1, isMarked: true);
+    await tester.pumpWidget(_homeApp());
+    await tester.pumpAndSettle();
+
+    final shelf = tester.widget<Bookshelf>(find.byType(Bookshelf));
+    expect(shelf.stateOf('bomgoyangi'), BookState.none);
+    expect(shelf.stateOf('jindallae'), BookState.reading); // 대화 중인 시는 그대로 리본
+    expect(shelf.stateOf('seosi'), BookState.saved);
+  });
+
   testWidgets('오늘의 시 노트: 제목 · 첫 줄 · 포스트잇 버튼(속은 FilledButton)', (tester) async {
     await tester.pumpWidget(_homeApp());
     await tester.pumpAndSettle();
