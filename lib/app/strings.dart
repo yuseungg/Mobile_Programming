@@ -528,7 +528,7 @@ class AppStrings {
       );
   /// 노트 디자인 (11/30) — 마음에 남은 줄 아래 출처 「— 윤동주, 「서시」」
   static String introLineSource(String author, String title) =>
-      '— $author, 「$title」';
+      '— ${readingAppBarTitle(author, title)}'; // KR 「」 / EN “ ” — 시 정보 꼴은 한 함수로
   /// 노트 디자인 (11/30) — 「지금까지」 표: 왼쪽 이름 · 점선 · 오른쪽 값
   /// (읽어 주기는 위의 introDays · introShared · introBadges 한 문장으로 읽는다)
   static String get introDaysLabel => _t('시를 읽은 날', 'Days reading poems');

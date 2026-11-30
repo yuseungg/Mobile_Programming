@@ -6,6 +6,7 @@ import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/profile/badge_image.dart';
+import 'package:yeobaek/features/profile/profile_note_widgets.dart';
 import 'package:yeobaek/features/profile/profile_screen.dart';
 
 import '../support/pump.dart';
