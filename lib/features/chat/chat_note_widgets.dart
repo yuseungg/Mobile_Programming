@@ -1,0 +1,365 @@
+// S05 대화 — 노트 디자인 조각 (주인: A, 노트 디자인 C)
+//
+// 시안: S05 대화 시안 (2026-11-29)
+// - 위에 테이프로 붙인 시 쪽지: 행 번호, 근거 행 = 노란 형광펜, AI가 가리키는 행 = 연필 점선
+// - 노트 위 대화: AI 질문 = 테이프로 붙인 메모지(좌우 번갈아), 내 답 = 파란 잉크 손글씨(노트 줄 위)
+// - 아래 노란 포스트잇에 입력칸 · 글자 수 · 보내기
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import '../../app/strings.dart';
+import '../../app/theme.dart';
+import '../../data/models/chat_message.dart';
+import '../../data/models/poem.dart';
+import '../../shared/widgets/char_counter.dart';
+import '../../shared/widgets/lined_note.dart';
+import '../../shared/widgets/sticky_note.dart';
+
+/// 위에 테이프로 붙인 시 쪽지 — 스크롤만 되고 누를 수 없다
+class PinnedPoemSlip extends StatelessWidget {
+  const PinnedPoemSlip({
+    super.key,
+    required this.poem,
+    this.evidenceLines = const {},
+    this.pointingLine,
+    this.maxHeight = 150,
+  });
+
+  final Poem poem;
+
+  /// 확인된 근거 행 — 노란 형광펜
+  final Set<int> evidenceLines;
+
+  /// AI가 지금 가리키는 행 — 연필 점선
+  final int? pointingLine;
+  final double maxHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Container(
+          constraints: BoxConstraints(maxHeight: maxHeight),
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            image: const DecorationImage(
+              image: AssetImage(AppImages.pageSingle),
+              fit: BoxFit.cover,
+            ),
+            boxShadow: const [
+              BoxShadow(
+                color: AppColors.stickyShadow,
+                blurRadius: 8,
+                offset: Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Scrollbar(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(14, 14, 18, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  // 연 구분은 행이 아니다 (#71) — 행을 그린 뒤 연이 갈리면 빈 자리
+                  for (var i = 0; i < poem.lines.length; i++) ...[
+                    PoemSlipLine(
+                      lineNo: i + 1,
+                      text: poem.lines[i],
+                      isEvidence: evidenceLines.contains(i + 1),
+                      isPointing: pointingLine == i + 1,
+                    ),
+                    if (poem.breaksAfter(i + 1) && i < poem.lines.length - 1)
+                      const SizedBox(height: 10),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        // 위 가운데 긴 테이프
+        Positioned(
+          top: -10,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: Center(
+              child: Image.asset(
+                AppImages.tapeLong,
+                width: 120,
+                errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 쪽지 위 시 한 줄 — 행 번호 + 글씨. 근거 행은 형광펜, AI가 가리키는 행은 연필 점선
+class PoemSlipLine extends StatelessWidget {
+  const PoemSlipLine({
+    super.key,
+    required this.lineNo,
+    required this.text,
+    this.isEvidence = false,
+    this.isPointing = false,
+  });
+
+  final int lineNo;
+  final String text;
+  final bool isEvidence;
+  final bool isPointing;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = AppText.poemHandSmall.copyWith(
+      decoration: isPointing && !isEvidence ? TextDecoration.underline : null,
+      decorationStyle: TextDecorationStyle.dashed,
+      decorationColor: AppColors.pencil,
+      decorationThickness: 1.5,
+    );
+    Widget line = Text(text, style: style);
+    if (isEvidence) {
+      // 근거 행은 글씨 뒤에 형광펜
+      line = Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              AppImages.highlighter,
+              fit: BoxFit.fill,
+              errorBuilder: (context, error, stack) =>
+                  const ColoredBox(color: AppColors.highlighter),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
+            child: line,
+          ),
+        ],
+      );
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 1),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          SizedBox(
+            width: 26,
+            child: Text('$lineNo', style: AppText.lineNumber),
+          ),
+          Flexible(child: line),
+        ],
+      ),
+    );
+  }
+}
+
+/// 노트 위 대화 한 줄 — AI 질문은 테이프로 붙인 메모지, 내 답은 파란 잉크 손글씨
+class NoteChatMessage extends StatelessWidget {
+  const NoteChatMessage({
+    super.key,
+    required this.message,
+    this.memoOnRight = false,
+    this.isMine = true,
+  });
+
+  final ChatMessage message;
+
+  /// 내 답이면 파란 잉크, 남의 답(S09 대화 기록)이면 검은 잉크 — 손글씨 규칙
+  final bool isMine;
+
+  /// AI 메모지를 오른쪽에 붙일지 — 번갈아 붙여서 노트에 붙인 쪽지처럼 보이게
+  final bool memoOnRight;
+
+  @override
+  Widget build(BuildContext context) {
+    if (message.isUser) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
+        child: LinedNote(
+          child: Text(
+            message.text,
+            style: isMine
+                ? AppText.myHand
+                : AppText.myHand.copyWith(color: AppColors.poemInk),
+          ),
+        ),
+      );
+    }
+    return TapedMemo(text: message.text, onRight: memoOnRight);
+  }
+}
+
+/// 테이프로 붙인 메모지 (AI 질문)
+class TapedMemo extends StatelessWidget {
+  const TapedMemo({super.key, required this.text, this.onRight = false});
+
+  final String text;
+  final bool onRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxWidth = math.min(MediaQuery.sizeOf(context).width, 600.0) * 0.72;
+    return Align(
+      alignment: onRight ? Alignment.centerRight : Alignment.centerLeft,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(maxWidth: maxWidth),
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  color: AppColors.memo,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.stickyShadow,
+                      blurRadius: 6,
+                      offset: Offset(1, 3),
+                    ),
+                  ],
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
+                  child: Text(text, style: AppText.aiMessage),
+                ),
+              ),
+              // 왼쪽 위 모서리의 짧은 테이프 — 메모지가 어느 쪽에 붙든 같은 자리
+              Positioned(
+                top: -10,
+                left: 18,
+                child: IgnorePointer(
+                  child: Transform.rotate(
+                    angle: -0.04,
+                    child: Image.asset(
+                      AppImages.tapeShort,
+                      width: 64,
+                      errorBuilder: (context, error, stack) =>
+                          const SizedBox.shrink(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// AI가 답을 고르는 동안 — 노트 오른쪽 아래 작은 글씨
+class NoteChatPending extends StatelessWidget {
+  const NoteChatPending({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: Text(AppStrings.chatResponding, style: AppText.caption),
+      ),
+    );
+  }
+}
+
+/// 노란 포스트잇 위 입력칸 — 200자까지, AI가 답하는 동안은 막히고 보내기 자리에 중단.
+/// (예전 MessageInput과 같은 동작, 모양만 포스트잇)
+class StickyMessageInput extends StatelessWidget {
+  const StickyMessageInput({
+    super.key,
+    required this.controller,
+    required this.onSend,
+    this.onStop,
+    this.isResponding = false,
+    this.maxLength = 200,
+  });
+
+  final TextEditingController controller;
+  final VoidCallback onSend;
+  final VoidCallback? onStop;
+  final bool isResponding;
+  final int maxLength;
+
+  @override
+  Widget build(BuildContext context) {
+    final linkStyle = TextButton.styleFrom(
+      foregroundColor: AppColors.myInk,
+      textStyle: AppText.button.copyWith(
+        decoration: TextDecoration.underline,
+        decorationColor: AppColors.myInk,
+      ),
+      minimumSize: const Size(64, 48),
+    );
+    return StickyNote(
+      image: AppImages.stickyLarge,
+      padding: const EdgeInsets.fromLTRB(18, 8, 10, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                TextField(
+                  controller: controller,
+                  enabled: !isResponding,
+                  minLines: 1,
+                  maxLines: 3,
+                  style: AppText.myHand.copyWith(height: 1.3),
+                  inputFormatters: [
+                    LengthLimitingTextInputFormatter(maxLength),
+                  ],
+                  decoration: InputDecoration(
+                    hintText: AppStrings.chatInputHint,
+                    hintStyle: AppText.myHand.copyWith(
+                      color: AppColors.textFaint,
+                      height: 1.3,
+                    ),
+                    filled: false,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 8),
+                    border: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: AppColors.poemInk),
+                    ),
+                    enabledBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: AppColors.poemInk),
+                    ),
+                    disabledBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: AppColors.textFaint),
+                    ),
+                    focusedBorder: const UnderlineInputBorder(
+                      borderSide: BorderSide(color: AppColors.myInk, width: 2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                CharCounter(controller: controller, max: maxLength),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          isResponding
+              ? TextButton(
+                  style: linkStyle,
+                  onPressed: onStop,
+                  child: Text(AppStrings.chatStopButton),
+                )
+              : ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: controller,
+                  builder: (context, value, _) => TextButton(
+                    style: linkStyle,
+                    onPressed: value.text.trim().isEmpty ? null : onSend,
+                    child: Text(AppStrings.chatSendButton),
+                  ),
+                ),
+        ],
+      ),
+    );
+  }
+}

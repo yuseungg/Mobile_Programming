@@ -14,7 +14,7 @@ void main() {
       userText: "'별을 그리워하며'라는 구절 때문에 그렇게 느꼈어요.",
       quoteChecks: [verifyQuote(seosi, '별을 그리워하며')],
       searches: [searchPoemLines(seosi, '별')],
-      replyText: "그 표현은 이 시에 없어요. '별'이 나오는 건 5행과 10행인데, 둘 중 어느 쪽이었을까요?",
+      replyText: "그 표현은 이 시에 없어요. '별'이 나오는 건 5행과 9행인데, 둘 중 어느 쪽이었을까요?",
     );
     expect(marks.evidenceLines, isEmpty);
     expect(marks.pointingLine, 5);
@@ -55,13 +55,13 @@ void main() {
     expect(marks.pointingLine, 3);
   });
 
-  test('시에 없는 행 번호(빈 줄 · 범위 밖)는 가리키지 않는다', () {
+  test('시에 없는 행 번호(범위 밖)는 가리키지 않는다', () {
     final marks = resolveLineMarks(
       poem: seosi,
       userText: '',
       quoteChecks: const [],
       searches: const [],
-      replyText: '9행과 12행을 같이 볼까요?',
+      replyText: '10행과 12행을 같이 볼까요?', // 서시는 9행까지다
     );
     expect(marks.pointingLine, isNull);
   });
