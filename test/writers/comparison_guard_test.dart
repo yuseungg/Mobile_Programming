@@ -60,9 +60,9 @@ void main() {
     expect(check('전문가 해석 "A"와 같은 줄에서 출발했어요.'), isEmpty);
   });
 
-  test('시에 없는 행 번호는 걸린다 — 서시는 10행까지다', () {
-    expect(check('11행에서 만나요.'), contains(ComparisonViolation.unknownLine));
-    expect(check('10행에서 만나요.'), isEmpty);
+  test('시에 없는 행 번호는 걸린다 — 서시는 9행까지다', () {
+    expect(check('10행에서 만나요.'), contains(ComparisonViolation.unknownLine));
+    expect(check('9행에서 만나요.'), isEmpty);
   });
 
   test('쓰지 않는 말과 단정형이 걸린다', () {

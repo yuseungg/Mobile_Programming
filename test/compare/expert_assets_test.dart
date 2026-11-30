@@ -66,20 +66,30 @@ void main() {
           }
         });
 
-        test('빈 줄을 근거로 삼지 않는다', () {
-          final lines = FakeData.poemById(poemId).lines;
-          final parsed = parseExpertFile(file.readAsStringSync());
-          for (final reading in parsed.readings) {
-            for (final claim in reading.claims) {
-              for (final line in claim.lines) {
-                expect(
-                  lines[line - 1].trim(),
-                  isNotEmpty,
-                  reason: '${reading.label}이 빈 줄($line행)을 근거로 삼았다',
-                );
-              }
-            }
+        // 연 구분은 행이 아니다 — lines에는 실제 행만 들어가고, 연이 갈리는
+        // 자리는 stanzaBreakAfter가 들고 있다. 빈 줄이 다시 lines로 들어오면
+        // 그 줄이 행 번호를 하나 차지해서 이 아래 전부가 한 칸씩 밀린다.
+        test('행 목록에 빈 줄이 없고 연 구분은 행 안에 있다', () {
+          final poem = FakeData.poemById(poemId);
+          for (var lineNo = 1; lineNo <= poem.lines.length; lineNo++) {
+            expect(
+              poem.lineAt(lineNo).trim(),
+              isNotEmpty,
+              reason: '$poemId $lineNo행이 빈 줄이다 — 연 구분은 stanzaBreakAfter로 적는다',
+            );
           }
+          for (final lineNo in poem.stanzaBreakAfter) {
+            expect(
+              lineNo,
+              inInclusiveRange(1, poem.lines.length - 1),
+              reason: '$poemId의 연 구분 $lineNo행 뒤가 시 안이 아니다',
+            );
+          }
+          expect(
+            poem.stanzaBreakAfter,
+            orderedEquals(poem.stanzaBreakAfter.toSet().toList()..sort()),
+            reason: '$poemId의 연 구분이 겹치거나 순서가 어긋난다',
+          );
         });
       });
     }
