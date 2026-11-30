@@ -10,7 +10,9 @@ import '../../data/models/reading.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/paper_background.dart';
 import '../save/pending_saves.dart';
+import 'home_note_widgets.dart';
 
 
 //AI
@@ -37,10 +39,8 @@ class _HomeScreenState extends State<HomeScreen> {
   final String _userId = Repositories.userId;
 
   UserProfile? _me;
-  Set<String> _readPoemIds = {};
-  Map<String, Reading> _readings = {}; // 시 누를 때 이어 읽기 / 초기화 고를지 보려고
-  // 대화하다 저장 안 하고 나간 시 (이어 읽기, 기획서 F2)
-  List<Reading> _inProgress = [];
+  // 시마다 내 읽기 기록 — 책장 표시(리본 · 읽음 도장)와, 누를 때 이어 읽기 / 초기화 고를지 보려고
+  Map<String, Reading> _readings = {};
   bool _loadFailed = false;
 
   @override
@@ -80,15 +80,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
 
-    Set<String> ids = {};
     Map<String, Reading> byPoem = {};
-    List<Reading> inProgress = [];
     for (Reading reading in readings) {
-      ids.add(reading.poemId);
       byPoem[reading.poemId] = reading;
-      if (!reading.isSaved && reading.conversation.isNotEmpty) {
-        inProgress.add(reading);
-      }
     }
     if (!mounted) {
       return;
@@ -96,9 +90,7 @@ class _HomeScreenState extends State<HomeScreen> {
     setState(() {
       _loadFailed = false;
       _me = me;
-      _readPoemIds = ids;
       _readings = byPoem;
-      _inProgress = inProgress;
     });
   }
 
@@ -125,7 +117,13 @@ class _HomeScreenState extends State<HomeScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(FakeData.poemById(poemId).title, style: AppText.poemTitleSmall),
+              Text(
+                FakeData.poemById(poemId).title,
+                style: AppText.poemTitleHand.copyWith(fontSize: 30),
+              ),
+              // 대화하던 시면 어디서 시작했는지 (예전 홈의 「이어 읽기」 목록에 있던 줄)
+              if (_continueSubtitle(poemId) case final subtitle?)
+                Text(subtitle, style: AppText.bodySub),
               const SizedBox(height: 16),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(false),
@@ -152,6 +150,38 @@ class _HomeScreenState extends State<HomeScreen> {
     if (await _confirmReset()) {
       await _reset(poemId);
     }
+  }
+
+  String? _continueSubtitle(String poemId) {
+    final reading = _readings[poemId];
+    if (reading == null ||
+        reading.conversation.isEmpty ||
+        reading.firstWord.isEmpty) {
+      return null;
+    }
+    return AppStrings.homeContinueSubtitle(reading.firstWord);
+  }
+
+  // 책장 표시: 기록이 있으면 리본, 해석까지 저장했으면 리본 + 읽음 도장 (11/28)
+  BookState _bookState(String poemId) {
+    final reading = _readings[poemId];
+    if (reading == null) {
+      return BookState.none;
+    }
+    // openReading과 같은 기준 (B 리뷰 #75): 초기화하면 isSaved는 남고 해석만 비워진다 (#65).
+    // 그래서 해석까지 있어야 「읽음」, 대화가 있어야 리본. 줄만 눌러 둔 시는 표시 없음
+    if (reading.isSaved && reading.interpretation.isNotEmpty) {
+      return BookState.saved;
+    }
+    return reading.conversation.isNotEmpty ? BookState.reading : BookState.none;
+  }
+
+  String _firstWord(String poemId) {
+    final reading = _readings[poemId];
+    if (reading == null || reading.conversation.isEmpty) {
+      return '';
+    }
+    return reading.firstWord;
   }
 
   Future<bool> _confirmReset() async {
@@ -203,13 +233,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final poem =  todayPoem(FakeData.poems, DateTime.now());
+    final poem = todayPoem(FakeData.poems, DateTime.now());
 
+    // 노트 디자인 (11/28): 종이 배경을 AppBar 뒤까지 깔아 햇빛이 화면 왼쪽 위에 오게 한다
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Text(AppStrings.appName),
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent,
+        title: Text(AppStrings.appName, style: AppText.appNameSmall.copyWith(fontSize: 30)),
         actions: [
           IconButton(
             icon: const Icon(Icons.person_outline),
@@ -220,88 +251,43 @@ class _HomeScreenState extends State<HomeScreen> {
           const LanguageToggle(),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (_loadFailed)
-            Row(
-              children: [
-                Expanded(child: Text(AppStrings.noticeUnavailable, style: AppText.bodySub)),
-                TextButton(onPressed: _load, child: Text(AppStrings.noticeUnavailableAction)),
-              ],
-            )
-          else
-          Text(
-            _me == null ? '' : AppStrings.homeTotalDays(_me!.totalReadingDays),
-            style: AppText.bodySub,
-          ),
-          const SizedBox(height: 24),
-          Text(
-            AppStrings.homeTodayPoem,
-            style: AppText.label,
-          ),
-          const SizedBox(height: 8),
-          Card(
-            color: AppColors.card,
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    poem.title,
-                    style: AppText.poemTitle,
-                  ),
-                  Text(
-                    poem.author,
-                    style:  AppText.bodySub,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    poem.lines.take(2).join('\n'),
-                    style: AppText.poemQuote,
-                  ),
-                  const SizedBox(height: 20),
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton(
-                      onPressed: () => openReading(poem.poemId),
-                      child: Text(AppStrings.homeStartReading),
-                    ),
-                  ),
-                ],
+      body: PaperBackground(
+        child: SafeArea(
+          bottom: false,
+          child: ListView(
+            padding: const EdgeInsets.only(bottom: 28),
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: _loadFailed
+                    ? Row(
+                        children: [
+                          Expanded(child: Text(AppStrings.noticeUnavailable, style: AppText.bodySub)),
+                          TextButton(onPressed: _load, child: Text(AppStrings.noticeUnavailableAction)),
+                        ],
+                      )
+                    : Text(
+                        _me == null ? '' : AppStrings.homeTotalDays(_me!.totalReadingDays),
+                        style: AppText.bodySub,
+                      ),
               ),
-            ),
-          ),
-          const SizedBox(height: 24),
-
-          if (_inProgress.isNotEmpty) ...[
-            Text(AppStrings.homeContinueTitle, style: AppText.label),
-            for (Reading reading in _inProgress)
-              ListTile(
-                title: Text(FakeData.poemById(reading.poemId).title, style: AppText.poemTitleSmall),
-                subtitle: Text(AppStrings.homeContinueSubtitle(reading.firstWord)),
-                trailing: const Icon(Icons.chat_bubble_outline),
-                onTap: () => openChat(reading.poemId),
+              const SizedBox(height: 4),
+              TodayPoemNote(poem: poem, onStart: () => openReading(poem.poemId)),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24),
+                child: Text(AppStrings.homePoemList, style: AppText.sectionTitle),
               ),
-            const SizedBox(height: 24),
-          ],
-          Text(
-            AppStrings.homePoemList,
-            style: AppText.label,
+              const SizedBox(height: 12),
+              Bookshelf(
+                poems: FakeData.poems,
+                stateOf: _bookState,
+                firstWordOf: _firstWord,
+                onOpen: openReading,
+              ),
+            ],
           ),
-
-
-          for (final p in FakeData.poems) //AI
-            ListTile(
-              title: Text(p.title, style: AppText.poemTitleSmall),
-              subtitle: Text(p.author),
-              trailing: _readPoemIds.contains(p.poemId)
-                    ? Text(AppStrings.homeReadMark, style: AppText.caption)
-                    : const Icon(Icons.chevron_right),
-                onTap: () => openReading(p.poemId)
-            ),
-        ],
+        ),
       ),
     );
   }

@@ -19,7 +19,7 @@ void main() {
       poem: seosi,
       conversation: [user("'별을 그리워하며'라는 구절 때문에 그렇게 느꼈어요.")],
     );
-    expect(reply.text, contains('5행과 10행'));
+    expect(reply.text, contains('5행과 9행'));
     expect(reply.evidenceLines, isEmpty);
     expect(reply.pointingLine, 5);
   });

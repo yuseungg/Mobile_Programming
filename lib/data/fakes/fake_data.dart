@@ -22,7 +22,8 @@ class FakeData {
   static const myUserId = 'me';
 
   // ── 시 ────────────────────────────────────────
-  // 연 구분은 빈 문자열("")이고 행 번호를 하나 차지한다. 서시의 마지막 행은 10행.
+  // 연 구분은 행이 아니다. lines에는 실제 행만 넣고, 연이 갈리는 자리는
+  // stanzaBreakAfter에 「그 행 뒤」로 적는다. 서시의 마지막 행은 9행.
   static const poems = <Poem>[
     Poem(
       poemId: 'seosi',
@@ -38,9 +39,9 @@ class FakeData {
         '모든 죽어가는 것을 사랑해야지',
         '그리고 나한테 주어진 길을',
         '걸어가야겠다.',
-        '',
         '오늘 밤에도 별이 바람에 스치운다.',
       ],
+      stanzaBreakAfter: [8],
       creationBackground:
           '1941년 11월 20일에 썼다. 윤동주가 연희전문학교 졸업을 앞두고 엮은 '
           '자필 시고집의 맨 앞에 놓인 시다. 시인은 1945년 2월 후쿠오카 형무소에서 '
@@ -55,19 +56,17 @@ class FakeData {
         '나 보기가 역겨워',
         '가실 때에는',
         '말없이 고이 보내 드리우리다',
-        '',
         '영변에 약산',
         '진달래꽃',
         '아름 따다 가실 길에 뿌리우리다',
-        '',
         '가시는 걸음걸음',
         '놓인 그 꽃을',
         '사뿐히 즈려밟고 가시옵소서',
-        '',
         '나 보기가 역겨워',
         '가실 때에는',
         '죽어도 아니 눈물 흘리우리다',
       ],
+      stanzaBreakAfter: [3, 6, 9],
       creationBackground:
           '1922년 잡지 『개벽』에 처음 실렸다. 1925년 김소월이 생전에 낸 단 하나의 '
           '시집의 표제작이 되었다. 영변의 약산은 평안북도에 있는 산으로, '
@@ -81,16 +80,14 @@ class FakeData {
       lines: [
         '꽃가루와 같이 부드러운 고양이의 털에',
         '고운 봄의 향기가 어리우도다.',
-        '',
         '금방울과 같이 호동그란 고양이의 눈에',
         '미친 봄의 불길이 흐르도다.',
-        '',
         '고요히 다물은 고양이의 입술에',
         '포근한 봄 졸음이 떠돌아라.',
-        '',
         '날카롭게 쭉 뻗은 고양이의 수염에',
         '푸른 봄의 생기가 뛰놀아라.',
       ],
+      stanzaBreakAfter: [2, 4, 6],
       creationBackground:
           '1924년 동인지 『금성』에 발표했다. 이장희는 생전에 시집을 내지 못했고, '
           '1929년 세상을 떠났다. 그의 시는 사후에 엮인 유고집으로 전한다.',
@@ -106,25 +103,23 @@ class FakeData {
         'And be one traveler, long I stood',
         'And looked down one as far as I could',
         'To where it bent in the undergrowth;',
-        '',
         'Then took the other, as just as fair,',
         'And having perhaps the better claim,',
         'Because it was grassy and wanted wear;',
         'Though as for that the passing there',
         'Had worn them really about the same,',
-        '',
         'And both that morning equally lay',
         'In leaves no step had trodden black.',
         'Oh, I kept the first for another day!',
         'Yet knowing how way leads on to way,',
         'I doubted if I should ever come back.',
-        '',
         'I shall be telling this with a sigh',
         'Somewhere ages and ages hence:',
         'Two roads diverged in a wood, and I—',
         'I took the one less travelled by,',
         'And that has made all the difference.',
       ],
+      stanzaBreakAfter: [5, 10, 15],
       creationBackground:
           '1915년 8월 잡지 『The Atlantic Monthly』에 처음 실렸고, 이듬해 시집 '
           '『Mountain Interval』(1916)의 맨 앞에 놓였다. 프로스트는 1912년부터 '
@@ -142,10 +137,10 @@ class FakeData {
 
   // ── 멈춤 집계: 행 번호 → 멈춘 사람 수 ────────────
   static const stopCounts = <String, Map<int, int>>{
-    'seosi': {2: 12, 4: 5, 6: 8, 10: 15}, // B
-    'jindallae': {3: 2, 9: 4, 11: 6, 15: 5},
-    'bomgoyangi': {1: 3, 5: 4, 8: 2},
-    'theroadnottaken': {5: 7, 9: 4, 16: 11, 22: 9},
+    'seosi': {2: 12, 4: 5, 6: 8, 9: 15}, // B
+    'jindallae': {3: 2, 7: 4, 9: 6, 12: 5},
+    'bomgoyangi': {1: 3, 4: 4, 6: 2},
+    'theroadnottaken': {5: 7, 8: 4, 14: 11, 19: 9},
   };
 
   // ── 전문가 해석 (기획서 7장 형식) ─────────────────
@@ -163,7 +158,7 @@ class FakeData {
         label: '전문가 해석 B',
         stance: '시대 앞의 무력감으로 읽는 입장',
         claims: [
-          Claim(lines: [10], point: '다짐 뒤에도 밤은 그대로 온다'),
+          Claim(lines: [9], point: '다짐 뒤에도 밤은 그대로 온다'),
         ],
       ),
     ],
@@ -181,7 +176,7 @@ class FakeData {
   static const comparisonTexts = <String, List<String>>{
     'seosi': [
       '이 해석은 6행의 다짐을 괴로움을 지나온 뒤에 나온 결심으로 읽어요.',
-      '이 해석은 10행에서 여전히 부는 밤바람에 무게를 둬요.',
+      '이 해석은 9행에서 여전히 부는 밤바람에 무게를 둬요.',
     ],
   };
 
@@ -202,7 +197,7 @@ class FakeData {
         ),
         ChatMessage(
           role: ChatRole.assistant,
-          text: "그 표현은 이 시에 없어요. '별'이 나오는 건 5행과 10행인데, 둘 중 어느 쪽이었을까요?",
+          text: "그 표현은 이 시에 없어요. '별'이 나오는 건 5행과 9행인데, 둘 중 어느 쪽이었을까요?",
         ),
         ChatMessage(
           role: ChatRole.user,
@@ -226,7 +221,7 @@ class FakeData {
     'jindallae': Reading(
       poemId: 'jindallae',
       firstWord: '이별',
-      markedLines: [11],
+      markedLines: [9],
       conversation: [
         ChatMessage(
           role: ChatRole.assistant,
@@ -286,10 +281,10 @@ class FakeData {
       userId: 'user_night_3',
       poemId: 'seosi',
       firstWord: '밤',
-      summary: '마지막 10행의 고독한 분위기를 중심으로 대화했습니다. '
+      summary: '마지막 9행의 고독한 분위기를 중심으로 대화했습니다. '
           '다짐을 마쳤음에도 불구하고 왜 여전히 "밤"이고 "바람"이 스치는지 질문하며 '
           '끝나지 않는 현실의 무게를 성찰했습니다.',
-      evidenceLines: const [10],
+      evidenceLines: const [9],
       interpretation: '다짐했다고 해서 세상이 바로 밝아지는 것은 아니다. '
           '밤은 여전히 춥고 바람은 불지만, 그 속에서도 별을 바라보겠다는 '
           '위태롭고도 애틋한 시선이 남는다.',
