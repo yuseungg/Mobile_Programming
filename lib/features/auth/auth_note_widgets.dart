@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../app/language.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 
@@ -84,25 +85,6 @@ class NoteInputField extends StatelessWidget {
   }
 }
 
-/// 「또는」 — 양쪽에 가는 줄
-class NoteOrDivider extends StatelessWidget {
-  const NoteOrDivider({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const Expanded(child: Divider(color: AppColors.border)),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(AppStrings.signInOr, style: AppText.caption),
-        ),
-        const Expanded(child: Divider(color: AppColors.border)),
-      ],
-    );
-  }
-}
-
 /// 「구글로 시작하기」 — 종이색 알약에 잉크 테두리 (속은 OutlinedButton)
 class PillButton extends StatelessWidget {
   const PillButton({super.key, required this.label, this.onPressed});
@@ -165,7 +147,8 @@ class NoteLinkRow extends StatelessWidget {
   }
 }
 
-/// S02 닉네임 — 종이 쪽지에 쓴 이름 + 「다른 닉네임」. 입력칸이 아니다
+/// S02 닉네임 — 밑줄 위에 앱이 정해 준 이름 + 오른쪽 「다른 닉네임」, 아래 안내.
+/// 입력칸이 아니다 (새로고침으로만 바뀐다)
 class NicknameSlip extends StatelessWidget {
   const NicknameSlip({super.key, required this.nickname, required this.onRefresh});
 
@@ -174,41 +157,98 @@ class NicknameSlip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Wrap(
-      spacing: 14,
-      runSpacing: 8,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        Text(AppStrings.signUpNicknameLabel,
+            style: AppText.label.copyWith(fontSize: 14)),
         Container(
-          constraints: const BoxConstraints(minWidth: 180),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          padding: const EdgeInsets.only(left: 4, top: 4, bottom: 2),
           decoration: const BoxDecoration(
-            color: AppColors.memo,
-            boxShadow: [
-              BoxShadow(
-                color: AppColors.stickyShadow,
-                blurRadius: 6,
-                offset: Offset(0, 3),
+            border: Border(
+              bottom: BorderSide(color: AppColors.textSub, width: 1.2),
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  nickname,
+                  style: AppText.nicknameSlip,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Tooltip(
+                message: AppStrings.signUpNicknameRefresh,
+                excludeFromSemantics: true,
+                child: TextButton.icon(
+                  onPressed: onRefresh,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.poemInk,
+                    textStyle: AppText.button,
+                    minimumSize: const Size(48, 48),
+                  ),
+                  icon: const Icon(Icons.refresh_rounded, size: 22),
+                  label: Text(AppStrings.signUpNicknameRefresh),
+                ),
               ),
             ],
           ),
-          child: Text(nickname, style: AppText.nicknameSlip),
         ),
-        Tooltip(
-          message: AppStrings.signUpNicknameRefresh,
-          excludeFromSemantics: true,
-          child: TextButton.icon(
-            onPressed: onRefresh,
-            style: TextButton.styleFrom(
-              foregroundColor: AppColors.poemInk,
-              textStyle: AppText.button,
-              minimumSize: const Size(48, 48),
-            ),
-            icon: const Icon(Icons.refresh_rounded, size: 22),
-            label: Text(AppStrings.signUpNicknameRefresh),
-          ),
-        ),
+        const SizedBox(height: 8),
+        Text(AppStrings.signUpNicknameNotice, style: AppText.caption),
       ],
+    );
+  }
+}
+
+/// S01 세로로 쓴 「여백」 — 오른쪽에 가는 세로줄, 그 옆에 부제를 한 글자씩 세로로.
+/// EN에서는 가로로 쓴다 (영어를 세로로 세우면 읽기 어렵다)
+class VerticalTitle extends StatelessWidget {
+  const VerticalTitle({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = AppStrings.appName;
+    final subtitle = AppStrings.appSubtitle;
+    final nameStyle = AppText.appName.copyWith(fontSize: 60, letterSpacing: 0, height: 1.25);
+    if (isEnglish) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name, style: nameStyle.copyWith(fontSize: 48)),
+          const SizedBox(height: 6),
+          Text(subtitle, style: AppText.bodySub),
+        ],
+      );
+    }
+    return Semantics(
+      label: '$name, $subtitle',
+      excludeSemantics: true,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(name.characters.join('\n'), style: nameStyle),
+          const SizedBox(width: 22),
+          Container(
+            width: 1.2,
+            height: 300,
+            color: AppColors.textSub,
+          ),
+          const SizedBox(width: 16),
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Column(
+              children: [
+                for (final ch in subtitle.characters)
+                  ch == ' '
+                      ? const SizedBox(height: 12)
+                      : Text(ch, style: AppText.bodySub.copyWith(height: 1.55)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

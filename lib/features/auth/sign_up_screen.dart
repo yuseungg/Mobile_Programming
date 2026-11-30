@@ -14,7 +14,6 @@ import '../../data/nickname_words.dart';
 import '../../data/repositories.dart';
 import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
-import '../../shared/widgets/note_sheet.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'auth_input_rules.dart';
 import 'auth_note_widgets.dart';
@@ -128,7 +127,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final showPasswordShort = _passwordController.text.isNotEmpty &&
         _passwordController.text.length < minPasswordLength;
 
-    // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 노트 한 장에 입력칸
+    // 노트 디자인 (11/30 수정 시안): 종이 위에 바로 — 세로줄 제목, 밑줄 입력칸, 흰 붓 자국 가입하기
     return Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.transparent,
@@ -151,91 +150,89 @@ class _SignUpScreenState extends State<SignUpScreen> {
               constraints:
                   const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 12, 16, 32),
+                padding: const EdgeInsets.fromLTRB(36, 20, 36, 32),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    NoteSheet(
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              isNicknameOnly
-                                  ? AppStrings.nicknameOnlyHeading
-                                  : AppStrings.signUpHeading,
-                              style: AppText.poemTitle.copyWith(fontSize: 30),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              isNicknameOnly
-                                  ? AppStrings.nicknameOnlySubheading
-                                  : AppStrings.signUpSubheading,
-                              style: AppText.bodySub,
-                            ),
-                            const SizedBox(height: 28),
-                            if (!isNicknameOnly) ...[
-                              NoteInputField(
-                                controller: _emailController,
-                                label: AppStrings.signInEmailLabel,
-                                hintText: AppStrings.signInEmailHint,
-                                helperText: AppStrings.signUpEmailHelper,
-                                keyboardType: TextInputType.emailAddress,
-                                inputFormatters: emailInputFormatters,
-                                onChanged: (_) => setState(() {}),
-                                below: showEmailError
-                                    ? Text(AppStrings.signUpEmailInvalid,
-                                        style: AppText.warningNotice)
-                                    : null,
-                              ),
-                              const SizedBox(height: 20),
-                              NoteInputField(
-                                controller: _passwordController,
-                                label: AppStrings.signInPasswordLabel,
-                                hintText: AppStrings.signUpPasswordHint,
-                                helperText: AppStrings.signUpPasswordRule,
-                                obscureText: true,
-                                inputFormatters: passwordInputFormatters,
-                                onChanged: (_) => setState(() {}),
-                                below: showPasswordShort
-                                    ? Text(
-                                        AppStrings.signUpPasswordTooShort(
-                                            minPasswordLength),
-                                        style: AppText.warningNotice)
-                                    : null,
-                              ),
-                              const SizedBox(height: 20),
-                              NoteInputField(
-                                controller: _passwordConfirmController,
-                                label: AppStrings.signUpPasswordConfirmLabel,
-                                hintText: AppStrings.signUpPasswordConfirmHint,
-                                obscureText: true,
-                                inputFormatters: passwordInputFormatters,
-                                onChanged: (_) => setState(() {}),
-                                below: _PasswordMatch(
-                                  password: _passwordController,
-                                  confirm: _passwordConfirmController,
-                                ),
-                              ),
-                              const SizedBox(height: 26),
-                            ],
-                            Text(AppStrings.signUpNicknameLabel,
-                                style: AppText.label.copyWith(fontSize: 14)),
-                            const SizedBox(height: 10),
-                            NicknameSlip(
-                              nickname: _nickname,
-                              onRefresh: _isBusy ? null : _refreshNickname,
-                            ),
-                            const SizedBox(height: 14),
-                            Text(AppStrings.signUpNicknameNotice,
-                                style: AppText.caption),
-                          ],
+                    // 제목 — 왼쪽에 가는 세로줄
+                    Container(
+                      padding: const EdgeInsets.only(left: 20, top: 4, bottom: 4),
+                      decoration: const BoxDecoration(
+                        border: Border(
+                          left: BorderSide(color: AppColors.textSub, width: 1.2),
                         ),
                       ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            isNicknameOnly
+                                ? AppStrings.nicknameOnlyHeading
+                                : AppStrings.signUpHeading,
+                            style: AppText.poemTitle.copyWith(fontSize: 30),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            isNicknameOnly
+                                ? AppStrings.nicknameOnlySubheading
+                                : AppStrings.signUpSubheading,
+                            style: AppText.bodySub,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 28),
-                    // 형광펜 「가입하기 / 시작하기」 (속은 FilledButton)
+                    const SizedBox(height: 40),
+                    if (!isNicknameOnly) ...[
+                      NoteInputField(
+                        controller: _emailController,
+                        label: AppStrings.signInEmailLabel,
+                        hintText: AppStrings.signInEmailHint,
+                        helperText: AppStrings.signUpEmailHelper,
+                        keyboardType: TextInputType.emailAddress,
+                        inputFormatters: emailInputFormatters,
+                        onChanged: (_) => setState(() {}),
+                        below: showEmailError
+                            ? Text(AppStrings.signUpEmailInvalid,
+                                style: AppText.warningNotice)
+                            : null,
+                      ),
+                      const SizedBox(height: 20),
+                      NoteInputField(
+                        controller: _passwordController,
+                        label: AppStrings.signInPasswordLabel,
+                        hintText: AppStrings.signUpPasswordHint,
+                        helperText: AppStrings.signUpPasswordRule,
+                        obscureText: true,
+                        inputFormatters: passwordInputFormatters,
+                        onChanged: (_) => setState(() {}),
+                        below: showPasswordShort
+                            ? Text(
+                                AppStrings.signUpPasswordTooShort(
+                                    minPasswordLength),
+                                style: AppText.warningNotice)
+                            : null,
+                      ),
+                      const SizedBox(height: 20),
+                      NoteInputField(
+                        controller: _passwordConfirmController,
+                        label: AppStrings.signUpPasswordConfirmLabel,
+                        hintText: AppStrings.signUpPasswordConfirmHint,
+                        obscureText: true,
+                        inputFormatters: passwordInputFormatters,
+                        onChanged: (_) => setState(() {}),
+                        below: _PasswordMatch(
+                          password: _passwordController,
+                          confirm: _passwordConfirmController,
+                        ),
+                      ),
+                      const SizedBox(height: 26),
+                    ],
+                    NicknameSlip(
+                      nickname: _nickname,
+                      onRefresh: _isBusy ? null : _refreshNickname,
+                    ),
+                    const SizedBox(height: 56),
+                    // 흰 붓 자국 「가입하기 / 시작하기」 (속은 FilledButton)
                     Center(
                       child: SizedBox(
                         width: 300,
@@ -243,7 +240,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           label: isNicknameOnly
                               ? AppStrings.nicknameOnlyButton
                               : AppStrings.signUpButton,
-                          height: 56,
+                          image: AppImages.brushWhite,
+                          height: 60,
                           onPressed: _canSubmit ? _submit : null,
                         ),
                       ),

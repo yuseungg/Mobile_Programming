@@ -84,6 +84,7 @@ class AppImages {
   static const tapeLong = '$_dir/tape_long.png'; // 긴 종이테이프 — S05 위 고정 시 쪽지
   static const fountainPen = '$_dir/fountain_pen.png'; // 책상 위 만년필 — 홈 노트 옆 빈자리 장식
   static const penStand = '$_dir/pen_stand.png'; // 만년필 꽂이 — 홈 노트 옆 빈자리 장식
+  static const brushWhite = '$_dir/brush_white.png'; // 흰 붓 자국 — S01 · S02 주 버튼 (1185×234)
   static const cardPaper = '$_dir/card_paper.png'; // 그림자 진 종이 카드 — S08 대화 카드 (9조각)
   static const cardPaperShort = '$_dir/card_paper_short.png'; // 낮은 종이 카드 — S09 대화의 흐름 (9조각)
 }
@@ -146,10 +147,10 @@ class AppText {
     color: AppColors.myInk,
   );
 
-  /// S02 종이 쪽지 위 닉네임 — 앱이 정해 준 이름이라 손글씨가 아니라 명조
+  /// S02 밑줄 위 닉네임 — 앱이 정해 준 이름이라 손글씨가 아니라 명조
   static const nicknameSlip = TextStyle(
     fontFamily: AppFonts.myeongjo,
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: FontWeight.w700,
     color: AppColors.poemInk,
   );
