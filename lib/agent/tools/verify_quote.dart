@@ -1,6 +1,6 @@
 // 주인: A — 툴 verify_quote (기획서 6장)
 // 인용한 구절이 원문에 그대로 있는지 코드로 검사한다. 모델의 말을 믿지 않는다.
-// 행 번호는 1부터. 연 구분 빈 줄도 번호를 하나 차지한다.
+// 행 번호는 1부터. 연 구분은 행이 아니므로 번호를 차지하지 않는다.
 import '../../data/models/poem.dart';
 import 'poem_text.dart';
 
@@ -33,7 +33,8 @@ QuoteCheck verifyQuote(Poem poem, String quote) {
   return QuoteCheck(quote: normalized, lineNos: _acrossLines(poem, normalized));
 }
 
-/// 행을 넘어가는 구절 — 빈 줄을 빼고 행을 한 칸씩 띄어 이은 글에서 찾는다.
+/// 행을 넘어가는 구절 — 행을 한 칸씩 띄어 이은 글에서 찾는다. 연이 갈리는 자리도
+/// 그냥 넘어가므로, 연을 건너뛰는 인용도 찾는다.
 List<int> _acrossLines(Poem poem, String quote) {
   final joined = StringBuffer();
   final spans = <({int lineNo, int start, int end})>[];

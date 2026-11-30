@@ -105,7 +105,7 @@ void main() {
     text: "'별을 그리워하며'라는 구절 때문에 그렇게 느꼈어요.",
   );
   const goodQuestion =
-      "그 표현은 이 시에 없어요. '별'이 나오는 건 5행과 10행인데, 둘 중 어느 쪽이었을까요?";
+      "그 표현은 이 시에 없어요. '별'이 나오는 건 5행과 9행인데, 둘 중 어느 쪽이었을까요?";
 
   OpenRouterChatAgent agentWith(_ScriptedTransport transport) =>
       OpenRouterChatAgent(
@@ -358,7 +358,7 @@ void main() {
 
   test('저장 뒤에는 compare_with_experts를 불러 관계를 받고 질문으로 잇는다', () async {
     const compareQuestion =
-        '10행을 근거로 든 점이 전문가 해석 B와 같아요. 그 행에서 무엇이 가장 먼저 보였나요?';
+        '9행을 근거로 든 점이 전문가 해석 B와 같아요. 그 행에서 무엇이 가장 먼저 보였나요?';
     final transport = _ScriptedTransport([
       _toolCall('compare_with_experts', const {}),
       _text(compareQuestion),
@@ -369,7 +369,7 @@ void main() {
       model: 'test/model',
       tone: Tone.plain,
       isSaved: true,
-      myEvidenceLines: const [10],
+      myEvidenceLines: const [9],
       myInterpretation: '밤은 그대로 온다',
       loadExperts: () async {
         loadCount++;

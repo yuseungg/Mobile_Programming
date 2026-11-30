@@ -108,8 +108,8 @@ void main() {
         readings: {
           'seosi': const Reading(
             poemId: 'seosi',
-            markedLines: [2, 10],
-            impressiveLine: 10,
+            markedLines: [2, 9],
+            impressiveLine: 9,
             isSaved: true,
           ),
           'jindallae': const Reading(
@@ -152,7 +152,7 @@ void main() {
           'seosi': const Reading(
             poemId: 'seosi',
             markedLines: [999],
-            impressiveLine: 999, // 서시는 10행까지다
+            impressiveLine: 999, // 서시는 9행까지다
             isSaved: true,
           ),
           'jindallae': const Reading(

@@ -107,7 +107,7 @@ void main() {
     });
 
     test('전문가 B와는 겹치는 행이 없다', () {
-      expect(expertLines(experts[1]), [10]);
+      expect(expertLines(experts[1]), [9]);
       expect(computeRelation(myLines, experts[1]), Relation.differentLines);
     });
   });
