@@ -76,6 +76,8 @@ void main() {
         FakeData.myUserId, 'bomgoyangi', 1, isMarked: true);
     await tester.pumpWidget(_homeApp());
     await tester.pumpAndSettle();
+    // 책장은 화면 아래라 목록이 아직 만들지 않았다 — 내려서 만든다
+    await _scrollTo(tester, _book('bomgoyangi'));
 
     final shelf = tester.widget<Bookshelf>(find.byType(Bookshelf));
     expect(shelf.stateOf('bomgoyangi'), BookState.none);
