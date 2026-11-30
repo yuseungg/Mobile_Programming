@@ -15,6 +15,7 @@ import '../features/profile/profile_screen.dart';
 import '../features/reading/reading_screen.dart';
 import '../features/save/save_screen.dart';
 import '../features/settings/settings_edit_screen.dart';
+import '../shared/widgets/book_open_route.dart';
 import 'auth_gate.dart';
 import 'tab_shell.dart';
 
@@ -69,6 +70,14 @@ class AppRouter {
       _ => const TabShell(initialTab: AppTab.poems),
     };
 
+    // 책장의 책에서 열면 책이 펼쳐지며 들어간다 (노트 디자인, S03 → S04)
+    if (settings.arguments case final BookOpenArgs args) {
+      return BookOpenRoute<void>(
+        builder: (_) => page,
+        args: args,
+        settings: settings,
+      );
+    }
     return MaterialPageRoute<void>(builder: (_) => page, settings: settings);
   }
 

@@ -1,7 +1,6 @@
-// S06 정리 · 저장 — 주인: B
+// S06 정리 · 저장 — 주인: B (노트 디자인 화면: C, save_note_widgets)
 // 저장 뒤 S07로 갈 땐 앞 화면 다 닫음 (대조 연 뒤엔 못 고쳐서 돌아오면 안 됨)
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../app/language.dart';
 import '../../app/router.dart';
@@ -15,7 +14,10 @@ import '../../writers/fake_summary_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/paper_background.dart';
 import 'pending_saves.dart';
+import 'save_note_widgets.dart';
 
 class SaveScreen extends StatefulWidget {
   const SaveScreen({super.key, required this.poemId, this.summaryWriter});
@@ -198,96 +200,108 @@ class _SaveScreenState extends State<SaveScreen> {
     if (_reading != null) {
       evidenceLines = _reading!.evidenceLines;
     }
+    // 비어 있어도 노트 줄을 이만큼은 보여 줌 — 태블릿(960)이면 9줄쯤, 폰이면 4~6줄
+    final minLines =
+        (MediaQuery.sizeOf(context).height * 0.34 / AppText.noteLineHeight)
+            .floor()
+            .clamp(4, 12);
 
+    // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(AppStrings.saveTitle),
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent,
+        title: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: AppStrings.saveTitle, style: AppText.screenTitle),
+              TextSpan(
+                text: '   ${AppStrings.readingAppBarTitle(poem.author, poem.title)}',
+                style: AppText.bodySub,
+              ),
+            ],
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: const [LanguageToggle()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            _isLocked ? AppStrings.saveLockedNotice : AppStrings.saveDraftNotice,
-            style: AppText.bodySub,
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _interpretationController,
-            readOnly: _isLocked || _isSaving,
-            maxLength: 500,
-            // 웹 기본값은 한글 조합 중엔 제한을 풀어서 500자 넘어감
-            maxLengthEnforcement:MaxLengthEnforcement.enforced, //AI
-
-            minLines: 6,
-            maxLines: null,
-            onChanged: (_) => setState(() {}),
-            style: AppText.interpretationLarge,
-            decoration: const InputDecoration(
-              filled: true,
-              fillColor: AppColors.card,
-              border: OutlineInputBorder(),
-            ),
-          ),
-          // 근거 행 없으면 제목이랑 위 여백까지 통째로 숨김 (제목만 덩그러니 남았음)
-          if (evidenceLines.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              AppStrings.saveEvidenceLabel,
-              style: AppText.label,
-            ),
-            for (final lineNo in evidenceLines)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Container(width: 20, height: 2, color: AppColors.confirmed),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        poem.lineAt(lineNo),
-                        style: AppText.poemQuote,
-                      ),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Center(
+            // 태블릿에서는 가운데 한 폭으로
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+              child: Column(
+                children: [
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                      children: [
+                        Text(
+                          _isLocked
+                              ? AppStrings.saveLockedNotice
+                              : AppStrings.saveDraftNotice,
+                          style: AppText.bodySub,
+                        ),
+                        // 근거 행 없으면 쪽지를 통째로 숨김 (제목만 덩그러니 남았음)
+                        if (evidenceLines.isNotEmpty) ...[
+                          const SizedBox(height: 14),
+                          EvidenceSlip(poem: poem, lines: evidenceLines),
+                        ],
+                        const SizedBox(height: 18),
+                        InterpretationNote(
+                          controller: _interpretationController,
+                          readOnly: _isLocked || _isSaving,
+                          minLines: minLines,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                      ],
                     ),
-                  ],
-                ),
+                  ),
+                  // 공개 · 저장은 화면 아래 고정 (화면설계 PDF)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
+                        // 공개는 못 되돌림 — 이유를 아래에 적어 둠
+                        PublicCheck(
+                          value: _isPublic,
+                          fixed: _wasPublic,
+                          // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
+                          onChanged: (_wasPublic || _isSaving)
+                              ? null
+                              : (value) => setState(() => _isPublic = value),
+                        ),
+                        const SizedBox(height: 8),
+                        // 형광펜 「저장하기」 (속은 FilledButton) — 가운데 한 토막
+                        Center(
+                          child: SizedBox(
+                            width: 280,
+                            child: HighlighterButton(
+                              label: AppStrings.saveButton,
+                              onPressed: (_interpretationController.text.trim().isEmpty ||
+                                      _isSaving)
+                                  ? null
+                                  : _save,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          AppStrings.saveLockNotice,
+                          textAlign: TextAlign.center,
+                          style: AppText.caption,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-          ],
-          const SizedBox(height: 16),
-          // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
-          // 공개는 못 되돌림. 스위치 색이 그대로라 안 눌리는 걸로 보여서 이유 적어 둠
-          SwitchListTile(
-            title: Text(AppStrings.savePublicLabel),
-            subtitle: Text(_wasPublic ? AppStrings.savePublicFixed : AppStrings.savePublicCaption),
-            value: _isPublic,
-            // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
-            onChanged: (_wasPublic || _isSaving) ? null : (value) => setState(() => _isPublic = value),
+            ),
           ),
-        ],
-      ),
-      // 저장 버튼은 화면 아래 고정 (화면설계 PDF)
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FilledButton(
-              // 잠금을 여는 버튼은 와인색 (화면설계 PDF)
-              style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
-              onPressed:
-                  (_interpretationController.text.trim().isEmpty || _isSaving) ? null : _save,
-              child: Text(AppStrings.saveButton),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.saveLockNotice,
-              textAlign: TextAlign.center,
-              style: AppText.caption,
-            ),
-          ],
         ),
       ),
     );

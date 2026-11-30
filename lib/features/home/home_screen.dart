@@ -9,6 +9,7 @@ import '../../data/models/poem.dart';
 import '../../data/models/reading.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories.dart';
+import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/paper_background.dart';
 import '../save/pending_saves.dart';
@@ -39,6 +40,11 @@ class _HomeScreenState extends State<HomeScreen> {
   final String _userId = Repositories.userId;
 
   UserProfile? _me;
+  // 책장 표지마다 키 — 오늘의 시 포스트잇을 눌러도 책장의 그 책이 펼쳐지게
+  final Map<String, GlobalKey> _coverKeys = {
+    for (final p in FakeData.poems) p.poemId: GlobalKey(debugLabel: 'cover-${p.poemId}'),
+  };
+
   // 시마다 내 읽기 기록 — 책장 표시(리본 · 읽음 도장)와, 누를 때 이어 읽기 / 초기화 고를지 보려고
   Map<String, Reading> _readings = {};
   bool _loadFailed = false;
@@ -97,17 +103,19 @@ class _HomeScreenState extends State<HomeScreen> {
   // 읽기 화면에서 돌아오면 누적일수랑 읽음 표시 다시 불러옴
   // 대화했거나 저장한 시는 이어 읽을지 초기화할지 먼저 고르게 함 (11/25 회의)
   // 초기화하면 대화는 비고 저장은 남아서 해석까지 봄. 안 그러면 빈 대화로 S05가 열림
-  void openReading(String poemId) {
+  // [from]이 있으면 책장의 그 책이 펼쳐지며 S04로 (노트 디자인, 11/28)
+  void openReading(String poemId, [BookOpenArgs? from]) {
     Reading? reading = _readings[poemId];
     if (reading != null &&
         (reading.conversation.isNotEmpty || (reading.isSaved && reading.interpretation.isNotEmpty))) {
-      _askContinueOrReset(poemId);
+      _askContinueOrReset(poemId, from);
       return;
     }
-    Navigator.of(context).pushNamed(AppRoutes.reading(poemId)).then((_) => _load());
+    Navigator.of(context).pushNamed(AppRoutes.reading(poemId), arguments: from).then((_) => _load());
   }
 
-  Future<void> _askContinueOrReset(String poemId) async {
+  // 책 펼치기는 창에서 고른 뒤에 (11/28): 초기화 → 펼치며 S04, 이어 읽기 → 펼치지 않고 바로 S05
+  Future<void> _askContinueOrReset(String poemId, [BookOpenArgs? from]) async {
     bool? reset = await showModalBottomSheet<bool>(
       context: context,
       builder: (context) => SafeArea(
@@ -148,7 +156,7 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     if (await _confirmReset()) {
-      await _reset(poemId);
+      await _reset(poemId, from);
     }
   }
 
@@ -205,7 +213,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // 지우고 나면 대화가 비어서 S04에서 첫 낱말부터 다시 씀
-  Future<void> _reset(String poemId) async {
+  Future<void> _reset(String poemId, [BookOpenArgs? from]) async {
     try {
       await Repositories.reading.resetReading(_userId, poemId);
     } catch (e) {
@@ -223,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) {
       return;
     }
-    Navigator.of(context).pushNamed(AppRoutes.reading(poemId)).then((_) => _load());
+    Navigator.of(context).pushNamed(AppRoutes.reading(poemId), arguments: from).then((_) => _load());
   }
 
   // 이어 읽기는 읽기 화면 거치지 않고 바로 대화로. S05가 저장된 대화 불러와서 이어 감
@@ -254,8 +262,15 @@ class _HomeScreenState extends State<HomeScreen> {
       body: PaperBackground(
         child: SafeArea(
           bottom: false,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 28),
+          child: LayoutBuilder(
+            builder: (context, viewport) => ListView(
+            // 태블릿에서는 노트 · 책장 · 포스트잇을 가운데 한 폭으로 모은다
+            padding: EdgeInsets.fromLTRB(
+              AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
+              0,
+              AppLayout.sidePadding(MediaQuery.sizeOf(context).width),
+              28,
+            ),
             children: [
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -272,7 +287,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
               ),
               const SizedBox(height: 4),
-              TodayPoemNote(poem: poem, onStart: () => openReading(poem.poemId)),
+              TodayPoemNote(
+                poem: poem,
+                // 홈이 한 화면에 들어가게: 위 누적일수 · 아래 책장 제목 · 책장 · 여백을 뺀 높이
+                maxHeight: viewport.maxHeight - _homeFixedHeight(viewport.maxWidth),
+                // 포스트잇으로 열어도 아래 책장의 그 시 책이 펼쳐지며 S04로
+                onStart: () => openReading(
+                  poem.poemId,
+                  bookOpenArgsFromShelf(
+                    context,
+                    poems: FakeData.poems,
+                    poemId: poem.poemId,
+                    coverKey: _coverKeys[poem.poemId],
+                  ),
+                ),
+              ),
               const SizedBox(height: 24),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -284,11 +313,19 @@ class _HomeScreenState extends State<HomeScreen> {
                 stateOf: _bookState,
                 firstWordOf: _firstWord,
                 onOpen: openReading,
+                coverKeys: _coverKeys,
               ),
             ],
+          ),
           ),
         ),
       ),
     );
+  }
+
+  // 홈에서 노트 말고 늘 필요한 높이 — 누적일수 · 틈 · 「시 목록」 · 책장 · 아래 여백
+  double _homeFixedHeight(double width) {
+    final content = width - 2 * AppLayout.sidePadding(MediaQuery.sizeOf(context).width);
+    return 22 + 4 + 24 + 24 + 12 + Bookshelf.heightFor(content) + 28;
   }
 }

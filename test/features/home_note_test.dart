@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/app/router.dart';
+import 'package:yeobaek/app/tab_shell.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
@@ -114,5 +115,55 @@ void main() {
     expect(bookTitleLines('서시'), '서시');
     expect(bookTitleLines('봄은 고양이로다'), '봄은\n고양이로다');
     expect(bookTitleLines('The Road Not Taken'), 'The Road\nNot Taken');
+  });
+
+  // 홈은 스크롤 없이 한 화면에 — 노트를 줄여서라도 책장이 탭바 위로 다 보이게
+  for (final size in const [Size(390, 844), Size(600, 960), Size(800, 1280)]) {
+    testWidgets('${size.width.toInt()} × ${size.height.toInt()}에서 책장까지 한 화면에', (tester) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(MaterialApp(
+        theme: buildAppTheme(),
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        home: const TabShell(initialTab: AppTab.poems),
+      ));
+      await tester.pumpAndSettle();
+
+      final tabBarTop = tester.getRect(find.byType(NavigationBar)).top;
+      for (final poem in FakeData.poems) {
+        expect(tester.getRect(_book(poem.poemId)).bottom,
+            lessThanOrEqualTo(tabBarTop + 0.5), reason: poem.poemId);
+      }
+      expect(tester.takeException(), isNull);
+    });
+  }
+
+  testWidgets('노트 옆에 빈자리가 있으면 만년필 · 펜 꽂이, 폰처럼 자리가 없으면 안 그린다', (tester) async {
+    Finder deskImage(String path) => find.byWidgetPredicate(
+        (w) => w is Image && w.image is AssetImage && (w.image as AssetImage).assetName == path);
+
+    // 태블릿(노트를 줄여 오른쪽이 빔)
+    tester.view.physicalSize = const Size(600, 960) * 3;
+    tester.view.devicePixelRatio = 3;
+    tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      onGenerateRoute: AppRouter.onGenerateRoute,
+      home: const TabShell(initialTab: AppTab.poems),
+    ));
+    await tester.pumpAndSettle();
+    final gapShown = deskImage(AppImages.fountainPen).evaluate().isNotEmpty;
+
+    // 노트가 화면 폭을 다 쓰면(아주 긴 화면) 자리가 없어 안 그린다
+    tester.view.physicalSize = const Size(390, 1400) * 3;
+    await tester.pumpAndSettle();
+    expect(deskImage(AppImages.fountainPen), findsNothing);
+    expect(deskImage(AppImages.penStand), findsNothing);
+    expect(tester.takeException(), isNull);
+    // 600 × 960은 노트가 줄어 빈자리가 생기는 크기 — 그때는 보인다
+    expect(gapShown, isTrue);
   });
 }

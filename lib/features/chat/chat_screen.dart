@@ -1,6 +1,6 @@
 // S05 대화 — 주인: A
-// 상단 고정 시, 말풍선, 입력창, 힌트 · 정리하기 버튼.
-// 근거 검증은 이 화면의 상태: 확인된 근거 행 = 초록 실선, 가리키는 중 = 회색 점선.
+// 상단 고정 시, 대화, 입력창, 힌트 · 정리하기 버튼. 노트 디자인(11/29): chat_note_widgets.dart
+// 근거 검증은 이 화면의 상태: 확인된 근거 행 = 노란 형광펜, 가리키는 중 = 연필 점선.
 // 에이전트는 lib/agent/chat_agent.dart — 키가 있으면 OpenRouter, 없으면 가짜 에이전트가 답한다.
 // 설정(모델 · 말투)과 읽기 기록은 저장소에서 불러오고, 대화 · 근거 행이 바뀔 때마다
 // saveProgress로 저장한다. S06은 저장소에서 이 대화를 읽어 초안을 만든다.
@@ -21,10 +21,11 @@ import '../../data/models/settings.dart';
 import '../../data/repositories.dart';
 import '../../data/settings_options.dart';
 import '../../ports/repository_reading_source.dart';
-import '../../shared/widgets/chat_bubble.dart';
 import '../../shared/widgets/language_toggle.dart';
-import '../../shared/widgets/message_input.dart';
-import '../../shared/widgets/poem_view.dart';
+import '../../shared/widgets/note_sheet.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/paper_background.dart';
+import 'chat_note_widgets.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key, required this.poemId});
@@ -261,111 +262,130 @@ class _ChatScreenState extends State<ChatScreen> {
     });
   }
 
+  // 노트의 대화 — AI 메모지는 왼쪽 · 오른쪽 번갈아 붙인다 (AI 말 순서로 센다)
+  Widget _messageAt(int index) {
+    if (index >= _conversation.length) return const NoteChatPending();
+    final message = _conversation[index];
+    var aiCount = 0;
+    for (var i = 0; i < index; i++) {
+      if (!_conversation[i].isUser) aiCount++;
+    }
+    return NoteChatMessage(message: message, memoOnRight: aiCount.isOdd);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final screen = MediaQuery.sizeOf(context);
+    // 위 시 쪽지 높이 — 화면이 길면 조금 더 (태블릿), 짧으면 줄인다
+    final slipHeight = (screen.height * 0.2).clamp(110.0, 220.0);
+
+    // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 홈 · 읽기와 같은 자리에
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
-        title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodySub),
+        backgroundColor: Colors.transparent,
+        title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodyStrong),
         actions: const [LanguageToggle()],
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // 상단 고정 시 — 스크롤만 되고 입력 필드가 아니다
-            Container(
-              constraints: const BoxConstraints(maxHeight: 150),
-              margin: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: SingleChildScrollView(
-                child: PoemView(
-                  poem: _poem,
-                  compact: true,
-                  showLineNumbers: true,
-                  evidenceLines: _evidenceLines,
-                  pointingLine: _pointingLine,
-                ),
-              ),
-            ),
-            const Divider(),
-            // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04와 같은 문구)
-            if (_loadFailed)
-              Expanded(
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(AppStrings.noticeUnavailable, style: AppText.bodySub),
-                      TextButton(
-                        onPressed: _retryLoad,
-                        child: Text(AppStrings.noticeUnavailableAction),
-                      ),
-                    ],
-                  ),
-                ),
-              )
-            else ...[
-            Expanded(
-              child: ListView.builder(
-                controller: _scrollController,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-                itemCount: _conversation.length + (_isResponding ? 1 : 0),
-                itemBuilder: (context, index) => index < _conversation.length
-                    ? ChatBubble(message: _conversation[index])
-                    : ChatBubble(
-                        message: ChatMessage(
-                          role: ChatRole.assistant,
-                          text: AppStrings.chatResponding,
-                        ),
-                        isPending: true,
-                      ),
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-              decoration: const BoxDecoration(
-                color: AppColors.background,
-                border: Border(top: BorderSide(color: AppColors.border)),
-              ),
+      body: PaperBackground(
+        child: SafeArea(
+          child: Center(
+            // 태블릿에서는 가운데 한 폭으로
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
               child: Column(
                 children: [
-                  if (_saveFailed) ...[
-                    _SaveNotice(
-                      text: _leaveBlocked
-                          ? AppStrings.chatSaveBlocked
-                          : AppStrings.chatSaveFailed,
+                  // 상단 고정 시 — 테이프로 붙인 쪽지. 스크롤만 되고 입력 필드가 아니다
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                    child: PinnedPoemSlip(
+                      poem: _poem,
+                      evidenceLines: _evidenceLines,
+                      pointingLine: _pointingLine,
+                      maxHeight: slipHeight,
                     ),
-                    const SizedBox(height: 10),
+                  ),
+                  // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04와 같은 문구)
+                  if (_loadFailed)
+                    Expanded(
+                      child: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(AppStrings.noticeUnavailable, style: AppText.bodySub),
+                            TextButton(
+                              onPressed: _retryLoad,
+                              child: Text(AppStrings.noticeUnavailableAction),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                  else ...[
+                    // 노트 위 대화
+                    Expanded(
+                      child: NoteSheet(
+                        child: ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
+                          itemCount: _conversation.length + (_isResponding ? 1 : 0),
+                          itemBuilder: (context, index) => _messageAt(index),
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+                      child: Column(
+                        children: [
+                          if (_saveFailed) ...[
+                            _SaveNotice(
+                              text: _leaveBlocked
+                                  ? AppStrings.chatSaveBlocked
+                                  : AppStrings.chatSaveFailed,
+                            ),
+                            const SizedBox(height: 8),
+                          ],
+                          StickyMessageInput(
+                            controller: _messageController,
+                            isResponding: _isResponding || _isLoading,
+                            onSend: _send,
+                            onStop: _stop,
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              // 「○ 힌트 주세요」 — 글씨 단추 (속은 TextButton)
+                              TextButton.icon(
+                                onPressed:
+                                    _isResponding || _isLoading ? null : _showHint,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.poemInk,
+                                  textStyle: AppText.button,
+                                  minimumSize: const Size(48, 48),
+                                ),
+                                icon: const Icon(Icons.lightbulb_outline, size: 20),
+                                label: Text(AppStrings.chatHintButton),
+                              ),
+                              const SizedBox(width: 8),
+                              // 형광펜 「내 해석 정리하기」 (속은 FilledButton)
+                              Expanded(
+                                child: HighlighterButton(
+                                  label: AppStrings.chatSummarizeButton,
+                                  onPressed:
+                                      _isLoading || _isLeaving ? null : _goToSave,
+                                  height: 48,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
-                  MessageInput(
-                    controller: _messageController,
-                    isResponding: _isResponding || _isLoading,
-                    onSend: _send,
-                    onStop: _stop,
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed:
-                              _isResponding || _isLoading ? null : _showHint,
-                          child: Text(AppStrings.chatHintButton),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed:
-                              _isLoading || _isLeaving ? null : _goToSave,
-                          child: Text(AppStrings.chatSummarizeButton),
-                        ),
-                      ),
-                    ],
-                  ),
                 ],
               ),
             ),
-            ],
-          ],
+          ),
         ),
       ),
     );

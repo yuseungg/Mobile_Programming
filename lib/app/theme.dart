@@ -32,6 +32,8 @@ class AppColors {
   static const sticky = Color(0xFFFBE3AE); // 포스트잇
   static const stickyShadow = Color(0x332A1A08); // 포스트잇 · 종이 그림자
   static const highlighter = Color(0xFFFCCE57); // 형광펜
+  static const pencil = Color(0xFF8C7B68); // 연필 점선 — AI가 지금 가리키는 줄 (S05)
+  static const memo = Color(0xFFFBF7EF); // 테이프로 붙인 메모지 — AI 질문 (S05)
   static const pausedUnderline = Color(0xFFB5582A); // 멈춘 줄 밑줄
   static const tabSelected = accent; // 선택된 탭
   static const ribbonBrown = Color(0xFF7A4A26); // 노트 아래 책갈피 리본 (주황 리본에 입히는 색)
@@ -44,6 +46,17 @@ class AppColors {
   static const bookTitle = Color(0xFFFBF3E6); // 책 표지 위 제목
   static const bookTextShadow = Color(0x66000000); // 표지 결 · 얼룩 위에서도 글씨가 또렷하게
   static const bookAuthor = Color(0xFFF3E6D2); // 책 표지 위 시인 (불투명 — 네 표지 모두 4.6:1 이상, A 리뷰 #75)
+}
+
+/// 노트 디자인 화면의 내용 폭 — 태블릿(동료 평가 기기)에서는 가운데 이 폭으로 모은다
+class AppLayout {
+  AppLayout._();
+
+  static const maxContentWidth = 600.0;
+
+  /// 화면 폭 [width]에서 내용을 가운데로 모으는 좌우 여백 (폰에서는 0)
+  static double sidePadding(double width) =>
+      width > maxContentWidth ? (width - maxContentWidth) / 2 : 0;
 }
 
 /// 노트 디자인 이미지 경로 (assets/images/note/). 화면에서는 이 이름만 쓴다.
@@ -63,6 +76,13 @@ class AppImages {
   static const bookRed = '$_dir/book_red.png';
   static const bookSlate = '$_dir/book_slate.png';
   static const bookBurgundy = '$_dir/book_burgundy.png';
+  static const pageSingle = '$_dir/page_single.png'; // 노트 종이 한 장 — 쪽 넘길 때 넘어가는 쪽
+  static const stickyLarge = '$_dir/sticky_large.png'; // S04 아래 큰 포스트잇
+  static const highlighter = '$_dir/highlighter.png'; // 형광펜 자국 — 주 버튼 뒤
+  static const tapeShort = '$_dir/tape_short.png'; // 짧은 종이테이프 — S05 AI 질문 메모지 모서리
+  static const tapeLong = '$_dir/tape_long.png'; // 긴 종이테이프 — S05 위 고정 시 쪽지
+  static const fountainPen = '$_dir/fountain_pen.png'; // 책상 위 만년필 — 홈 노트 옆 빈자리 장식
+  static const penStand = '$_dir/pen_stand.png'; // 만년필 꽂이 — 홈 노트 옆 빈자리 장식
 }
 
 /// 디자인 토큰 — 글꼴

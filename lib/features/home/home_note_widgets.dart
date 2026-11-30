@@ -3,27 +3,43 @@
 // 시안: claude/여백-노트-디자인.md (홈 시안 · 조립 미리보기)
 // 그림 속 자리는 그림 크기에 대한 비율로 적는다 — 화면 너비가 달라도 같은 자리에 온다.
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/models/poem.dart';
+import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/lined_note.dart';
 
 /// 책장에서 책 한 권의 상태 (11/28 결정)
 /// - [none]: 아직 안 읽음
-/// - [reading]: 읽기 기록이 있음 — 주황 책갈피 리본
+/// - [reading]: 첫 낱말을 썼거나 대화 중 — 주황 책갈피 리본
 /// - [saved]: 해석까지 저장함 — 리본 + 「읽음」 도장
+/// 초기화하면 다시 [none]
 enum BookState { none, reading, saved }
 
 /// 오늘의 시 — 펼친 노트 위에 제목 · 시인 · 첫 두 줄, 오른쪽 아래 포스트잇 「혼자 읽기 시작」,
 /// 오른쪽 위 모서리에 책 읽는 병아리, 아래로 갈색 책갈피 리본.
 class TodayPoemNote extends StatelessWidget {
-  const TodayPoemNote({super.key, required this.poem, required this.onStart});
+  const TodayPoemNote({
+    super.key,
+    required this.poem,
+    required this.onStart,
+    this.maxHeight,
+  });
 
   final Poem poem;
   final VoidCallback onStart;
+
+  /// 이 노트(병아리 · 리본 포함)가 차지해도 되는 높이 — 홈이 한 화면에 들어가게 홈이 계산해 준다.
+  /// 넘치면 노트를 작게 한다 (왼쪽 끝은 화면 왼쪽에 붙인 채로). 비우면 폭에 맞춘 크기 그대로
+  final double? maxHeight;
+
+  /// 노트 폭 1에 대한 이 위젯 전체 높이 (병아리가 걸친 위쪽 + 노트 + 아래로 늘어진 리본)
+  static const heightPerWidth =
+      0.17 * _mascotAspect * 0.8 + 1 / _noteAspect + 0.05 * _ribbonAspect * 0.45;
 
   // note_home.png 1141 × 1013 — 오른쪽 페이지가 그림의 이 비율 안에 있다
   static const _noteAspect = 1141 / 1013;
@@ -39,9 +55,17 @@ class TodayPoemNote extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final width = constraints.maxWidth;
+        final full = constraints.maxWidth;
         // 왼쪽 페이지 끝은 화면 왼쪽에 붙이고, 오른쪽은 조금 띄운다 (시안). 태블릿에서는 너무 커지지 않게
-        final noteW = math.min(width - 12, 560.0);
+        var noteW = math.min(full - 12, 560.0);
+        // 화면이 짧으면 노트를 줄여 홈이 한 화면에 들어가게 — 너무 작아지지는 않게(폭의 70%까지)
+        final limit = maxHeight;
+        if (limit != null) {
+          noteW = math.min(noteW, math.max(limit / heightPerWidth, (full - 12) * 0.7));
+        }
+        // 줄여도 왼쪽 페이지 끝은 화면 왼쪽에 붙인 채로 (시안 — 왼쪽 페이지가 화면 밖으로 이어진다).
+        // 오른쪽에 남는 자리(rightGap)에는 만년필 · 펜 꽂이를 둔다
+        final width = full;
         final noteH = noteW / _noteAspect;
         final rightGap = width - noteW;
 
@@ -53,7 +77,9 @@ class TodayPoemNote extends StatelessWidget {
         final ribbonH = ribbonW * _ribbonAspect;
         final ribbonHang = ribbonH * 0.45; // 노트 아래로 늘어진 길이
 
-        return SizedBox(
+        return Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
           width: width,
           height: top + noteH + ribbonHang,
           child: Stack(
@@ -99,6 +125,14 @@ class TodayPoemNote extends StatelessWidget {
                 width: noteW * 0.4,
                 child: _StickyStartButton(onPressed: onStart),
               ),
+              // 노트를 줄여서 오른쪽에 빈자리가 생기면 책상 위 만년필 · 펜 꽂이 (장식 — 누를 수 없음)
+              if (rightGap >= _deskItemsMinGap)
+                ..._deskItems(
+                  left: noteW,
+                  gap: rightGap,
+                  noteTop: top,
+                  noteH: noteH,
+                ),
               Positioned(
                 right: rightGap + noteW * 0.07,
                 top: 0,
@@ -113,8 +147,93 @@ class TodayPoemNote extends StatelessWidget {
               ),
             ],
           ),
+        ),
         );
       },
+    );
+  }
+}
+
+/// 노트 옆 빈자리가 이만큼은 돼야 펜 꽂이 · 만년필을 놓는다
+const _deskItemsMinGap = 56.0;
+
+const _penAspect = 124 / 1306; // 너비 / 높이 (똑바로 세운 만년필)
+const _standAspect = 604 / 625; // 높이 / 너비
+
+/// 노트 오른쪽 빈자리(폭 [gap]) — 위에 펜 꽂이, 그 아래 똑바로 세운 만년필(노트 높이의 2/3쯤)
+List<Widget> _deskItems({
+  required double left,
+  required double gap,
+  required double noteTop,
+  required double noteH,
+}) {
+  final standW = math.min(gap * 0.5, 84.0);
+  final standH = standW * _standAspect;
+  final standTop = noteTop + noteH * 0.06;
+  final penTop = standTop + standH + 18;
+  // 만년필은 노트 세로의 2/3 — 노트 아래 끝을 넘지 않게, 빈자리가 좁으면 폭에 맞춰 줄인다
+  final penH = math.min(
+    math.min(noteH * 2 / 3, noteTop + noteH - penTop),
+    gap * 0.4 / _penAspect,
+  );
+  final penW = penH * _penAspect;
+  return [
+    Positioned(
+      left: left + (gap - standW) / 2,
+      top: standTop,
+      width: standW,
+      height: standH,
+      child: const _DeskItem(AppImages.penStand),
+    ),
+    Positioned(
+      left: left + (gap - penW) / 2,
+      top: penTop,
+      width: penW,
+      height: penH,
+      child: const _DeskItem(AppImages.fountainPen),
+    ),
+  ];
+}
+
+/// 책상 위 소품 — 아래에 옅은 그림자를 깔아 종이 위에 놓인 것처럼
+class _DeskItem extends StatelessWidget {
+  const _DeskItem(this.image);
+
+  final String image;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget picture({ColorFilter? filter}) {
+      final img = Image.asset(
+        image,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stack) => const SizedBox.shrink(),
+      );
+      return filter == null ? img : ColorFiltered(colorFilter: filter, child: img);
+    }
+
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Transform.translate(
+              offset: const Offset(2, 3),
+              child: ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 2.5, sigmaY: 2.5),
+                child: Opacity(
+                  opacity: 0.3,
+                  child: picture(
+                    filter: const ColorFilter.mode(
+                        AppColors.stickyShadow, BlendMode.srcIn),
+                  ),
+                ),
+              ),
+            ),
+            picture(),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -219,8 +338,11 @@ class _StickyStartButton extends StatelessWidget {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ).copyWith(
-                  overlayColor: WidgetStatePropertyAll(
-                    AppColors.poemInk.withValues(alpha: 0.06),
+                  // 마우스를 올려도 포스트잇 위에 네모가 생기지 않게 — 누르는 순간만 아주 옅게
+                  overlayColor: WidgetStateProperty.resolveWith(
+                    (states) => states.contains(WidgetState.pressed)
+                        ? AppColors.poemInk.withValues(alpha: 0.05)
+                        : Colors.transparent,
                   ),
                 ),
                 child: FittedBox(
@@ -251,14 +373,20 @@ class Bookshelf extends StatelessWidget {
     required this.stateOf,
     required this.firstWordOf,
     required this.onOpen,
+    this.coverKeys = const {},
   });
 
   final List<Poem> poems;
+
+  /// 시마다 책 표지에 붙일 키 — 책장 밖(오늘의 시 포스트잇)에서 그 책의 자리를 찾을 때 쓴다
+  final Map<String, GlobalKey> coverKeys;
   final BookState Function(String poemId) stateOf;
 
   /// 대화 중인 시의 첫 낱말 — 읽어 주기(스크린 리더)에서 「'○○'에서 시작한 대화」로 알린다
   final String Function(String poemId) firstWordOf;
-  final ValueChanged<String> onOpen;
+
+  /// 책을 누르면 — 그 책의 자리와 표지를 함께 넘겨서 책이 펼쳐지며 S04로 갈 수 있게
+  final void Function(String poemId, BookOpenArgs from) onOpen;
 
   /// 책 표지는 시 순서대로 돌려 쓴다. 빨강 · 자주는 종이 위에서 어두워 보여 조금 밝힌다
   static const _covers = [
@@ -270,6 +398,14 @@ class Bookshelf extends StatelessWidget {
 
   static const _bookAspect = 406 / 303; // 높이 / 너비
   static const _shelfAspect = 137 / 1412;
+
+  /// 폭 [width]일 때 책장 전체 높이 — 홈이 한 화면에 들어가게 노트 크기를 정할 때 쓴다
+  static double heightFor(double width) {
+    final shelfW = math.min(width - 32, 520.0);
+    final gap = shelfW * 0.035;
+    final bookW = math.min((shelfW * 0.9 - gap * 3) / 4, 120.0);
+    return bookW * 0.12 + bookW * _bookAspect + shelfW * _shelfAspect * 0.45;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -302,12 +438,13 @@ class Bookshelf extends StatelessWidget {
                         key: ValueKey('home-book-${poems[i].poemId}'),
                         poem: poems[i],
                         cover: _covers[i % _covers.length],
+                        coverKey: coverKeys[poems[i].poemId],
                         width: bookW,
                         height: bookH,
                         ribbonOver: ribbonOver,
                         state: stateOf(poems[i].poemId),
                         firstWord: firstWordOf(poems[i].poemId),
-                        onTap: () => onOpen(poems[i].poemId),
+                        onOpen: (from) => onOpen(poems[i].poemId, from),
                       ),
                     ],
                   ],
@@ -351,17 +488,19 @@ class _Book extends StatelessWidget {
     required this.ribbonOver,
     required this.state,
     required this.firstWord,
-    required this.onTap,
+    required this.onOpen,
+    this.coverKey,
   });
 
   final Poem poem;
   final (String, double) cover;
+  final GlobalKey? coverKey;
   final double width;
   final double height;
   final double ribbonOver;
   final BookState state;
   final String firstWord;
-  final VoidCallback onTap;
+  final ValueChanged<BookOpenArgs> onOpen;
 
   String get _stateLabel {
     switch (state) {
@@ -381,6 +520,16 @@ class _Book extends StatelessWidget {
     final (image, brightness) = cover;
     final stateLabel = _stateLabel;
     final ribbonW = width * 0.26;
+
+    // 누른 순간 책 표지의 화면 위 자리를 재서 넘긴다
+    void onTap() {
+      final box = context.findRenderObject() as RenderBox?;
+      final origin = box?.localToGlobal(Offset(0, ribbonOver)) ?? Offset.zero;
+      onOpen(BookOpenArgs(
+        from: origin & Size(width, height),
+        cover: bookCoverImage(image, brightness),
+      ));
+    }
 
     return Semantics(
       button: true,
@@ -402,14 +551,9 @@ class _Book extends StatelessWidget {
                 top: ribbonOver,
                 width: width,
                 height: height,
-                child: ColorFiltered(
-                  colorFilter: brightnessFilter(brightness),
-                  child: Image.asset(
-                    image,
-                    fit: BoxFit.fill,
-                    errorBuilder: (context, error, stack) =>
-                        const ColoredBox(color: AppColors.bookOlive),
-                  ),
+                child: KeyedSubtree(
+                  key: coverKey,
+                  child: bookCoverImage(image, brightness),
                 ),
               ),
               // 표지 글씨 — 왼쪽 책등만큼 오른쪽으로
@@ -471,6 +615,48 @@ class _Book extends StatelessWidget {
       ),
     );
   }
+}
+
+/// 책 표지 그림 (리본 · 도장 없이) — 책장에 그리고, 책 펼치기 동안 앞에도 그린다
+Widget bookCoverImage(String image, double brightness) {
+  return ColorFiltered(
+    colorFilter: brightnessFilter(brightness),
+    child: Image.asset(
+      image,
+      fit: BoxFit.fill,
+      errorBuilder: (context, error, stack) =>
+          const ColoredBox(color: AppColors.bookOlive),
+    ),
+  );
+}
+
+/// 책장 밖(오늘의 시 포스트잇)에서 시를 열 때도 책장의 그 책이 펼쳐지게 —
+/// [coverKey]가 붙은 표지의 지금 자리와 그림을 넘긴다.
+/// 책장이 아직 그려지지 않았으면(화면 아래 멀리) 화면 아래 가운데에서 책이 올라온다.
+BookOpenArgs bookOpenArgsFromShelf(
+  BuildContext context, {
+  required List<Poem> poems,
+  required String poemId,
+  GlobalKey? coverKey,
+}) {
+  final index = math.max(0, poems.indexWhere((p) => p.poemId == poemId));
+  final (image, brightness) = Bookshelf._covers[index % Bookshelf._covers.length];
+  final cover = bookCoverImage(image, brightness);
+
+  final box = coverKey?.currentContext?.findRenderObject();
+  if (box is RenderBox && box.hasSize && box.attached) {
+    return BookOpenArgs(
+      from: box.localToGlobal(Offset.zero) & box.size,
+      cover: cover,
+    );
+  }
+  final screen = MediaQuery.sizeOf(context);
+  const w = 80.0;
+  final h = w * Bookshelf._bookAspect;
+  return BookOpenArgs(
+    from: Rect.fromLTWH(screen.width / 2 - w / 2, screen.height, w, h),
+    cover: cover,
+  );
 }
 
 /// 리본 위에 찍힌 둥근 「읽음」 도장

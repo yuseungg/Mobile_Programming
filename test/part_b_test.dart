@@ -22,11 +22,11 @@ import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/chat/chat_screen.dart';
 import 'package:yeobaek/features/compare/comparison_screen.dart';
 import 'package:yeobaek/features/home/home_screen.dart';
+import 'package:yeobaek/features/reading/reading_note_widgets.dart';
 import 'package:yeobaek/features/reading/reading_screen.dart';
 import 'package:yeobaek/features/save/pending_saves.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/main.dart';
-import 'package:yeobaek/shared/widgets/poem_view.dart';
 import 'package:yeobaek/writers/summary_writer.dart';
 
 // 테스트용: S04 멈춤 표시 저장만 실패하는 저장소
@@ -279,8 +279,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('저장하기'));
     // S07(D)은 불러오는 동안 스피너가 계속 돌아서 settle 말고 저장 끝날 만큼만 기다림
@@ -311,7 +311,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.saveLockedNotice), findsOneWidget);
 
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('저장하기'));
     await tester.pump();
@@ -329,7 +329,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
 
-    SwitchListTile toggle = tester.widget(find.byType(SwitchListTile));
+    CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
     expect(toggle.onChanged, isNull);
     expect(find.text(AppStrings.savePublicFixed), findsOneWidget);
   });
@@ -500,7 +500,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 봄은 고양이로다 1행은 멈춘 사람 3명. 멈춘 행이 되면 그 줄에 '3명'이 보임
-    Finder firstLine = find.descendant(of: find.byType(PoemView), matching: find.byType(InkWell)).first;
+    Finder firstLine = find.byType(NotePoemLine).first; // 노트 디자인(11/28) — 노트의 시 한 줄
     await tester.tap(firstLine);
     await tester.pump();
     expect(find.text('3명'), findsOneWidget); // 저장 기다리기 전에 먼저 표시
@@ -521,7 +521,7 @@ void main() {
     await tester.tap(find.text(AppStrings.saveButton));
     await tester.pump();
 
-    SwitchListTile toggle = tester.widget(find.byType(SwitchListTile));
+    CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
     expect(toggle.onChanged, isNull);
     TextField field = tester.widget(find.byType(TextField));
     expect(field.readOnly, true);
@@ -636,8 +636,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae', summaryWriter: _ThrowingSummaryWriter())));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text(AppStrings.saveButton));
     await tester.pump();
