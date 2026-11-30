@@ -12,7 +12,6 @@ import 'package:yeobaek/data/models/user_profile.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/intro/intro_screen.dart';
 import 'package:yeobaek/ports/reading_source.dart';
-import 'package:yeobaek/shared/widgets/app_button.dart';
 
 import '../support/stub_reading_source.dart';
 
@@ -268,7 +267,8 @@ void main() {
       await tester.enterText(fields.at(2), 'abc123');
       await tester.pump();
 
-      final signUp = find.byType(AppPrimaryButton);
+      // 노트 디자인: 흰 붓 자국 버튼 — 속은 FilledButton
+      final signUp = find.widgetWithText(FilledButton, '가입하기');
       await tester.ensureVisible(signUp);
       await tester.tap(signUp);
       await tester.pumpAndSettle();
