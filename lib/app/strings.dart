@@ -35,6 +35,10 @@ class AppStrings {
   static String get appName => _t('여백', 'Yeobaek');
   static String get appSubtitle =>
       _t('시 읽기 보조바퀴', 'Training wheels for reading poems');
+  /// 세로쓰기 제목 「여백」 옆 부제 (S01 · S13). 제목 「여백」은 앱 이름이라 번역하지 않고
+  /// 한글 그대로 쓴다 — KR은 한 글자씩 세로로, EN은 90도 돌려 위에서 아래로 읽힌다
+  static String get appVerticalSubtitle =>
+      _t('시 읽기 보조바퀴', 'Yeobaek · training wheels for reading poems');
   static String charCount(int count, int max) => '$count / $max';
   static String lineLabel(int lineNo) => _t('$lineNo행', 'Line $lineNo');
   static String lineList(List<int> lines) => _isEnglish
