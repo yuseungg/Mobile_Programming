@@ -196,10 +196,12 @@ class _SaveScreenState extends State<SaveScreen> {
   @override
   Widget build(BuildContext context) {
     final poem = FakeData.poemById(widget.poemId);
-    List<int> evidenceLines = [];
-    if (_reading != null) {
-      evidenceLines = _reading!.evidenceLines;
-    }
+    // #71 전에 저장된 기록은 행 번호가 옛 기준이라 시보다 클 수 있다 (서시는 10행 → 9행).
+    // 없는 행을 그리면 RangeError로 화면이 멈추므로 시 안의 행만 쓴다.
+    final evidenceLines = [
+      for (final lineNo in _reading?.evidenceLines ?? const <int>[])
+        if (lineNo >= 1 && lineNo <= poem.lines.length) lineNo,
+    ];
     // 비어 있어도 노트 줄을 이만큼은 보여 줌 — 태블릿(960)이면 9줄쯤, 폰이면 4~6줄
     final minLines =
         (MediaQuery.sizeOf(context).height * 0.34 / AppText.noteLineHeight)

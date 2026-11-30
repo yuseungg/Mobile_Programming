@@ -99,8 +99,9 @@ PublicConversation publicConversationFromDoc(
       userId: data['userId'] as String? ?? '',
       poemId: data['poemId'] as String? ?? '',
       firstWord: data['firstWord'] as String? ?? '',
-      summaryKo: data['summaryKo'] as String? ?? '',
-      summaryEn: data['summaryEn'] as String? ?? '',
+      // #67 전에 공개된 문서는 요약이 한 벌(summary)뿐이다 — 두 언어 모두 그것으로 보여 준다
+      summaryKo: data['summaryKo'] as String? ?? data['summary'] as String? ?? '',
+      summaryEn: data['summaryEn'] as String? ?? data['summary'] as String? ?? '',
       interpretation: data['interpretation'] as String? ?? '',
       empathyCount: (data['empathyCount'] as num?)?.toInt() ?? 0,
       evidenceLines: _intsOf(data['evidenceLines']),
