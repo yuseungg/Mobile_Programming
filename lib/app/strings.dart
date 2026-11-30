@@ -325,7 +325,6 @@ class AppStrings {
   static String get communityTitle => _t('모두의 대화', 'Conversations');
   static String get communityEmpty =>
       _t('아직 공개된 대화가 없어요.', 'No shared conversations yet.');
-  static String communityFirstWordTag(String word) => '#$word';
 
   /// 잠금 — 그 시의 해석을 저장해야 남의 대화가 열린다 (기획서 5장 「잠금 한 곳」)
   static String get communityLockedTitle =>
@@ -344,19 +343,18 @@ class AppStrings {
   static String get noticeUnavailableAction => _t('다시 시도', 'Try again');
 
   // ── S09 대화 보기 (D) ─────────────────────────
-  static String communityDetailTitle(String poemTitle) =>
-      _t('$poemTitle · 읽은이의 대화', "$poemTitle · A reader's conversation");
-  static String get communityDetailFirstWord => _t('1. 첫 낱말', '1. First word');
-  static String get communityDetailFirstWordCaption => _t(
-        '시를 읽고 가장 먼저 떠올린 말',
-        'The first word that came to mind after reading',
-      );
+  /// 노트 디자인 (11/29) 화면 제목 — 시인 · 시 제목은 옆에 작게 따로 붙인다
+  static String get communityDetailHeading =>
+      _t('한 사람의 대화', "One reader's conversation");
+  static String get communityDetailEvidenceLabel =>
+      _t('확인된 근거', 'Confirmed evidence');
+  static String get communityDetailFirstWord => _t('1  처음 떠오른 낱말', '1  First word');
   static String get communityDetailFirstWordNote => _t(
-        '이 낱말에서 AI와의 대화가 시작되었습니다.',
+        '이 낱말에서 AI와의 대화가 시작됐어요.',
         'The conversation with AI began from this word.',
       );
   static String get communityDetailSummary =>
-      _t('2. 대화 과정', '2. How the conversation went');
+      _t('2  대화의 흐름', '2  How the conversation went');
 
   /// 요약을 모델이 쓰지 못했을 때 (키 없음 · 실패 · 취소). 사실만 적는다.
   /// 요약은 한국어 · 영어 두 벌로 저장되는 글이라, 화면 언어가 아니라 [language]로 쓴다.
@@ -376,24 +374,10 @@ class AppStrings {
         ? 'A conversation that began with “$firstWord”.'
         : '「$firstWord」에서 시작한 대화예요.';
   }
-  static String get communityDetailSummaryCaption =>
-      _t('AI 질문과 사유의 요약', "A summary of AI's questions and the reader's thinking");
-  static String communityDetailEvidence(List<int> lines) => _t(
-        '확인된 근거 구절: ${lineList(lines)}',
-        'Confirmed evidence: ${lineList(lines)}',
-      );
   static String get communityDetailInterpretation =>
-      _t('3. 최종 해석', '3. Final interpretation');
-  static String get communityDetailInterpretationCaption => _t(
-        '대화를 거쳐 도달한 고유한 생각',
-        'A thought of their own, reached through the conversation',
-      );
+      _t('3  끝에 남긴 해석', '3  The interpretation they left');
   static String get communityDetailTranscript =>
-      _t('4. 대화 기록', '4. The conversation');
-  static String get communityDetailTranscriptCaption => _t(
-        'AI의 질문과 쓴 사람의 답, 처음부터 끝까지',
-        "The AI's questions and the reader's replies, start to finish",
-      );
+      _t('4  대화 기록', '4  The conversation');
   static String get communityDetailTranscriptEmpty => _t(
         '함께 올라온 대화 기록이 없어요.',
         'No conversation was posted with this.',
@@ -401,7 +385,7 @@ class AppStrings {
   static String communityDetailEmpathyCount(int count) =>
       _t('공감 $count', 'Empathy $count');
   static String get communityDetailEmpathyNote => _t(
-        '공감은 우열이나 순위에 반영되지 않습니다.',
+        '공감은 순위나 평가에 쓰이지 않아요.',
         'Empathy is never used for ranking or rating.',
       );
   static String get communityDetailEmpathyFailed => _t(

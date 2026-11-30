@@ -1,4 +1,4 @@
-// S08 대화 목록 — 주인: D
+// S08 대화 목록 — 주인: D (노트 디자인 화면: C, community_note_widgets)
 // D의 part-d `S08DialogueListScreen`을 이름만 맞춰 옮겼다 (docs/여백-이름대조표.md).
 // - 이 시를 읽은 사람들이 공개한 대화 목록 (최신순, 공감 수로 정렬하지 않음)
 // - 카드 탭 → S09
@@ -8,7 +8,6 @@
 import 'package:flutter/foundation.dart' show SynchronousFuture;
 import 'package:flutter/material.dart';
 
-import '../../app/language.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
@@ -17,6 +16,8 @@ import '../../data/models/public_conversation.dart';
 import '../../ports/repository_reading_source.dart';
 import '../../ports/reading_source.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/paper_background.dart';
+import 'community_note_widgets.dart';
 import 'locked_notice.dart';
 
 /// 시 칩 줄에 필요한 것 — 한 번만 읽는다
@@ -184,200 +185,102 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(AppStrings.communityTitle),
+        backgroundColor: Colors.transparent,
+        centerTitle: false,
+        title: Text(AppStrings.communityTitle, style: AppText.screenTitle),
         actions: const [LanguageToggle()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-        children: [
-          FutureBuilder<_ShellData>(
-            future: _shell,
-            builder: (context, snapshot) {
-              final shell = snapshot.data;
-              if (snapshot.hasError) return const SizedBox(height: 32);
-              if (shell == null) return const SizedBox(height: 32);
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final poem in shell.poems) ...[
-                      ChoiceChip(
-                        label: Text(poem.title),
-                        avatar: (shell.unlocked[poem.poemId] ?? false)
-                            ? null
-                            : const Icon(Icons.lock_outline,
-                                size: 16, color: AppColors.textFaint),
-                        showCheckmark: false,
-                        selected: poem.poemId == _selectedPoemId,
-                        onSelected: (_) => _select(poem.poemId),
-                      ),
-                      const SizedBox(width: 8),
-                    ],
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 16),
-          FutureBuilder<_ListData>(
-            future: _list,
-            builder: (context, snapshot) {
-              final list = snapshot.data;
-              if (snapshot.hasError) {
-                // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
-                return UnavailableNotice(onRetry: () => _select(_selectedPoemId));
-              }
-              if (list == null) {
-                return const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator()),
-                );
-              }
-              if (!list.isUnlocked) {
-                return LockedNotice(poemId: _selectedPoemId);
-              }
-              if (list.conversations.isEmpty) {
-                return Padding(
-                  padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(
-                    child: Text(
-                      AppStrings.communityEmpty,
-                      style: AppText.bodySub,
-                    ),
-                  ),
-                );
-              }
-              return Column(
+      body: PaperBackground(
+        child: SafeArea(
+          child: Center(
+            // 태블릿에서는 가운데 한 폭으로
+            child: ConstrainedBox(
+              constraints:
+                  const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                 children: [
-                  for (final conversation in list.conversations)
-                    _ConversationCard(
-                      conversation: conversation,
-                      authorNickname:
-                          list.nicknames[conversation.userId] ?? '',
-                      onTap: () async {
-                        await Navigator.of(context).pushNamed(
-                          AppRoutes.communityDetail(
-                              conversation.conversationId),
+                  FutureBuilder<_ShellData>(
+                    future: _shell,
+                    builder: (context, snapshot) {
+                      final shell = snapshot.data;
+                      if (snapshot.hasError) return const SizedBox(height: 32);
+                      if (shell == null) return const SizedBox(height: 32);
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final poem in shell.poems) ...[
+                              PoemChip(
+                                title: poem.title,
+                                unlocked: shell.unlocked[poem.poemId] ?? false,
+                                selected: poem.poemId == _selectedPoemId,
+                                onSelected: () => _select(poem.poemId),
+                              ),
+                              const SizedBox(width: 8),
+                            ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  FutureBuilder<_ListData>(
+                    future: _list,
+                    builder: (context, snapshot) {
+                      final list = snapshot.data;
+                      if (snapshot.hasError) {
+                        // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
+                        return UnavailableNotice(
+                            onRetry: () => _select(_selectedPoemId));
+                      }
+                      if (list == null) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child: Center(child: CircularProgressIndicator()),
                         );
-                        await _refreshCard(
-                            list, conversation.conversationId);
-                      },
-                    ),
+                      }
+                      if (!list.isUnlocked) {
+                        return LockedNotice(poemId: _selectedPoemId);
+                      }
+                      if (list.conversations.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 48),
+                          child: Center(
+                            child: Text(
+                              AppStrings.communityEmpty,
+                              style: AppText.bodySub,
+                            ),
+                          ),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final conversation in list.conversations)
+                            ConversationCard(
+                              conversation: conversation,
+                              authorNickname:
+                                  list.nicknames[conversation.userId] ?? '',
+                              onTap: () async {
+                                await Navigator.of(context).pushNamed(
+                                  AppRoutes.communityDetail(
+                                      conversation.conversationId),
+                                );
+                                await _refreshCard(
+                                    list, conversation.conversationId);
+                              },
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ],
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ConversationCard extends StatelessWidget {
-  const _ConversationCard({
-    required this.conversation,
-    required this.authorNickname,
-    required this.onTap,
-  });
-
-  final PublicConversation conversation;
-  final String authorNickname;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.text.withValues(alpha: 0.02),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // 작성자 닉네임 & 첫 낱말 칩
-                Row(
-                  children: [
-                    Text(
-                      authorNickname,
-                      style: AppText.cardTitle,
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentBg,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        AppStrings.communityFirstWordTag(
-                            conversation.firstWord),
-                        style: AppText.firstWordTag,
-                      ),
-                    ),
-                    const Spacer(),
-                    // 공감 수
-                    const Icon(
-                      Icons.favorite_border,
-                      size: 15,
-                      color: AppColors.textFaint,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '${conversation.empathyCount}',
-                      style: AppText.caption,
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-
-                // AI 요약 미리보기 — 보는 사람이 고른 KR / EN으로
-                Text(
-                  conversation.summaryIn(english: isEnglish),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.caption.copyWith(fontSize: 13, color: AppColors.textSub),
-                ),
-                const SizedBox(height: 12),
-
-                // 최종 해석 인용
-                Container(
-                  width: double.infinity,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: const BoxDecoration(
-                    color: AppColors.input,
-                    border: Border(
-                      left: BorderSide(color: AppColors.accent, width: 3),
-                    ),
-                  ),
-                  child: Text(
-                    conversation.interpretation,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.interpretationPreview,
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),

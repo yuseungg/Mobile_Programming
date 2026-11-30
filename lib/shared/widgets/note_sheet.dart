@@ -2,6 +2,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme.dart';
+import 'nine_slice_image.dart';
 
 /// 노트 한 장 위에 [child]를 올린다. S05 대화 · S06 내 해석이 같이 쓴다.
 ///
@@ -28,13 +29,10 @@ class NoteSheet extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: Image.asset(
-                  AppImages.noteHome,
-                  scale: scale,
+                child: NineSliceImage(
+                  asset: AppImages.noteHome,
+                  imageWidth: _imageWidth,
                   centerSlice: _slice,
-                  fit: BoxFit.fill,
-                  errorBuilder: (context, error, stack) =>
-                      const ColoredBox(color: AppColors.paper),
                 ),
               ),
               Padding(
