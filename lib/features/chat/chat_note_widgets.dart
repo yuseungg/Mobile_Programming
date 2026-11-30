@@ -63,15 +63,17 @@ class PinnedPoemSlip extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (var i = 0; i < poem.lines.length; i++)
-                    poem.lines[i].isEmpty
-                        ? const SizedBox(height: 10)
-                        : PoemSlipLine(
-                            lineNo: i + 1,
-                            text: poem.lines[i],
-                            isEvidence: evidenceLines.contains(i + 1),
-                            isPointing: pointingLine == i + 1,
-                          ),
+                  // 연 구분은 행이 아니다 (#71) — 행을 그린 뒤 연이 갈리면 빈 자리
+                  for (var i = 0; i < poem.lines.length; i++) ...[
+                    PoemSlipLine(
+                      lineNo: i + 1,
+                      text: poem.lines[i],
+                      isEvidence: evidenceLines.contains(i + 1),
+                      isPointing: pointingLine == i + 1,
+                    ),
+                    if (poem.breaksAfter(i + 1) && i < poem.lines.length - 1)
+                      const SizedBox(height: 10),
+                  ],
                 ],
               ),
             ),

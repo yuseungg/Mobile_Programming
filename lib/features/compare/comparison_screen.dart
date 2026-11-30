@@ -225,7 +225,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                 style: AppText.screenTitle,
               ),
               TextSpan(
-                text: '   ${poem.author}, "${poem.title}"',
+                text: '   ${AppStrings.readingAppBarTitle(poem.author, poem.title)}',
                 style: AppText.bodySub,
               ),
             ],

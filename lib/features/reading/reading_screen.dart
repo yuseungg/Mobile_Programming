@@ -225,7 +225,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
     final canPress = hasFirstWord && !_isSavingWord && !_loadFailed;
     final layout = _noteLayout(context);
     final compact = layout.compact;
-    final pages = splitPoemIntoPages(poem.lines, layout.lines);
+    final pages = splitPoemIntoPages(poemRows(poem), layout.lines);
     final noteLines = pages.map((p) => p.lines.length).fold(1, (a, b) => a > b ? a : b);
 
     // 노트 디자인 (11/28): 종이 배경을 AppBar 뒤까지 — 햇빛이 홈과 같은 자리에
@@ -304,7 +304,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                                 if (pages.length > 1 && _markedLines.isNotEmpty)
                                   Text(
                                     AppStrings.readingMarkedCount(_markedLines.length),
-                                    style: AppText.caption.copyWith(color: AppColors.pausedUnderline),
+                                    style: AppText.caption.copyWith(color: AppColors.accent), // 대비 4.5 넘게 (B 리뷰 #77)
                                   ),
                               ],
                             ),

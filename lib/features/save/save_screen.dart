@@ -217,7 +217,7 @@ class _SaveScreenState extends State<SaveScreen> {
             children: [
               TextSpan(text: AppStrings.saveTitle, style: AppText.screenTitle),
               TextSpan(
-                text: '   ${poem.author}, "${poem.title}"',
+                text: '   ${AppStrings.readingAppBarTitle(poem.author, poem.title)}',
                 style: AppText.bodySub,
               ),
             ],
