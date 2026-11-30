@@ -202,26 +202,41 @@ class NicknameSlip extends StatelessWidget {
   }
 }
 
-/// S01 세로로 쓴 「여백」 — 오른쪽에 가는 세로줄, 그 옆에 부제를 한 글자씩 세로로.
-/// EN에서는 가로로 쓴다 (영어를 세로로 세우면 읽기 어렵다)
+/// S01 세로로 쓴 「여백」 — 오른쪽에 가는 세로선, 그 옆에 부제.
+///
+/// 제목 「여백」은 앱 이름이라 언어와 상관없이 한글 그대로, 로고처럼 쓴다 (11/30 B안).
+/// 부제는 KR이면 한 글자씩 세로로, EN이면 90도 돌려(RotatedBox) 위에서 아래로 읽힌다.
+/// 세로선은 부제 길이에 맞춘다
 class VerticalTitle extends StatelessWidget {
   const VerticalTitle({super.key});
 
+  /// 앱 이름 — 번역하지 않는다 (strings.dart의 appName을 쓰지 않는 이유)
+  static const name = '여백';
+
+  /// 가는 세로선 — 테스트가 길이를 잰다
+  static const lineKey = ValueKey('vertical-title-line');
+
   @override
   Widget build(BuildContext context) {
-    final name = AppStrings.appName;
-    final subtitle = AppStrings.appSubtitle;
-    final nameStyle = AppText.appName.copyWith(fontSize: 60, letterSpacing: 0, height: 1.25);
-    if (isEnglish) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(name, style: nameStyle.copyWith(fontSize: 48)),
-          const SizedBox(height: 6),
-          Text(subtitle, style: AppText.bodySub),
-        ],
-      );
-    }
+    final subtitle = AppStrings.appVerticalSubtitle;
+    final nameStyle =
+        AppText.appName.copyWith(fontSize: 60, letterSpacing: 0, height: 1.25);
+    final subStyle = AppText.bodySub.copyWith(height: 1.55);
+
+    final Widget sub = isEnglish
+        ? RotatedBox(
+            quarterTurns: 1,
+            child: Text(subtitle, style: subStyle, softWrap: false),
+          )
+        : Column(
+            children: [
+              for (final ch in subtitle.characters)
+                ch == ' '
+                    ? const SizedBox(height: 12)
+                    : Text(ch, style: subStyle),
+            ],
+          );
+
     return Semantics(
       label: '$name, $subtitle',
       excludeSemantics: true,
@@ -230,20 +245,17 @@ class VerticalTitle extends StatelessWidget {
         children: [
           Text(name.characters.join('\n'), style: nameStyle),
           const SizedBox(width: 22),
-          Container(
-            width: 1.2,
-            height: 300,
-            color: AppColors.textSub,
-          ),
-          const SizedBox(width: 16),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Column(
+          // 세로선 길이 = 부제 길이 (IntrinsicHeight로 부제 높이에 맞춘다)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final ch in subtitle.characters)
-                  ch == ' '
-                      ? const SizedBox(height: 12)
-                      : Text(ch, style: AppText.bodySub.copyWith(height: 1.55)),
+                Container(key: lineKey, width: 1.2, color: AppColors.textSub),
+                const SizedBox(width: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: sub,
+                ),
               ],
             ),
           ),

@@ -1,6 +1,7 @@
 // S01 로그인 · S02 가입 노트 디자인 (11/30 수정 시안) — 세로 제목 · 밑줄 입력칸 · 흰 붓 자국 버튼
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/repositories.dart';
@@ -41,6 +42,34 @@ void main() {
     final field = tester.widget<TextField>(find.byType(TextField).first);
     expect(field.style?.fontFamily, AppFonts.handwriting);
     expect(field.style?.color, AppColors.myInk);
+  });
+
+  testWidgets('S01 EN — 제목은 그대로 세로 「여백」, 부제만 90도 돌려 위에서 아래로', (tester) async {
+    appLanguage.value = AppLanguage.en;
+    addTearDown(() => appLanguage.value = AppLanguage.ko);
+    await _open(tester, const SignInScreen());
+
+    expect(find.text('여\n백'), findsOneWidget);
+    expect(find.text('Yeobaek'), findsNothing); // 가로 영어 제목은 없다
+    final rotated = find.ancestor(
+      of: find.text(AppStrings.appVerticalSubtitle),
+      matching: find.byType(RotatedBox),
+    );
+    expect(rotated, findsOneWidget);
+    expect(tester.widget<RotatedBox>(rotated).quarterTurns, 1);
+
+    // 세로선은 부제 길이만큼 — 돌린 부제의 높이와 같다
+    final subH = tester.getSize(rotated).height;
+    final line = find.byKey(VerticalTitle.lineKey);
+    expect(tester.getSize(line).height, closeTo(subH + 8, 1)); // 위아래 여백 4씩
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('S01 KR — 부제는 한 글자씩 세로로, 돌리지 않는다', (tester) async {
+    await _open(tester, const SignInScreen());
+    expect(find.byType(RotatedBox), findsNothing);
+    expect(find.text('보'), findsOneWidget);
+    expect(find.text('퀴'), findsOneWidget);
   });
 
   testWidgets('S02 — 입력칸 셋, 닉네임은 종이 쪽지 (입력칸 아님)', (tester) async {
