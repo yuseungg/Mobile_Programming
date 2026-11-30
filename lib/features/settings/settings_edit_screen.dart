@@ -1,6 +1,7 @@
 // S11 설정 바꾸기 — 주인: C · 요건 (d) 설정을 변경하는 화면
 // 질문 모델 · 비교 모델(각각 하나 선택), 말투(둘 중 하나), 대화 기록 지우기, 저장.
 // - 저장하면 Repositories.settings에 쓰고 S10으로 돌아간다. 바뀐 게 없으면 저장 버튼은 꺼져 있다.
+//   (노트 디자인 11/30: 저장은 AppBar 글씨 단추에서 화면 아래 노란 붓 자국으로 옮겼다)
 // - 대화 기록 지우기는 확인 창을 거친다. 모든 읽기의 대화만 비우고,
 //   저장한 해석 · 뱃지 · 누적일수 · 공개한 대화는 남긴다 (ReadingRepository.clearConversations).
 import 'package:flutter/material.dart';
@@ -10,9 +11,11 @@ import '../../app/theme.dart';
 import '../../data/models/settings.dart';
 import '../../data/repositories.dart';
 import '../../data/settings_options.dart';
-import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/language_toggle.dart';
-import '../../shared/widgets/section_label.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/paper_background.dart';
+import 'settings_note_widgets.dart';
+import 'settings_screen.dart' show settingsTitleStyle, toneLabel;
 
 class SettingsEditScreen extends StatefulWidget {
   const SettingsEditScreen({super.key});
@@ -125,109 +128,144 @@ class _SettingsEditScreenState extends State<SettingsEditScreen> {
   Widget build(BuildContext context) {
     final draft = _draft;
 
+    // 노트 디자인 (11/30): 종이 위에 바로 — 고른 것에 연필 동그라미, 아래 노란 붓 자국 「저장」
     return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(AppStrings.settingsEditTitle),
-        actions: [
-          TextButton(
-            onPressed: _isChanged && !_isSaving ? _save : null,
-            child: Text(AppStrings.settingsEditSave),
-          ),
-          const SizedBox(width: 8),
-          const LanguageToggle(),
-        ],
+        backgroundColor: Colors.transparent,
+        centerTitle: true,
+        title: Text(AppStrings.settingsEditTitle, style: settingsTitleStyle),
+        actions: const [LanguageToggle()],
       ),
-      body: SafeArea(
-        child: _hasLoadFailed
-            ? Center(
-                child: Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Text(
-                    AppStrings.settingsLoadFailed,
-                    style: AppText.bodySub,
-                    textAlign: TextAlign.center,
+      body: PaperBackground(
+        child: SafeArea(
+          child: _hasLoadFailed
+              ? Center(
+                  child: Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Text(
+                      AppStrings.settingsLoadFailed,
+                      style: AppText.bodySub,
+                      textAlign: TextAlign.center,
+                    ),
                   ),
-                ),
-              )
-            : draft == null
-                ? const Center(child: CircularProgressIndicator())
-                : _content(draft),
+                )
+              : draft == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : _content(draft),
+        ),
       ),
     );
   }
 
   Widget _content(Settings draft) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
-      children: [
-        SectionLabel(AppStrings.settingsEditQuestionModel),
-        _ModelPicker(
-          selected: draft.questionModel,
-          onSelected: (model) =>
-              _update((d) => d.copyWith(questionModel: model)),
-        ),
-        const SizedBox(height: 24),
-        SectionLabel(AppStrings.settingsEditComparisonModel),
-        _ModelPicker(
-          selected: draft.comparisonModel,
-          onSelected: (model) =>
-              _update((d) => d.copyWith(comparisonModel: model)),
-        ),
-        const SizedBox(height: 24),
-        SectionLabel(AppStrings.settingsEditTone),
-        SizedBox(
-          width: double.infinity,
-          child: SegmentedButton<Tone>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: Tone.plain,
-                label: Text(AppStrings.tonePlain),
-              ),
-              ButtonSegment(
-                value: Tone.gentle,
-                label: Text(AppStrings.toneGentle),
-              ),
-            ],
-            selected: {draft.tone},
-            onSelectionChanged: (selection) =>
-                _update((d) => d.copyWith(tone: selection.first)),
-          ),
-        ),
-        const SizedBox(height: 24),
-        AppCard(
-          padding: const EdgeInsets.fromLTRB(18, 8, 8, 8),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AppStrings.settingsEditDeleteHistory,
-                      style: AppText.bodyStrong,
+    const line = Divider(color: AppColors.border, height: 1);
+    return Center(
+      // 태블릿에서는 가운데 한 폭으로
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(28, 0, 28, 32),
+          children: [
+            Text(
+              AppStrings.settingsEditGuide,
+              style: AppText.caption,
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 14),
+            line,
+            const SizedBox(height: 24),
+            SettingsHeading(AppStrings.settingsEditQuestionModel, strong: true),
+            const SizedBox(height: 10),
+            _ModelPicker(
+              selected: draft.questionModel,
+              onSelected: (model) =>
+                  _update((d) => d.copyWith(questionModel: model)),
+            ),
+            const SizedBox(height: 20),
+            line,
+            const SizedBox(height: 24),
+            SettingsHeading(AppStrings.settingsEditComparisonModel,
+                strong: true),
+            const SizedBox(height: 10),
+            _ModelPicker(
+              selected: draft.comparisonModel,
+              onSelected: (model) =>
+                  _update((d) => d.copyWith(comparisonModel: model)),
+            ),
+            const SizedBox(height: 20),
+            line,
+            const SizedBox(height: 24),
+            SettingsHeading(AppStrings.settingsEditTone),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 36,
+              runSpacing: 8,
+              children: [
+                for (final tone in Tone.values)
+                  ToneOption(
+                    label: toneLabel(tone),
+                    selected: draft.tone == tone,
+                    onTap: () => _update((d) => d.copyWith(tone: tone)),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            line,
+            const SizedBox(height: 20),
+            // 대화 기록 지우기 — 오른쪽에 밑줄 친 빨간 「지우기」
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SettingsHeading(AppStrings.settingsEditDeleteHistory),
+                      const SizedBox(height: 6),
+                      Text(
+                        AppStrings.settingsEditDeleteHistoryCaption,
+                        style: AppText.caption,
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _isDeleting ? null : _deleteHistory,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppColors.accent,
+                    textStyle: AppText.bodyStrong.copyWith(
+                      fontSize: 17,
+                      decoration: TextDecoration.underline,
+                      decorationColor: AppColors.accent,
                     ),
-                    SizedBox(height: 2),
-                    Text(
-                      AppStrings.settingsEditDeleteHistoryCaption,
-                      style: AppText.caption,
-                    ),
-                  ],
+                    minimumSize: const Size(48, 48),
+                  ),
+                  child: Text(AppStrings.settingsEditDeleteAction),
+                ),
+              ],
+            ),
+            const SizedBox(height: 44),
+            // 노란 붓 자국 「저장」 (속은 FilledButton) — 바뀐 게 없으면 꺼져 있다
+            Center(
+              child: SizedBox(
+                width: 320,
+                child: HighlighterButton(
+                  label: AppStrings.settingsEditSave,
+                  image: AppImages.brushYellow,
+                  height: 60,
+                  onPressed: _isChanged && !_isSaving ? _save : null,
                 ),
               ),
-              TextButton(
-                onPressed: _isDeleting ? null : _deleteHistory,
-                child: Text(AppStrings.settingsEditDeleteAction),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
 
-/// 모델 하나 고르기 — 반드시 하나는 선택된 상태
+/// 모델 하나 고르기 — 반드시 하나는 선택된 상태. 고른 것에 연필 동그라미
 class _ModelPicker extends StatelessWidget {
   const _ModelPicker({required this.selected, required this.onSelected});
 
@@ -236,24 +274,16 @@ class _ModelPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: EdgeInsets.zero,
-      child: Column(
-        children: [
-          for (var i = 0; i < modelOptions.length; i++) ...[
-            if (i > 0) const Divider(),
-            ListTile(
-              onTap: () => onSelected(modelOptions[i].model),
-              title: Text(modelOptions[i].model, style: AppText.bodyStrong),
-              subtitle: Text(modelDescriptionOf(modelOptions[i].model),
-                  style: AppText.caption),
-              trailing: modelOptions[i].model == selected
-                  ? const Icon(Icons.check_rounded, color: AppColors.confirmed)
-                  : null,
-            ),
-          ],
-        ],
-      ),
+    return Column(
+      children: [
+        for (final option in modelOptions)
+          ModelOption(
+            model: option.model,
+            description: modelDescriptionOf(option.model),
+            selected: option.model == selected,
+            onTap: () => onSelected(option.model),
+          ),
+      ],
     );
   }
 }
