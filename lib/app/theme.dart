@@ -84,6 +84,7 @@ class AppImages {
   static const tapeLong = '$_dir/tape_long.png'; // 긴 종이테이프 — S05 위 고정 시 쪽지
   static const fountainPen = '$_dir/fountain_pen.png'; // 책상 위 만년필 — 홈 노트 옆 빈자리 장식
   static const penStand = '$_dir/pen_stand.png'; // 만년필 꽂이 — 홈 노트 옆 빈자리 장식
+  static const brushYellow = '$_dir/brush_yellow.png'; // 옅은 노란 붓 자국 — S10 · S11 주 버튼 (1438×283)
   static const brushWhite = '$_dir/brush_white.png'; // 흰 붓 자국 — S01 · S02 주 버튼 (1185×234)
   static const cardPaper = '$_dir/card_paper.png'; // 그림자 진 종이 카드 — S08 대화 카드 (9조각)
   static const cardPaperShort = '$_dir/card_paper_short.png'; // 낮은 종이 카드 — S09 대화의 흐름 (9조각)

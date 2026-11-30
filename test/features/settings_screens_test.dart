@@ -9,7 +9,6 @@ import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/data/settings_options.dart';
 import 'package:yeobaek/features/auth/sign_in_screen.dart';
 import 'package:yeobaek/features/settings/settings_screen.dart';
-import 'package:yeobaek/shared/widgets/app_button.dart';
 
 void main() {
   setUp(Repositories.useFakes);
@@ -32,7 +31,7 @@ void main() {
   }
 
   Future<void> openEdit(WidgetTester tester) async {
-    final editButton = find.byType(AppPrimaryButton);
+    final editButton = find.widgetWithText(FilledButton, '설정 바꾸기'); // 노란 붓 자국 (속은 FilledButton)
     await tester.ensureVisible(editButton);
     await tester.pumpAndSettle(); // 스크롤한 자리를 그려야 누를 수 있다
     await tester.tap(editButton);
@@ -46,8 +45,8 @@ void main() {
     await tester.pump();
   }
 
-  TextButton saveButton(WidgetTester tester) =>
-      tester.widget<TextButton>(find.widgetWithText(TextButton, '저장'));
+  FilledButton saveButton(WidgetTester tester) =>
+      tester.widget<FilledButton>(find.widgetWithText(FilledButton, '저장'));
 
   testWidgets('S10은 저장소의 설정과 이번 달 사용량을 보여준다', (tester) async {
     await Repositories.settings.save(defaultSettings.copyWith(tone: Tone.gentle));
@@ -98,7 +97,7 @@ void main() {
     // 모델 목록은 질문 · 비교 두 번 나온다. 첫째가 질문 모델
     await tapVisible(tester, find.text(newQuestionModel).first);
     await tapVisible(tester, find.text('부드럽게'));
-    await tester.tap(find.widgetWithText(TextButton, '저장'));
+    await tapVisible(tester, find.widgetWithText(FilledButton, '저장'));
     await tester.pumpAndSettle();
 
     final saved = await Repositories.settings.load();

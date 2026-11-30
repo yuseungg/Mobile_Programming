@@ -438,6 +438,11 @@ class AppStrings {
 
   // ── S11 설정 바꾸기 ───────────────────────────
   static String get settingsEditTitle => _t('설정 바꾸기', 'Change settings');
+  /// 노트 디자인 (11/30) S11 제목 아래 한 줄
+  static String get settingsEditGuide => _t(
+        '연필로 동그라미 친 것이 지금 고른 것이에요.',
+        'What is circled in pencil is your current choice.',
+      );
   static String get settingsEditQuestionModel =>
       _t('질문을 만들 때 쓸 모델', 'Model for asking questions');
   static String get settingsEditComparisonModel =>
