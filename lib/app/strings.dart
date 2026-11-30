@@ -35,6 +35,10 @@ class AppStrings {
   static String get appName => _t('여백', 'Yeobaek');
   static String get appSubtitle =>
       _t('시 읽기 보조바퀴', 'Training wheels for reading poems');
+  /// 세로쓰기 제목 「여백」 옆 부제 (S01 · S13). 제목 「여백」은 앱 이름이라 번역하지 않고
+  /// 한글 그대로 쓴다 — KR은 한 글자씩 세로로, EN은 90도 돌려 위에서 아래로 읽힌다
+  static String get appVerticalSubtitle =>
+      _t('시 읽기 보조바퀴', 'Yeobaek · training wheels for reading poems');
   static String charCount(int count, int max) => '$count / $max';
   static String lineLabel(int lineNo) => _t('$lineNo행', 'Line $lineNo');
   static String lineList(List<int> lines) => _isEnglish
@@ -70,8 +74,7 @@ class AppStrings {
   static String get signInGoogleButton =>
       _t('구글로 시작하기', 'Continue with Google');
   static String get signInOr => _t('또는', 'or');
-  static String get signInNoAccount =>
-      _t('계정이 없다면', "Don't have an account?");
+  static String get signInNoAccount => _t('처음이라면', 'New here?');
   static String get signInGoToSignUp => _t('가입하기', 'Sign up');
 
   // ── S02 가입 ──────────────────────────────────
@@ -86,6 +89,11 @@ class AppStrings {
   static String get signUpPasswordHelper => _t(
         '영문 소문자와 숫자만 쓸 수 있어요',
         'Lowercase letters and numbers only',
+      );
+  /// 노트 디자인 (11/29) 비밀번호 칸 아래 한 줄 — 길이와 글자 규칙을 함께
+  static String get signUpPasswordRule => _t(
+        '6자 이상 · 영문 소문자와 숫자만 쓸 수 있어요',
+        'At least 6 · lowercase letters and numbers only',
       );
   static String get signUpPasswordConfirmLabel =>
       _t('비밀번호 확인', 'Confirm password');
@@ -429,6 +437,11 @@ class AppStrings {
 
   // ── S11 설정 바꾸기 ───────────────────────────
   static String get settingsEditTitle => _t('설정 바꾸기', 'Change settings');
+  /// 노트 디자인 (11/30) S11 제목 아래 한 줄
+  static String get settingsEditGuide => _t(
+        '연필로 동그라미 친 것이 지금 고른 것이에요.',
+        'What is circled in pencil is your current choice.',
+      );
   static String get settingsEditQuestionModel =>
       _t('질문을 만들 때 쓸 모델', 'Model for asking questions');
   static String get settingsEditComparisonModel =>
@@ -473,6 +486,9 @@ class AppStrings {
       _t('$nickname의 선반', "$nickname's shelf");
   static String get profileEmailLinked =>
       _t('이메일 계정으로 연결됨', 'Linked to an email account');
+  /// 노트 디자인 (11/30) 표지 위 한 줄
+  static String profileReadDays(int days) =>
+      _t('지금까지 $days일 시를 읽었어요', 'Read poems on $days days so far');
   static String get profileTotalDaysLabel => _t('시를 읽은 날', 'Days reading poems');
   static String get profileBadges => _t('모은 시 뱃지', 'Poem badges');
   static String profileBadgeCount(int count) => _t('$count개', '$count');
@@ -510,6 +526,18 @@ class AppStrings {
         '받은 뱃지 $count개',
         count == 1 ? '1 badge earned' : '$count badges earned',
       );
+  /// 노트 디자인 (11/30) — 마음에 남은 줄 아래 출처 「— 윤동주, 「서시」」
+  static String introLineSource(String author, String title) =>
+      '— ${readingAppBarTitle(author, title)}'; // KR 「」 / EN “ ” — 시 정보 꼴은 한 함수로
+  /// 노트 디자인 (11/30) — 「지금까지」 표: 왼쪽 이름 · 점선 · 오른쪽 값
+  /// (읽어 주기는 위의 introDays · introShared · introBadges 한 문장으로 읽는다)
+  static String get introDaysLabel => _t('시를 읽은 날', 'Days reading poems');
+  static String introDaysValue(int count) => _t('$count일', '$count');
+  static String get introSharedLabel =>
+      _t('모두에게 나눈 글', 'Shared with everyone');
+  static String introSharedValue(int count) => _t('$count편', '$count');
+  static String get introBadgesLabel => _t('받은 뱃지', 'Badges earned');
+  static String introBadgesValue(int count) => _t('$count개', '$count');
 
   // ── 로딩 (S06 → S07 전환, D) ──────────────────
   /// 기다리는 동안 보이는 글자. 한 글자씩 파도치듯 튄다 (AppLoading).

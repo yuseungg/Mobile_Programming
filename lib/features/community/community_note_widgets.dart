@@ -144,69 +144,69 @@ class ConversationCard extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          CardPaper(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          // 카드 전체가 눌린다 — 글씨 위를 덮지 않고 바깥에서 감싼다
+          Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              onTap: onTap,
+              child: CardPaper(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(
-                      child: Text(
-                        authorNickname,
-                        style: AppText.poemTitleSmall.copyWith(fontSize: 21),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            authorNickname,
+                            style: AppText.poemTitleSmall.copyWith(fontSize: 21),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        CircledWord(word: conversation.firstWord),
+                        const Spacer(),
+                        // 공감 수 — 순위에 쓰지 않는다 (정렬은 최신순)
+                        const Icon(
+                          Icons.favorite_border,
+                          size: 18,
+                          color: AppColors.textSub,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${conversation.empathyCount}',
+                          style: AppText.caption.copyWith(
+                            color: AppColors.textSub,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 10),
-                    CircledWord(word: conversation.firstWord),
-                    const Spacer(),
-                    // 공감 수 — 순위에 쓰지 않는다 (정렬은 최신순)
-                    const Icon(
-                      Icons.favorite_border,
-                      size: 18,
-                      color: AppColors.textSub,
-                    ),
-                    const SizedBox(width: 4),
+                    const SizedBox(height: 10),
+                    // AI 요약 미리보기
                     Text(
-                      '${conversation.empathyCount}',
-                      style: AppText.caption.copyWith(
-                        color: AppColors.textSub,
-                        fontSize: 14,
+                      // 보는 사람이 고른 KR / EN으로 (#67)
+                      conversation.summaryIn(english: isEnglish),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppText.poemQuote,
+                    ),
+                    const SizedBox(height: 10),
+                    // 그 사람이 남긴 해석 — 줄 위 손글씨 (남의 글이라 검은 잉크)
+                    LinedNote(
+                      child: Text(
+                        conversation.interpretation,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppText.myHand.copyWith(
+                          color: AppColors.poemInk,
+                          fontSize: 20,
+                          height: AppText.noteLineHeight / 20, // 노트 줄 높이에 맞춘다
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
-                // AI 요약 미리보기
-                Text(
-                  // 보는 사람이 고른 KR / EN으로 (#67)
-                  conversation.summaryIn(english: isEnglish),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppText.poemQuote,
-                ),
-                const SizedBox(height: 10),
-                // 그 사람이 남긴 해석 — 줄 위 손글씨 (남의 글이라 검은 잉크)
-                LinedNote(
-                  child: Text(
-                    conversation.interpretation,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppText.myHand.copyWith(
-                      color: AppColors.poemInk,
-                      fontSize: 20,
-                      height: AppText.noteLineHeight / 20, // 노트 줄 높이에 맞춘다
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          // 카드 전체가 눌린다
-          Positioned.fill(
-            child: Material(
-              type: MaterialType.transparency,
-              child: InkWell(onTap: onTap),
+              ),
             ),
           ),
           // 위 왼쪽 종이테이프

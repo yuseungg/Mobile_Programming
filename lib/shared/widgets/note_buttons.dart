@@ -15,10 +15,14 @@ class HighlighterButton extends StatelessWidget {
     required this.label,
     this.onPressed,
     this.height,
+    this.image = AppImages.highlighter,
   });
 
   final String label;
   final VoidCallback? onPressed;
+
+  /// 글씨 뒤에 깔 자국 — 기본은 노란 형광펜, S01 · S02는 흰 붓 자국(AppImages.brushWhite)
+  final String image;
 
   /// 버튼 높이 — 비우면 테마 기본(52). 작은 화면에서 줄일 때
   final double? height;
@@ -53,7 +57,7 @@ class HighlighterButton extends StatelessWidget {
               child: Opacity(
                 opacity: enabled ? 1 : 0.35,
                 child: Image.asset(
-                  AppImages.highlighter,
+                  image,
                   fit: BoxFit.fill,
                   errorBuilder: (context, error, stack) => CustomPaint(
                     painter: HighlighterStrokePainter(

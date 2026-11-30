@@ -7,12 +7,12 @@ import 'package:flutter/material.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
-import '../../data/fakes/fake_data.dart';
 import '../../data/repositories.dart';
-import '../../shared/widgets/app_button.dart';
-import '../../shared/widgets/app_text_field.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/paper_background.dart';
 import 'auth_input_rules.dart';
+import 'auth_note_widgets.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key});
@@ -77,112 +77,84 @@ class _SignInScreenState extends State<SignInScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // 앱 이름 아래 한 줄 — 서시 9행 (마지막 행)
-    final quote = FakeData.poemById('seosi').lineAt(9);
-
+    // 노트 디자인 (11/30 수정 시안): 종이 위에 바로 — 세로로 쓴 「여백」, 밑줄 입력칸, 흰 붓 자국 로그인
     return Scaffold(
-      body: Stack(
-        children: [
-          SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(28, 56, 28, 32),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(AppStrings.appName, style: AppText.appName),
-                  const SizedBox(height: 4),
-                  Text(AppStrings.appSubtitle, style: AppText.bodySub),
-                  const SizedBox(height: 24),
-                  _PoemQuote(text: quote),
-                  const SizedBox(height: 40),
-                  AppTextField(
-                    controller: _emailController,
-                    label: AppStrings.signInEmailLabel,
-                    hintText: AppStrings.signInEmailHint,
-                    keyboardType: TextInputType.emailAddress,
-                    inputFormatters: emailInputFormatters,
-                    onChanged: (_) => setState(() {}),
+      backgroundColor: Colors.transparent,
+      body: PaperBackground(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Center(
+                // 태블릿에서는 가운데 한 폭으로
+                child: ConstrainedBox(
+                  constraints:
+                      const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(36, 72, 36, 32),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(left: 12),
+                          child: VerticalTitle(),
+                        ),
+                        const SizedBox(height: 56),
+                        NoteInputField(
+                          controller: _emailController,
+                          label: AppStrings.signInEmailLabel,
+                          hintText: AppStrings.signInEmailHint,
+                          keyboardType: TextInputType.emailAddress,
+                          inputFormatters: emailInputFormatters,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: 24),
+                        NoteInputField(
+                          controller: _passwordController,
+                          label: AppStrings.signInPasswordLabel,
+                          hintText: AppStrings.signInPasswordHint,
+                          obscureText: true,
+                          inputFormatters: passwordInputFormatters,
+                          onChanged: (_) => setState(() {}),
+                        ),
+                        const SizedBox(height: 44),
+                        // 흰 붓 자국 「로그인」 (속은 FilledButton)
+                        Center(
+                          child: SizedBox(
+                            width: 300,
+                            child: HighlighterButton(
+                              label: AppStrings.signInButton,
+                              image: AppImages.brushWhite,
+                              height: 60,
+                              onPressed: _canSubmit ? _signInWithEmail : null,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Center(
+                          child: PillButton(
+                            label: AppStrings.signInGoogleButton,
+                            onPressed: _isBusy ? null : _signInWithGoogle,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        NoteLinkRow(
+                          text: AppStrings.signInNoAccount,
+                          link: AppStrings.signInGoToSignUp,
+                          onPressed: _isBusy
+                              ? null
+                              : () => Navigator.of(context)
+                                  .pushNamed(AppRoutes.signUp),
+                        ),
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 18),
-                  AppTextField(
-                    controller: _passwordController,
-                    label: AppStrings.signInPasswordLabel,
-                    hintText: AppStrings.signInPasswordHint,
-                    obscureText: true,
-                    inputFormatters: passwordInputFormatters,
-                    onChanged: (_) => setState(() {}),
-                  ),
-                  const SizedBox(height: 28),
-                  AppPrimaryButton(
-                    label: AppStrings.signInButton,
-                    onPressed: _canSubmit ? _signInWithEmail : null,
-                  ),
-                  const SizedBox(height: 20),
-                  const _OrDivider(),
-                  const SizedBox(height: 20),
-                  AppSecondaryButton(
-                    label: AppStrings.signInGoogleButton,
-                    icon: Icons.account_circle_outlined,
-                    onPressed: _isBusy ? null : _signInWithGoogle,
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(AppStrings.signInNoAccount, style: AppText.caption),
-                      TextButton(
-                        onPressed: _isBusy
-                            ? null
-                            : () =>
-                                  Navigator.of(context)
-                                      .pushNamed(AppRoutes.signUp),
-                        child: Text(AppStrings.signInGoToSignUp),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
-          ),
-          const LanguageToggleCorner(),
-        ],
-      ),
-    );
-  }
-}
-
-/// 왼쪽에 세로줄이 있는 시 한 줄
-class _PoemQuote extends StatelessWidget {
-  const _PoemQuote({required this.text});
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.only(left: 14),
-      decoration: const BoxDecoration(
-        border: Border(left: BorderSide(color: AppColors.border, width: 2)),
-      ),
-      child: Text(text, style: AppText.poemQuote),
-    );
-  }
-}
-
-class _OrDivider extends StatelessWidget {
-  const _OrDivider();
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: Divider()),
-        Padding(
-          padding: EdgeInsets.symmetric(horizontal: 12),
-          child: Text(AppStrings.signInOr, style: AppText.caption),
+            const LanguageToggleCorner(),
+          ],
         ),
-        Expanded(child: Divider()),
-      ],
+      ),
     );
   }
 }
