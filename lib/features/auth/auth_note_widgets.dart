@@ -241,6 +241,7 @@ class VerticalTitle extends StatelessWidget {
       label: '$name, $subtitle',
       excludeSemantics: true,
       child: Row(
+        mainAxisSize: MainAxisSize.min, // S13에서는 가운데에 둔다
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(name.characters.join('\n'), style: nameStyle),

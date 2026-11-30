@@ -531,6 +531,18 @@ class AppStrings {
         '받은 뱃지 $count개',
         count == 1 ? '1 badge earned' : '$count badges earned',
       );
+  /// 노트 디자인 (11/30) — 마음에 남은 줄 아래 출처 「— 윤동주, 「서시」」
+  static String introLineSource(String author, String title) =>
+      '— $author, 「$title」';
+  /// 노트 디자인 (11/30) — 「지금까지」 표: 왼쪽 이름 · 점선 · 오른쪽 값
+  /// (읽어 주기는 위의 introDays · introShared · introBadges 한 문장으로 읽는다)
+  static String get introDaysLabel => _t('시를 읽은 날', 'Days reading poems');
+  static String introDaysValue(int count) => _t('$count일', '$count');
+  static String get introSharedLabel =>
+      _t('모두에게 나눈 글', 'Shared with everyone');
+  static String introSharedValue(int count) => _t('$count편', '$count');
+  static String get introBadgesLabel => _t('받은 뱃지', 'Badges earned');
+  static String introBadgesValue(int count) => _t('$count개', '$count');
 
   // ── 로딩 (S06 → S07 전환, D) ──────────────────
   /// 기다리는 동안 보이는 글자. 한 글자씩 파도치듯 튄다 (AppLoading).
