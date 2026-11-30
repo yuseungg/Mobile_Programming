@@ -135,7 +135,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text("Don't have an account?"), findsOneWidget); // S01
+      expect(find.text('New here?'), findsOneWidget); // S01 (노트 디자인: 「처음이라면」)
     });
   });
 
