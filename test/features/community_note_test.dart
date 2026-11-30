@@ -69,17 +69,19 @@ void main() {
   });
 
   group('S09 한 사람의 대화', () {
-    testWidgets('제목 · 세 칸 · 형광펜 근거 · 노트 위 해석 · 공감', (tester) async {
+    testWidgets('제목 · 네 칸 · 형광펜 근거 · 노트 위 해석 · 대화 기록 · 공감', (tester) async {
       await _openDetail(tester);
       expect(find.textContaining(AppStrings.communityDetailHeading), findsOneWidget);
       expect(find.text(AppStrings.communityDetailFirstWord), findsOneWidget);
       expect(find.text(AppStrings.communityDetailSummary), findsOneWidget);
       expect(find.text(AppStrings.communityDetailInterpretation), findsOneWidget);
+      expect(find.text(AppStrings.communityDetailTranscript), findsOneWidget);
 
       expect(find.byType(CircledWord), findsOneWidget);
       expect(find.byType(ConversationFlowCard), findsOneWidget);
       expect(find.text(AppStrings.communityDetailEvidenceLabel), findsOneWidget);
-      expect(find.byType(NoteSheet), findsOneWidget);
+      // 노트 두 장 — 3 해석, 4 대화 기록
+      expect(find.byType(NoteSheet), findsNWidgets(2));
 
       final post = FakeData.publicConversations.first;
       final interpretation = tester.widget<Text>(find.text(post.interpretation));
@@ -92,8 +94,10 @@ void main() {
       testWidgets('${size.width.toInt()} × ${size.height.toInt()}에서 넘치지 않는다', (tester) async {
         await _openDetail(tester, size: size);
         expect(tester.takeException(), isNull);
-        expect(tester.getRect(find.byType(NoteSheet)).width,
-            lessThanOrEqualTo(AppLayout.maxContentWidth));
+        for (final sheet in tester.widgetList(find.byType(NoteSheet))) {
+          expect(tester.getRect(find.byWidget(sheet)).width,
+              lessThanOrEqualTo(AppLayout.maxContentWidth));
+        }
       });
     }
   });
