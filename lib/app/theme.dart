@@ -40,7 +40,8 @@ class AppColors {
 
   /// 책 표지 — 책장의 시 4편 (olive · red · slate · burgundy 순)
   static const bookOlive = Color(0xFF6E6A43);
-  static const chipSelected = bookOlive; // S08 시 고르기 — 고른 칩 (글씨는 bookTitle, 7:1 이상)
+  static const chipSelected = bookOlive;
+  static const coverInk = Color(0xFF5E4027); // S12 천 표지에 눌러 찍은 글씨 (표지 위 대비 7:1 이상) // S08 시 고르기 — 고른 칩 (글씨는 bookTitle, 7:1 이상)
   static const bookRed = Color(0xFFAD6145);
   static const bookSlate = Color(0xFF5F6F78);
   static const bookBurgundy = Color(0xFF6B4A5E);
@@ -84,6 +85,7 @@ class AppImages {
   static const tapeLong = '$_dir/tape_long.png'; // 긴 종이테이프 — S05 위 고정 시 쪽지
   static const fountainPen = '$_dir/fountain_pen.png'; // 책상 위 만년필 — 홈 노트 옆 빈자리 장식
   static const penStand = '$_dir/pen_stand.png'; // 만년필 꽂이 — 홈 노트 옆 빈자리 장식
+  static const bookCoverMine = '$_dir/book_cover_mine.png'; // 천 표지 책 — S12 선반 (735×1048, 너비/높이 0.701)
   static const brushYellow = '$_dir/brush_yellow.png'; // 옅은 노란 붓 자국 — S10 · S11 주 버튼 (1438×283)
   static const brushWhite = '$_dir/brush_white.png'; // 흰 붓 자국 — S01 · S02 주 버튼 (1185×234)
   static const cardPaper = '$_dir/card_paper.png'; // 그림자 진 종이 카드 — S08 대화 카드 (9조각)

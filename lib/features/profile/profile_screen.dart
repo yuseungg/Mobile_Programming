@@ -1,10 +1,12 @@
-// S12 프로필 — 주인: D
+// S12 프로필 — 주인: D (노트 디자인 화면 11/30: C — 천 표지 책 한 권)
 // D의 part-d `S12ProfileScreen`을 이름만 맞춰 옮겼다 (docs/여백-이름대조표.md).
 // - '보여주는 선반': 닉네임, 누적일수, 받은 뱃지
 // - 팔로워 수, 총 공감 수, 순위, 공개한 대화 목록은 없다 (기획서 F8)
 // - 내 것 · 남의 것 겸용. 내 것인지는 userId로 판단
 // - 뱃지는 문구 없이 이미지만 (기획서 F8) — part-d의 뱃지 이름(별 · 꽃 · 고양이) 글자는 뺐다
 // - 프로필을 구독한다 (C의 watchProfile) — 뱃지·누적일수가 바로 반영된다
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../app/strings.dart';
@@ -14,6 +16,7 @@ import '../../data/models/user_profile.dart';
 import '../../ports/repository_reading_source.dart';
 import '../../ports/reading_source.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/paper_background.dart';
 import 'badge_image.dart';
 
 /// 화면 한 번에 필요한 것 — 읽기를 한 곳에 모아 둔다
@@ -84,17 +87,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, snapshot) {
         final data = snapshot.data;
         if (snapshot.hasError) {
-          return const Scaffold(
-            backgroundColor: AppColors.background,
-            appBar: LanguageToggleAppBar(),
-            body: Center(child: UnavailableNotice()),
-          );
+          return _frame(title: '', body: const Center(child: UnavailableNotice()));
         }
         if (data == null) {
-          return const Scaffold(
-            backgroundColor: AppColors.background,
-            appBar: LanguageToggleAppBar(),
-            body: Center(child: CircularProgressIndicator()),
+          return _frame(
+            title: '',
+            body: const Center(child: CircularProgressIndicator()),
           );
         }
         return _content(context, data);
@@ -102,217 +100,207 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  /// 종이 배경 · 가운데 명조 제목
+  Widget _frame({required String title, required Widget body}) {
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        centerTitle: true,
+        title: Text(
+          title,
+          style: AppText.screenTitle.copyWith(
+            fontFamily: AppFonts.myeongjo,
+            fontSize: 22,
+          ),
+        ),
+        actions: const [LanguageToggle()],
+      ),
+      body: PaperBackground(child: SafeArea(child: body)),
+    );
+  }
+
   Widget _content(BuildContext context, _ProfileData data) {
     final profile = data.profile;
     final isMe = data.isMe;
 
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(
-          isMe
-              ? AppStrings.profileMyTitle
-              : AppStrings.profileOtherTitle(profile.nickname),
-        ),
-        actions: const [LanguageToggle()],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 1. 프로필 상단 (아바타 & 닉네임)
-            Center(
+    // 노트 디자인 (11/30): 천 표지 책 한 권 — 표지에 닉네임 · 읽은 날 · 모은 뱃지
+    return _frame(
+      title: isMe
+          ? AppStrings.profileMyTitle
+          : AppStrings.profileOtherTitle(profile.nickname),
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          const footerH = 72.0;
+          final maxW =
+              math.min(constraints.maxWidth, AppLayout.maxContentWidth) - 56;
+          // 화면에 한 번에 들어오게 — 높이로도 맞춘다. 너무 작아지면 스크롤
+          final byHeight = (constraints.maxHeight - footerH - 24) * _coverAspect;
+          final coverW = math.max(260.0, math.min(maxW, byHeight));
+          return SingleChildScrollView(
+            padding: const EdgeInsets.only(top: 8, bottom: 16),
+            child: Center(
               child: Column(
                 children: [
-                  Container(
-                    width: 72,
-                    height: 72,
-                    decoration: BoxDecoration(
-                      color: AppColors.card,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.border, width: 2),
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.text.withValues(alpha: 0.04),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
+                  ShelfBookCover(
+                    width: coverW,
+                    nickname: profile.nickname,
+                    readDays: profile.totalReadingDays,
+                    badgeIds: profile.badgeIds,
+                    badgeTitles: data.badgeTitles,
+                  ),
+                  const SizedBox(height: 20),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(
-                      profile.nickname.characters.first,
-                      style: AppText.avatarInitial,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    profile.nickname,
-                    style: AppText.profileName,
-                  ),
-                  if (isMe)
-                    Padding(
-                      padding: EdgeInsets.only(top: 4),
-                      child: Text(
-                        AppStrings.profileEmailLinked,
-                        style:
-                            AppText.caption,
+                      AppStrings.profileShelfNote,
+                      textAlign: TextAlign.center,
+                      style: AppText.bodySub.copyWith(
+                        fontFamily: AppFonts.myeongjo,
                       ),
                     ),
+                  ),
+                  if (isMe) ...[
+                    const SizedBox(height: 8),
+                    Text(AppStrings.profileEmailLinked, style: AppText.caption),
+                  ],
                 ],
               ),
             ),
-            const SizedBox(height: 28),
-
-            // 2. 누적일수 카드
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(10),
-                    decoration: BoxDecoration(
-                      color: AppColors.input,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Icon(
-                      Icons.calendar_today_outlined,
-                      size: 20,
-                      color: AppColors.confirmed,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          AppStrings.profileTotalDaysLabel,
-                          style:
-                              AppText.caption.copyWith(color: AppColors.textSub),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          AppStrings.homeTotalDays(profile.totalReadingDays),
-                          style: AppText.sectionTitle,
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // 3. 받은 뱃지 선반
-            Row(
-              children: [
-                Text(
-                  AppStrings.profileBadges,
-                  style: AppText.sectionTitle.copyWith(fontSize: 16),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  AppStrings.profileBadgeCount(profile.badgeIds.length),
-                  style: AppText.badgeCount,
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              AppStrings.profileBadgesCaption,
-              style: AppText.caption,
-            ),
-            const SizedBox(height: 16),
-
-            GridView.builder(
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              itemCount: profile.badgeIds.length,
-              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 3,
-                crossAxisSpacing: 14,
-                mainAxisSpacing: 14,
-                childAspectRatio: 0.85,
-              ),
-              itemBuilder: (context, index) {
-                final badgeId = profile.badgeIds[index];
-                return _BadgeItem(
-                  badgeId: badgeId,
-                  poemTitle: data.badgeTitles[badgeId] ?? '',
-                );
-              },
-            ),
-
-            if (profile.badgeIds.isEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 40),
-                alignment: Alignment.center,
-                child: Text(
-                  AppStrings.profileNoBadges,
-                  textAlign: TextAlign.center,
-                  style: AppText.caption.copyWith(fontSize: 13),
-                ),
-              ),
-
-            const SizedBox(height: 32),
-
-            if (isMe) ...[
-              const Divider(color: AppColors.border),
-              const SizedBox(height: 12),
-              Center(
-                child: Text(
-                  AppStrings.profileShelfNote,
-                  style: AppText.captionItalic,
-                ),
-              ),
-              const SizedBox(height: 24),
-            ],
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 }
 
-class _BadgeItem extends StatelessWidget {
-  const _BadgeItem({required this.badgeId, required this.poemTitle});
+const _coverAspect = 735 / 1048; // 표지 너비 / 높이
 
-  final String badgeId; // 뱃지 id = poemId
-  final String poemTitle;
+/// 천 표지 책 — 가운데 닉네임(눌러 찍은 명조), 짧은 줄, 읽은 날.
+/// 아래쪽에 「모은 시 뱃지 n개」와 펠트 뱃지들. 왼쪽은 실로 엮은 책등이라 비운다
+class ShelfBookCover extends StatelessWidget {
+  const ShelfBookCover({
+    super.key,
+    required this.width,
+    required this.nickname,
+    required this.readDays,
+    required this.badgeIds,
+    required this.badgeTitles,
+  });
+
+  final double width;
+  final String nickname;
+  final int readDays;
+  final List<String> badgeIds;
+  final Map<String, String> badgeTitles;
+
+  static const _emboss = [
+    Shadow(color: Color(0x66FFFFFF), offset: Offset(0, 1)),
+  ];
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.text.withValues(alpha: 0.02),
-            blurRadius: 4,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    final height = width / _coverAspect;
+    final badgeSize = (width * 0.13).clamp(40.0, 64.0);
+    return SizedBox(
+      width: width,
+      height: height,
+      child: Stack(
         children: [
-          BadgeImage(poemId: badgeId, size: 48),
-          const SizedBox(height: 10),
-          // 어느 시의 뱃지인지 (뱃지 자체에는 문구가 없다)
-          Text(
-            poemTitle,
-            textAlign: TextAlign.center,
-            style: AppText.lineNumber,
+          Positioned.fill(
+            child: Image.asset(
+              AppImages.bookCoverMine,
+              fit: BoxFit.fill,
+              errorBuilder: (context, error, stack) => const DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.all(Radius.circular(8)),
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            // 왼쪽 책등 · 오른쪽 책장 두께를 피한다
+            padding: EdgeInsets.fromLTRB(
+              width * 0.11,
+              height * 0.17,
+              width * 0.09,
+              height * 0.08,
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    nickname,
+                    style: TextStyle(
+                      fontFamily: AppFonts.myeongjo,
+                      fontSize: (width * 0.085).clamp(26.0, 46.0),
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.coverInk,
+                      shadows: _emboss,
+                    ),
+                  ),
+                ),
+                SizedBox(height: height * 0.035),
+                Center(
+                  child: Container(
+                    width: 48,
+                    height: 1,
+                    color: AppColors.coverInk.withValues(alpha: 0.5),
+                  ),
+                ),
+                SizedBox(height: height * 0.03),
+                Text(
+                  AppStrings.profileReadDays(readDays),
+                  textAlign: TextAlign.center,
+                  style: AppText.bodySub.copyWith(
+                    fontFamily: AppFonts.myeongjo,
+                    color: AppColors.coverInk,
+                    shadows: _emboss,
+                  ),
+                ),
+                const Spacer(),
+                // 모은 시 뱃지 — 문구 없이 그림만 (기획서 F8). 어느 시인지는 길게 누르면
+                Row(
+                  children: [
+                    Text(
+                      AppStrings.profileBadges,
+                      style: AppText.bodyStrong.copyWith(
+                        fontFamily: AppFonts.myeongjo,
+                        color: AppColors.coverInk,
+                        fontSize: 15,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      AppStrings.profileBadgeCount(badgeIds.length),
+                      style: AppText.caption.copyWith(color: AppColors.coverInk),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (badgeIds.isEmpty)
+                  Text(
+                    AppStrings.profileNoBadges,
+                    style: AppText.caption.copyWith(color: AppColors.coverInk),
+                  )
+                else
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      for (final badgeId in badgeIds)
+                        Tooltip(
+                          message: badgeTitles[badgeId] ?? '',
+                          child: BadgeImage(poemId: badgeId, size: badgeSize),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
           ),
         ],
       ),
