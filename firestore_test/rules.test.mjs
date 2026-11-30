@@ -96,10 +96,12 @@ async function seedConversation(db, ownerUid, poemId, empathyCount = 0) {
     userId: ownerUid,
     poemId,
     firstWord: '부끄럼',
-    summary: '요약',
+    summaryKo: '요약',
+    summaryEn: 'Summary',
     interpretation: '해석',
     empathyCount,
     evidenceLines: [2],
+    conversation: [{ role: 'assistant', text: '질문' }, { role: 'user', text: '답' }],
     createdAt: Timestamp.now(),
   });
   return id;
@@ -338,10 +340,12 @@ describe('최종 저장: 뱃지와 공개 대화는 저장과 함께만', () => 
     userId: ME,
     poemId: POEM,
     firstWord: '부끄럼',
-    summary: '요약',
+    summaryKo: '요약',
+    summaryEn: 'Summary',
     interpretation: '내 해석',
     empathyCount: 0,
     evidenceLines: [2],
+    conversation: [{ role: 'assistant', text: '질문' }, { role: 'user', text: '답' }],
     createdAt: serverTimestamp(),
     ...overrides,
   });
@@ -398,6 +402,26 @@ describe('최종 저장: 뱃지와 공개 대화는 저장과 함께만', () => 
     await assertFails(batch.commit());
   });
 
+  test('요약은 한국어 · 영어 둘 다 있어야 한다', async () => {
+    for (const overrides of [{ summaryKo: '' }, { summaryEn: '' }]) {
+      const db = dbOf(ME);
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'users', ME, 'readings', POEM),
+        reading({ isSaved: true, isPublic: true, interpretation: '내 해석' }));
+      batch.set(doc(db, 'publicConversations', `${ME}_${POEM}`), publicConversation(overrides));
+      await assertFails(batch.commit());
+    }
+  });
+
+  test('대화는 목록이어야 한다', async () => {
+    const db = dbOf(ME);
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', ME, 'readings', POEM),
+      reading({ isSaved: true, isPublic: true, interpretation: '내 해석' }));
+    batch.set(doc(db, 'publicConversations', `${ME}_${POEM}`), publicConversation({ conversation: '대화' }));
+    await assertFails(batch.commit());
+  });
+
   // 초기화한 뒤 공개 저장 (11/25 결정) — 같은 글을 새 내용으로 바꾼다
   test('내 공개 대화는 새 해석으로 바꿀 수 있다 (읽기와 함께, 공감 수는 그대로)', async () => {
     await seed(async (db) => {
@@ -410,7 +434,8 @@ describe('최종 저장: 뱃지와 공개 대화는 저장과 함께만', () => 
     batch.set(doc(db, 'users', ME, 'readings', POEM),
       reading({ isSaved: true, isPublic: true, firstWord: '별', interpretation: '새 해석' }));
     batch.update(doc(db, 'publicConversations', `${ME}_${POEM}`),
-      { firstWord: '별', summary: '새 요약', interpretation: '새 해석', evidenceLines: [5] });
+      { firstWord: '별', summaryKo: '새 요약', summaryEn: 'New summary', interpretation: '새 해석', evidenceLines: [5],
+        conversation: [{ role: 'assistant', text: '새 질문' }, { role: 'user', text: '새 답' }] });
     await assertSucceeds(batch.commit());
   });
 
@@ -421,7 +446,7 @@ describe('최종 저장: 뱃지와 공개 대화는 저장과 함께만', () => 
       await seedConversation(db, ME, POEM);
     });
     await assertFails(updateDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`),
-      { summary: '새 요약', interpretation: '딴 해석' }));
+      { summaryKo: '새 요약', summaryEn: 'New summary', interpretation: '딴 해석' }));
   });
 
   test('바꿀 때 공감 수 · 요약 빈칸은 막힌다', async () => {
@@ -431,9 +456,13 @@ describe('최종 저장: 뱃지와 공개 대화는 저장과 함께만', () => 
       await seedConversation(db, ME, POEM, 4);
     });
     await assertFails(updateDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`),
-      { summary: '새 요약', empathyCount: 100 }));
+      { summaryKo: '새 요약', summaryEn: 'New summary', empathyCount: 100 }));
+    for (const empty of [{ summaryKo: '' }, { summaryEn: '' }]) {
+      await assertFails(updateDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`), empty));
+    }
+    // 예전 이름(summary)으로는 바꿀 수 없다 — 두 벌로 나뉘었다
     await assertFails(updateDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`),
-      { summary: '' }));
+      { summary: '새 요약' }));
   });
 
   test('공감 수를 채운 채로 만들 수 없다', async () => {

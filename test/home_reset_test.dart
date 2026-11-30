@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/app/router.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/models/chat_message.dart';
 import 'package:yeobaek/data/models/public_conversation.dart';
 import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/data/repositories.dart';
@@ -108,7 +109,7 @@ void main() {
     await Repositories.reading.saveInterpretation(
       me,
       marked.copyWith(firstWord: '길', interpretation: '옛 해석', isPublic: true, evidenceLines: const [3]),
-      summary: '옛 요약',
+      summary: (ko: '옛 요약', en: 'Old summary'),
     );
     await Repositories.reading.openComparison(me, poemId);
 
@@ -126,12 +127,13 @@ void main() {
     await Repositories.reading.saveInterpretation(
       me,
       reset.copyWith(firstWord: '숲', interpretation: '새 해석', isPublic: true),
-      summary: '새 요약',
+      summary: (ko: '새 요약', en: 'New summary'),
     );
     List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem(poemId);
     PublicConversation mine = list.firstWhere((c) => c.userId == me);
     expect(mine.interpretation, '새 해석');
-    expect(mine.summary, '새 요약');
+    expect(mine.summaryKo, '새 요약');
+    expect(mine.summaryEn, 'New summary');
     expect(mine.firstWord, '숲');
     expect(list.where((c) => c.userId == me).length, 1); // 시마다 하나 그대로
   });
@@ -162,7 +164,7 @@ void main() {
     await Repositories.reading.saveInterpretation(
       me,
       first.copyWith(firstWord: '길', interpretation: '같은 해석', isPublic: true, evidenceLines: const [3]),
-      summary: '옛 요약',
+      summary: (ko: '옛 요약', en: 'Old summary'),
     );
     await Repositories.reading.resetReading(me, poemId);
 
@@ -170,12 +172,46 @@ void main() {
     await Repositories.reading.saveInterpretation(
       me,
       reset.copyWith(firstWord: '숲', interpretation: '같은 해석', isPublic: true, evidenceLines: const [5]),
-      summary: '새 요약',
+      summary: (ko: '새 요약', en: 'New summary'),
     );
     List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem(poemId);
     PublicConversation mine = list.firstWhere((c) => c.userId == me);
     expect(mine.firstWord, '숲');
     expect(mine.evidenceLines, [5]);
-    expect(mine.summary, '새 요약');
+    expect(mine.summaryKo, '새 요약');
+    expect(mine.summaryEn, 'New summary');
+  });
+  test('초기화하고 해석 · 첫 낱말 · 근거 행이 같아도 대화가 바뀌면 공개 대화의 대화 기록이 바뀜', () async {
+    const poemId = 'theroadnottaken';
+    Reading first = (await Repositories.reading.fetchReading(me, poemId)) ?? const Reading(poemId: poemId);
+    await Repositories.reading.saveInterpretation(
+      me,
+      first.copyWith(
+        firstWord: '길',
+        interpretation: '같은 해석',
+        isPublic: true,
+        evidenceLines: const [3],
+        conversation: const [ChatMessage(role: ChatRole.user, text: '옛 대화')],
+      ),
+      summary: (ko: '옛 요약', en: 'Old summary'),
+    );
+    await Repositories.reading.resetReading(me, poemId);
+
+    Reading reset = (await Repositories.reading.fetchReading(me, poemId))!;
+    await Repositories.reading.saveInterpretation(
+      me,
+      reset.copyWith(
+        firstWord: '길',
+        interpretation: '같은 해석',
+        isPublic: true,
+        evidenceLines: const [3],
+        conversation: const [ChatMessage(role: ChatRole.user, text: '새 대화')],
+      ),
+      summary: (ko: '새 요약', en: 'New summary'),
+    );
+    List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem(poemId);
+    PublicConversation mine = list.firstWhere((c) => c.userId == me);
+    expect(mine.conversation.single.text, '새 대화'); // S09 「4. 대화 기록」에 옛 대화가 남지 않는다
+    expect(mine.summaryKo, '새 요약');
   });
 }

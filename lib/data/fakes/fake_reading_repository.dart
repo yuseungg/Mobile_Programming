@@ -1,5 +1,6 @@
 // 주인: C — 가짜 읽기 저장소.
 
+import '../models/chat_message.dart';
 import '../models/public_conversation.dart';
 import '../models/reading.dart';
 import '../repositories/public_conversation_repository.dart';
@@ -47,7 +48,7 @@ class FakeReadingRepository implements ReadingRepository {
   Future<String?> saveInterpretation(
     String userId,
     Reading reading, {
-    required String? summary,
+    required ({String ko, String en})? summary,
   }) async {
     _checkLock(userId, reading);
     final before = _of(userId)[reading.poemId];
@@ -66,17 +67,18 @@ class FakeReadingRepository implements ReadingRepository {
     final createsConversation = saved.isPublic &&
         existing == null &&
         saved.interpretation.trim().isNotEmpty;
-    // 처음부터 다시 해서 해석 · 첫 낱말 · 근거 행 중 하나라도 바뀌었으면 있던 공개 대화를 새 것으로 바꿈
-    // (해석만 보면 같은 해석에 첫 낱말만 바꿔 저장했을 때 S09에 옛 낱말이 남음)
+    // 처음부터 다시 해서 해석 · 첫 낱말 · 근거 행 · 대화 중 하나라도 바뀌었으면 있던 공개 대화를 새 것으로 바꿈
+    // (해석만 보면 같은 해석에 첫 낱말만 바꿔 저장했을 때 S09에 옛 낱말이 남음.
+    //  공개 대화에 대화 전체가 담기므로 대화가 바뀐 것도 바뀐 것이다)
     final replacesConversation = saved.isPublic &&
         existing != null &&
         saved.interpretation.trim().isNotEmpty &&
         (existing.interpretation != saved.interpretation ||
             existing.firstWord != saved.firstWord ||
-            existing.evidenceLines.join(',') != saved.evidenceLines.join(','));
-    if ((createsConversation || replacesConversation) &&
-        (summary == null || summary.trim().isEmpty)) {
-      throw ArgumentError.value(summary, 'summary', '공개 저장에는 요약이 필요함');
+            existing.evidenceLines.join(',') != saved.evidenceLines.join(',') ||
+            _transcriptOf(existing.conversation) != _transcriptOf(saved.conversation));
+    if ((createsConversation || replacesConversation) && !isCompleteSummary(summary)) {
+      throw ArgumentError.value(summary, 'summary', '공개 저장에는 한/영 요약이 모두 필요함');
     }
 
     // 여기서부터 Firestore에서는 한 트랜잭션
@@ -94,10 +96,12 @@ class FakeReadingRepository implements ReadingRepository {
         userId: userId,
         poemId: saved.poemId,
         firstWord: saved.firstWord,
-        summary: summary!.trim(),
+        summaryKo: summary!.ko.trim(),
+        summaryEn: summary.en.trim(),
         interpretation: saved.interpretation,
         empathyCount: existing.empathyCount, // 공감 수 · 만든 때는 그대로
         evidenceLines: List<int>.unmodifiable(saved.evidenceLines),
+        conversation: List.unmodifiable(saved.conversation),
         createdAt: existing.createdAt,
       );
     }
@@ -107,10 +111,12 @@ class FakeReadingRepository implements ReadingRepository {
       userId: userId,
       poemId: saved.poemId,
       firstWord: saved.firstWord,
-      summary: summary!.trim(),
+      summaryKo: summary!.ko.trim(),
+      summaryEn: summary.en.trim(),
       interpretation: saved.interpretation,
       empathyCount: 0,
       evidenceLines: List<int>.unmodifiable(saved.evidenceLines),
+      conversation: List.unmodifiable(saved.conversation), // S09 「4. 대화 기록」
       createdAt: _store.now(),
     );
     return conversationId;
@@ -174,3 +180,8 @@ class FakeReadingRepository implements ReadingRepository {
     }
   }
 }
+
+/// 대화를 견줄 수 있는 글 하나로
+String _transcriptOf(List<ChatMessage> conversation) => conversation
+    .map((message) => '${message.role.name}:${message.text}')
+    .join('|');
