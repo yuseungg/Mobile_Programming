@@ -1,7 +1,8 @@
 // 주인: B — 시 본문 위젯 (S04 · S05 · S07 공용)
 // B의 part-b 위젯을 이름만 맞춰 옮겼다 (docs/여백-이름대조표.md 5장).
 //
-// - 행 번호는 1부터. 빈 문자열은 연 구분으로 보고 탭하지 않음
+// - 행 번호는 1부터. 연 구분은 행이 아니므로 번호를 차지하지 않는다
+//   (poem.stanzaBreakAfter가 「그 행 뒤」로 알려 주고, 거기에 빈 자리를 둔다)
 // - 명조체
 // - 밑줄: 초록 실선 = 확인된 근거 행, 회색 점선 = 지금 가리키는 중
 // - compact: S05 상단 고정용 작은 크기 (멈춘 사람 수 숨김)
@@ -45,10 +46,11 @@ class PoemView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          for (var i = 0; i < lines.length; i++)
-            lines[i].isEmpty
-                ? SizedBox(height: fontSize)
-                : _line(i + 1, lines[i], fontSize),
+          for (var i = 0; i < lines.length; i++) ...[
+            _line(i + 1, lines[i], fontSize),
+            // 연 구분 — 행이 아니라 행 사이의 빈 자리다 (번호를 차지하지 않는다)
+            if (poem.breaksAfter(i + 1)) SizedBox(height: fontSize),
+          ],
         ],
       ),
     );

@@ -2,11 +2,15 @@
 // 저장하지 않은 시의 남의 대화는 어디서도 볼 수 없다.
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/features/chat/chat_note_widgets.dart';
 import 'package:yeobaek/features/community/community_detail_screen.dart';
 import 'package:yeobaek/features/community/community_list_screen.dart';
+import 'package:yeobaek/features/community/community_note_widgets.dart';
 import 'package:yeobaek/features/community/locked_notice.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/models/chat_message.dart';
 import 'package:yeobaek/data/models/public_conversation.dart';
 import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/data/repositories.dart';
@@ -24,7 +28,7 @@ void main() {
 
       expect(find.byType(LockedNotice), findsNothing);
       expect(find.text(AppStrings.communityLockedTitle), findsNothing);
-      expect(find.textContaining('#'), findsWidgets); // 첫 낱말 태그
+      expect(find.byType(ConversationCard), findsWidgets); // 대화 카드 (노트 디자인 11/29 — 첫 낱말은 # 대신 동그라미)
     });
 
     testWidgets('S06에서 저장하면 그 시의 잠금이 풀린다 (저장소 연결)', (tester) async {
@@ -60,7 +64,7 @@ void main() {
       expect(find.text(AppStrings.communityLockedTitle), findsOneWidget);
       expect(find.text(AppStrings.communityLockedBody), findsOneWidget);
       // 남의 대화는 한 장도 남아 있지 않다
-      expect(find.textContaining('#'), findsNothing);
+      expect(find.byType(ConversationCard), findsNothing);
     });
 
     testWidgets('잠긴 시 칩에는 자물쇠가 붙는다', (tester) async {
@@ -85,7 +89,7 @@ void main() {
       await tester.tap(find.text('서시'));
       await tester.pumpAndSettle();
       expect(find.byType(LockedNotice), findsNothing);
-      expect(find.textContaining('#'), findsWidgets);
+      expect(find.byType(ConversationCard), findsWidgets);
     });
   });
 
@@ -100,7 +104,11 @@ void main() {
 
       expect(find.byType(LockedNotice), findsNothing);
       expect(find.text(AppStrings.communityDetailFirstWord), findsOneWidget);
-      expect(find.text(AppStrings.communityDetailInterpretation),
+      expect(find.text(AppStrings.communityDetailInterpretation), findsOneWidget);
+      expect(find.text(AppStrings.communityDetailTranscript), findsOneWidget);
+      // 4  대화 기록 — 공개할 때 복사된 대화가 처음부터 끝까지 (S05와 같은 노트 모양)
+      expect(find.byType(NoteChatMessage), findsNWidgets(4));
+      expect(find.text('2행이요. 한 점 부끄럼이 없기를 바란다는 말이 오래 남았어요.'),
           findsOneWidget);
     });
   });
@@ -111,9 +119,14 @@ void main() {
           userId: 'user_1',
           poemId: poemId,
           firstWord: '다짐',
-          summary: '요약',
+          summaryKo: '요약',
+          summaryEn: 'Summary',
           interpretation: '남의 해석',
           empathyCount: 3,
+          conversation: const [
+            ChatMessage(role: ChatRole.assistant, text: '남의 대화 속 질문'),
+            ChatMessage(role: ChatRole.user, text: '남의 대화 속 답'),
+          ],
           createdAt: DateTime.utc(2026, 11, 1),
         );
 
@@ -135,6 +148,10 @@ void main() {
       expect(find.byType(LockedNotice), findsOneWidget);
       expect(find.text('남의 해석'), findsNothing);
       expect(find.text(AppStrings.communityDetailInterpretation), findsNothing);
+      expect(find.text(AppStrings.communityDetailTranscript), findsNothing);
+      // 대화 전체가 공개되므로 더 중요하다 — 저장하지 않은 사람에게는 한 줄도 보이지 않는다
+      expect(find.text('남의 대화 속 질문'), findsNothing);
+      expect(find.text('남의 대화 속 답'), findsNothing);
     });
 
     testWidgets('저장했으면 열린다', (tester) async {
@@ -155,7 +172,59 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(LockedNotice), findsNothing);
+      // S09 「3. 최종 해석」 — S08 카드는 두 줄로 자르므로, 눌러 들어온 여기서 전부 보여야 한다
       expect(find.text('남의 해석'), findsOneWidget);
+      // S09 「4. 대화 기록」 — 공개할 때 복사된 대화가 보인다
+      expect(find.text('남의 대화 속 질문'), findsOneWidget);
+      expect(find.text('남의 대화 속 답'), findsOneWidget);
+    });
+  });
+
+  group('요약은 보는 사람의 언어로 (#67)', () {
+    PublicConversation conversation() => PublicConversation(
+          conversationId: 'c1',
+          userId: 'user_1',
+          poemId: 'seosi',
+          firstWord: '다짐',
+          summaryKo: '한국어 요약',
+          summaryEn: 'English summary',
+          interpretation: '해석',
+          empathyCount: 0,
+          createdAt: DateTime.utc(2026, 11, 1),
+        );
+    StubReadingSource source() => StubReadingSource(
+          conversations: [conversation()],
+          readings: const {'seosi': Reading(poemId: 'seosi', isSaved: true)},
+        );
+
+    testWidgets('S09: KR이면 한국어, EN이면 영어 요약', (tester) async {
+      addTearDown(() => appLanguage.value = AppLanguage.ko);
+      await tester.pumpWidget(MaterialApp(
+        home: CommunityDetailScreen(conversationId: 'c1', source: source()),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('한국어 요약'), findsOneWidget);
+      expect(find.text('English summary'), findsNothing);
+
+      appLanguage.value = AppLanguage.en;
+      await tester.pumpWidget(MaterialApp(
+        key: const ValueKey('en'),
+        home: CommunityDetailScreen(conversationId: 'c1', source: source()),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('English summary'), findsOneWidget);
+      expect(find.text('한국어 요약'), findsNothing);
+    });
+
+    testWidgets('S08 카드: EN이면 영어 요약', (tester) async {
+      addTearDown(() => appLanguage.value = AppLanguage.ko);
+      appLanguage.value = AppLanguage.en;
+      await tester.pumpWidget(MaterialApp(
+        home: CommunityListScreen(source: source()),
+      ));
+      await tester.pumpAndSettle();
+      expect(find.text('English summary'), findsOneWidget);
+      expect(find.text('한국어 요약'), findsNothing);
     });
   });
 
@@ -170,7 +239,8 @@ void main() {
               userId: 'user_1', // 세 장 모두 같은 사람
               poemId: 'seosi',
               firstWord: '낱말$i',
-              summary: '요약',
+              summaryKo: '요약',
+              summaryEn: 'Summary',
               interpretation: '해석',
               empathyCount: 0,
               createdAt: DateTime.utc(2026, 11, i),

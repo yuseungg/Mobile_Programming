@@ -20,8 +20,8 @@ void main() {
       expect(verifyQuote(seosi, '모든 죽어가는 것을 사랑해야지').lineNos, [6]);
     });
 
-    test('연 구분 빈 줄도 번호를 하나 차지한다 — 서시의 마지막 행은 10행', () {
-      expect(verifyQuote(seosi, '오늘 밤에도 별이 바람에 스치운다').lineNos, [10]);
+    test('연 구분은 번호를 차지하지 않는다 — 서시의 마지막 행은 9행', () {
+      expect(verifyQuote(seosi, '오늘 밤에도 별이 바람에 스치운다').lineNos, [9]);
     });
 
     test('따옴표와 끝 문장부호는 떼고 찾는다', () {
@@ -39,9 +39,9 @@ void main() {
   });
 
   group('search_poem_lines', () {
-    test("'별'은 5행과 10행에 나온다", () {
+    test("'별'은 5행과 9행에 나온다", () {
       final lineNos = [for (final match in searchPoemLines(seosi, '별')) match.lineNo];
-      expect(lineNos, [5, 10]);
+      expect(lineNos, [5, 9]);
     });
 
     test('행 번호와 행을 함께 돌려준다', () {
@@ -88,16 +88,16 @@ void main() {
     });
 
     test('저장 뒤 compare_with_experts는 저장한 근거 행으로 관계를 계산한다', () {
-      // 서시 전문가 B의 근거는 10행 하나 → 10행만 근거로 들었으면 같은 곳
+      // 서시 전문가 B의 근거는 9행 하나 → 9행만 근거로 들었으면 같은 곳
       final tools = AgentTools(
         poem: seosi,
         isSaved: true,
-        myEvidenceLines: const [10],
+        myEvidenceLines: const [9],
         myInterpretation: '밤은 그대로 온다',
         experts: experts,
       );
       final output = tools.run('compare_with_experts', const {}).output;
-      expect((output['mine'] as Map)['lines'], [10]);
+      expect((output['mine'] as Map)['lines'], [9]);
       final relations = [
         for (final expert in output['experts'] as List)
           (expert as Map)['relation'],
