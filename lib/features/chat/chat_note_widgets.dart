@@ -164,9 +164,13 @@ class NoteChatMessage extends StatelessWidget {
     super.key,
     required this.message,
     this.memoOnRight = false,
+    this.isMine = true,
   });
 
   final ChatMessage message;
+
+  /// 내 답이면 파란 잉크, 남의 답(S09 대화 기록)이면 검은 잉크 — 손글씨 규칙
+  final bool isMine;
 
   /// AI 메모지를 오른쪽에 붙일지 — 번갈아 붙여서 노트에 붙인 쪽지처럼 보이게
   final bool memoOnRight;
@@ -177,7 +181,12 @@ class NoteChatMessage extends StatelessWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(12, 6, 8, 6),
         child: LinedNote(
-          child: Text(message.text, style: AppText.myHand),
+          child: Text(
+            message.text,
+            style: isMine
+                ? AppText.myHand
+                : AppText.myHand.copyWith(color: AppColors.poemInk),
+          ),
         ),
       );
     }

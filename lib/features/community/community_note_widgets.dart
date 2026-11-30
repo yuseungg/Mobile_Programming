@@ -1,6 +1,7 @@
 // S08 · S09 노트 디자인 조각 — 주인: C (화면 로직은 community_*_screen, 주인 D)
 import 'package:flutter/material.dart';
 
+import '../../app/language.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 import '../../data/models/poem.dart';
@@ -178,7 +179,8 @@ class ConversationCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 // AI 요약 미리보기
                 Text(
-                  conversation.summary,
+                  // 보는 사람이 고른 KR / EN으로 (#67)
+                  conversation.summaryIn(english: isEnglish),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: AppText.poemQuote,
