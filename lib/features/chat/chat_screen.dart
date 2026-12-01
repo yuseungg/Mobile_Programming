@@ -25,6 +25,7 @@ import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_sheet.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
+import '../community/locked_notice.dart';
 import 'chat_note_widgets.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -305,19 +306,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxHeight: slipHeight,
                     ),
                   ),
-                  // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04와 같은 문구)
+                  // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04 · D 화면들과 같은 위젯)
                   if (_loadFailed)
                     Expanded(
                       child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(AppStrings.noticeUnavailable, style: AppText.bodySub),
-                            TextButton(
-                              onPressed: _retryLoad,
-                              child: Text(AppStrings.noticeUnavailableAction),
-                            ),
-                          ],
+                        child: SingleChildScrollView(
+                          child: UnavailableNotice(onRetry: _retryLoad),
                         ),
                       ),
                     )

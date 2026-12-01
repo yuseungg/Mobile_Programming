@@ -27,8 +27,7 @@ class UnavailableNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       child: Column(
         children: [
-          const Icon(Icons.cloud_off_outlined,
-              size: 32, color: AppColors.textFaint),
+          const _Mascot(AppImages.mascotError, fallback: Icons.cloud_off_outlined),
           const SizedBox(height: 16),
           Text(
             AppStrings.noticeUnavailable,
@@ -62,7 +61,7 @@ class LockedNotice extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 48),
       child: Column(
         children: [
-          const Icon(Icons.lock_outline, size: 32, color: AppColors.textFaint),
+          const _Mascot(AppImages.mascotLocked, fallback: Icons.lock_outline),
           const SizedBox(height: 16),
           Text(
             AppStrings.communityLockedTitle,
@@ -86,6 +85,24 @@ class LockedNotice extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+// 안내 위의 마스코트. 그림을 못 읽으면 예전 아이콘으로
+class _Mascot extends StatelessWidget {
+  const _Mascot(this.asset, {required this.fallback});
+
+  final String asset;
+  final IconData fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    return Image.asset(
+      asset,
+      height: 120,
+      errorBuilder: (context, error, stack) =>
+          Icon(fallback, size: 32, color: AppColors.textFaint),
     );
   }
 }
