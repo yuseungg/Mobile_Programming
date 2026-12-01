@@ -510,8 +510,8 @@ class AppStrings {
   static String get introSkip => _t('건너뛰기', 'Skip');
   static String get introLinesTitle => _t('마음에 남은 줄', 'Lines that stayed with you');
   static String get introLinesEmpty => _t(
-        '시를 한 편 읽고 나면, 가장 마음에 남은 줄이 여기에 남습니다.',
-        'After you read a poem, the line that stayed with you most will appear here.',
+        '시를 한 편 읽고 나면, 처음 멈춘 줄이 여기에 남습니다.',
+        'After you read a poem, the first line where your mind paused will appear here.',
       );
   static String get introStatusTitle => _t('지금까지', 'So far');
   static String introDays(int count) => _t(

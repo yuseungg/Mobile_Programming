@@ -40,8 +40,8 @@ class AppColors {
 
   /// 책 표지 — 책장의 시 4편 (olive · red · slate · burgundy 순)
   static const bookOlive = Color(0xFF6E6A43);
-  static const chipSelected = bookOlive;
-  static const coverInk = Color(0xFF5E4027); // S12 천 표지에 눌러 찍은 글씨 (표지 위 대비 7:1 이상) // S08 시 고르기 — 고른 칩 (글씨는 bookTitle, 7:1 이상)
+  static const chipSelected = bookOlive; // S08 시 고르기 — 고른 칩 (글씨는 bookTitle, 대비 5.0:1 · AA)
+  static const coverInk = Color(0xFF5E4027); // S12 천 표지에 눌러 찍은 글씨 (표지 위 대비 7:1 이상)
   static const bookRed = Color(0xFFAD6145);
   static const bookSlate = Color(0xFF5F6F78);
   static const bookBurgundy = Color(0xFF6B4A5E);
