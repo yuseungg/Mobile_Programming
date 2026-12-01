@@ -251,6 +251,36 @@ class _ChatScreenState extends State<ChatScreen> {
     cancelToken.cancel(); // 힌트가 오기 전에 닫았으면 요청을 멈춘다
   }
 
+  // 시 전체 — 아래에서 올라오는 쪽지. 근거 행 · 가리키는 행 표시도 위 쪽지와 같음, 내리면 닫힘
+  void _showFullPoem() {
+    final height = MediaQuery.sizeOf(context).height;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_poem.title, style: AppText.poemTitleHand.copyWith(fontSize: 28)),
+              Text(_poem.author, style: AppText.bodySub),
+              const SizedBox(height: 20),
+              PinnedPoemSlip(
+                poem: _poem,
+                evidenceLines: _evidenceLines,
+                pointingLine: _pointingLine,
+                maxHeight: height * 0.7,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
@@ -285,7 +315,16 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodyStrong),
-        actions: const [LanguageToggle()],
+        actions: [
+          // 위 쪽지는 몇 줄만 보여서, 대화하다 시 전체를 잠깐 보고 오게
+          TextButton.icon(
+            onPressed: _showFullPoem,
+            style: TextButton.styleFrom(foregroundColor: AppColors.poemInk, textStyle: AppText.button),
+            icon: const Icon(Icons.menu_book_outlined, size: 20),
+            label: Text(AppStrings.chatFullPoem),
+          ),
+          const LanguageToggle(),
+        ],
       ),
       body: PaperBackground(
         child: SafeArea(

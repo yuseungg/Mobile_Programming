@@ -41,6 +41,25 @@ void main() {
     expect(text.style?.color, AppColors.myInk);
   });
 
+  testWidgets('시 전체를 누르면 긴 시도 끝까지 아래에서 올라오고, 바깥을 누르면 닫힘', (tester) async {
+    await _open(tester, 'theroadnottaken'); // 가장 긴 시 — 위 쪽지엔 몇 줄만 보임
+    await tester.tap(find.text(AppStrings.chatFullPoem));
+    await tester.pumpAndSettle();
+
+    final slips = find.byType(PinnedPoemSlip);
+    expect(slips, findsNWidgets(2));
+    // 위 쪽지보다 훨씬 크게, 그래도 넘치면 그 안에서 내려서 마지막 줄까지
+    expect(tester.getSize(slips.last).height, greaterThan(tester.getSize(slips.first).height * 2));
+    final last = FakeData.poemById('theroadnottaken').lines.last;
+    await tester.scrollUntilVisible(find.text(last).last, 300,
+        scrollable: find.descendant(of: slips.last, matching: find.byType(Scrollable)));
+    expect(tester.getRect(find.text(last).last).bottom, lessThanOrEqualTo(960));
+
+    await tester.tapAt(const Offset(300, 30));
+    await tester.pumpAndSettle();
+    expect(find.byType(PinnedPoemSlip), findsOneWidget);
+  });
+
   testWidgets('정리하기는 형광펜(속은 FilledButton), 힌트는 글씨 단추', (tester) async {
     await _open(tester, 'seosi');
     expect(
