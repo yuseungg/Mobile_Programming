@@ -11,6 +11,7 @@
 //
 // 화면은 로그인 뒤에만 열리므로 내 id는 Repositories.userId에서 꺼낸다 (로그인 분기 ④).
 
+import '../app/language.dart';
 import '../compare/expert_parser.dart';
 import '../data/fakes/fake_data.dart';
 import '../data/models/expert_interpretation.dart';
@@ -70,8 +71,10 @@ class RepositoryReadingSource implements ReadingSource {
   }
 
   @override
-  Future<List<String>> comparisonTextsFor(String poemId) async =>
-      FakeData.comparisonTexts[poemId] ?? const [];
+  Future<List<String>> comparisonTextsFor(String poemId) async => [
+        for (final text in FakeData.comparisonTexts[poemId] ?? const [])
+          isEnglish ? text.en : text.ko,
+      ];
 
   /// 대조 열람을 저장소에 알린다. 대조는 이 호출이 실패해도 보여야 하므로
   /// 예외를 먹는다 (잠금이 안 걸리는 것이 화면이 안 열리는 것보다 가볍다).

@@ -160,7 +160,11 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
   ///
   /// 다시 읽기가 실패하면 **아무것도 하지 않는다.** 공감 수가 잠시 낡은 것은
   /// 목록이 사라지는 것보다 낫다.
-  Future<void> _refreshCard(_ListData current, String conversationId) async {
+  Future<void> _refreshCard(
+    String poemId,
+    _ListData current,
+    String conversationId,
+  ) async {
     final PublicConversation updated;
     try {
       updated = await _source.conversationById(conversationId);
@@ -168,6 +172,9 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
       return;
     }
     if (!mounted) return;
+    // 읽어 오는 동안 다른 시 칩을 눌렀으면 버린다. [current]는 그 대화를 열 때의
+    // 목록이라, 그대로 쓰면 지금 고른 시의 목록이 앞 시의 카드로 되돌아간다.
+    if (poemId != _selectedPoemId) return;
     setState(() {
       // SynchronousFuture라 FutureBuilder가 한 프레임도 비우지 않는다.
       _list = SynchronousFuture(
@@ -271,8 +278,8 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                                   AppRoutes.communityDetail(
                                       conversation.conversationId),
                                 );
-                                await _refreshCard(
-                                    list, conversation.conversationId);
+                                await _refreshCard(_selectedPoemId, list,
+                                    conversation.conversationId);
                               },
                             ),
                         ],

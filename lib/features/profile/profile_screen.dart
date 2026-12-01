@@ -47,7 +47,7 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  late final Stream<_ProfileData> _data = _watch();
+  late Stream<_ProfileData> _data = _watch();
 
   /// 프로필을 구독한다 — 뱃지를 받거나 누적일수가 오르면 화면을 다시 열지
   /// 않아도 바뀐다. 전에는 한 번만 읽어서, S06에서 저장해 뱃지를 받아도
@@ -87,7 +87,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       builder: (context, snapshot) {
         final data = snapshot.data;
         if (snapshot.hasError) {
-          return _frame(title: '', body: const Center(child: UnavailableNotice()));
+          return _frame(
+            title: '',
+            body: Center(
+              child: UnavailableNotice(
+                onRetry: () => setState(() => _data = _watch()),
+              ),
+            ),
+          );
         }
         if (data == null) {
           return _frame(

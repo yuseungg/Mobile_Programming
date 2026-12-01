@@ -32,7 +32,11 @@ void main() {
           source: StubReadingSource(
             readings: {'seosi': FakeData.myReadings['seosi']!},
             experts: {'seosi': FakeData.expertInterpretations['seosi']!},
-            comparisonTexts: {'seosi': FakeData.comparisonTexts['seosi']!},
+            comparisonTexts: {
+              'seosi': [
+                for (final text in FakeData.comparisonTexts['seosi']!) text.ko,
+              ],
+            },
           ),
         ),
       ),
@@ -72,7 +76,11 @@ void main() {
           source: StubReadingSource(
             readings: {'seosi': FakeData.myReadings['seosi']!},
             experts: {'seosi': FakeData.expertInterpretations['seosi']!},
-            comparisonTexts: {'seosi': FakeData.comparisonTexts['seosi']!},
+            comparisonTexts: {
+              'seosi': [
+                for (final text in FakeData.comparisonTexts['seosi']!) text.ko,
+              ],
+            },
           ),
         ),
       ),
@@ -113,9 +121,13 @@ void main() {
         home: ComparisonScreen(
           poemId: 'seosi',
           source: StubReadingSource(
-            // evidenceLines가 비어 있는 읽기
+            // evidenceLines가 비어 있는 읽기 (저장은 했다 — S07은 저장 뒤에만 열린다)
             readings: const {
-              'seosi': Reading(poemId: 'seosi', interpretation: '내가 쓴 것'),
+              'seosi': Reading(
+                poemId: 'seosi',
+                interpretation: '내가 쓴 것',
+                isSaved: true,
+              ),
             },
             experts: {'seosi': FakeData.expertInterpretations['seosi']!},
           ),
@@ -149,7 +161,12 @@ void main() {
       MaterialApp(
         home: ComparisonScreen(
           poemId: 'bomgoyangi',
-          source: StubReadingSource(), // experts 비어 있음
+          source: StubReadingSource(
+            // experts 비어 있음. 저장은 했다 — S07은 저장 뒤에만 열린다
+            readings: const {
+              'bomgoyangi': Reading(poemId: 'bomgoyangi', isSaved: true),
+            },
+          ),
         ),
       ),
     );

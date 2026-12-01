@@ -70,7 +70,7 @@ class CommunityDetailScreen extends StatefulWidget {
 }
 
 class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
-  late final Future<_DetailData> _data = _load();
+  late Future<_DetailData> _data = _load();
   bool _hasEmpathized = false;
   int? _empathyCount; // 읽어 온 뒤에 정해진다
   bool _isSavingEmpathy = false;
@@ -166,10 +166,15 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         final data = snapshot.data;
         if (snapshot.hasError) {
           // C의 저장소는 저장하지 않은 시의 대화를 읽으면 예외를 던진다.
-          return const Scaffold(
+          // 네트워크 실패도 같은 자리로 오므로 다시 시도할 길을 둔다 (S08과 같다).
+          return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: LanguageToggleAppBar(),
-            body: Center(child: UnavailableNotice()),
+            appBar: const LanguageToggleAppBar(),
+            body: Center(
+              child: UnavailableNotice(
+                onRetry: () => setState(() => _data = _load()),
+              ),
+            ),
           );
         }
         if (data == null) {

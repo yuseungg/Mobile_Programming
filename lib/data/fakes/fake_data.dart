@@ -173,10 +173,22 @@ class FakeData {
   // 단정해서, 무료 한도에 걸린 날 실제로 그 문장이 나왔다. 내 해석에 대한 말은
   // 근거 행에서 계산하는 관계 한 줄만 한다 (lib/writers/fake_comparison_writer.dart).
   // 여기에는 **전문가 해석만** 설명하는 한 줄을 적는다.
-  static const comparisonTexts = <String, List<String>>{
+  /// 미리 쓴 비교 문장 — 모델이 막혔을 때 전문가 해석을 설명하는 한 줄.
+  /// 보는 언어로 골라 쓴다 (ReadingSource.comparisonTextsFor). 앱 기본 언어가
+  /// 영어이고 키가 없거나 무료 한도에 걸리면 이 문장이 그대로 화면에 나오므로,
+  /// 한국어 한 벌만 두면 영어 화면에 한국어가 섞인다.
+  static const comparisonTexts = <String, List<({String ko, String en})>>{
     'seosi': [
-      '이 해석은 6행의 다짐을 괴로움을 지나온 뒤에 나온 결심으로 읽어요.',
-      '이 해석은 9행에서 여전히 부는 밤바람에 무게를 둬요.',
+      (
+        ko: '이 해석은 6행의 다짐을 괴로움을 지나온 뒤에 나온 결심으로 읽어요.',
+        en: 'This reading takes the vow in line 6 as a resolve reached '
+            'after passing through anguish.',
+      ),
+      (
+        ko: '이 해석은 9행에서 여전히 부는 밤바람에 무게를 둬요.',
+        en: 'This reading puts its weight on the night wind that is still '
+            'blowing in line 9.',
+      ),
     ],
   };
 
