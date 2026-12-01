@@ -251,29 +251,50 @@ class _ChatScreenState extends State<ChatScreen> {
     cancelToken.cancel(); // 힌트가 오기 전에 닫았으면 요청을 멈춘다
   }
 
-  // 시 전체 — 아래에서 올라오는 쪽지. 근거 행 · 가리키는 행 표시도 위 쪽지와 같음, 내리면 닫힘
+  // 시 크게 보기 — 위 쪽지 오른쪽 아래 확대 단추. 팝업으로 큰 글씨 시 전체
+  // 근거 행 · 가리키는 행 표시는 위 쪽지와 같음. 닫으면 대화 그대로
   void _showFullPoem() {
     final height = MediaQuery.sizeOf(context).height;
-    showModalBottomSheet<void>(
+    showDialog<void>(
       context: context,
-      isScrollControlled: true,
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(_poem.title, style: AppText.poemTitleHand.copyWith(fontSize: 28)),
-              Text(_poem.author, style: AppText.bodySub),
-              const SizedBox(height: 20),
-              PinnedPoemSlip(
-                poem: _poem,
-                evidenceLines: _evidenceLines,
-                pointingLine: _pointingLine,
-                maxHeight: height * 0.7,
-              ),
-            ],
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 8, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_poem.title, style: AppText.poemTitleHand.copyWith(fontSize: 28)),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                Text(_poem.author, style: AppText.bodySub),
+                const SizedBox(height: 18),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: PinnedPoemSlip(
+                      poem: _poem,
+                      evidenceLines: _evidenceLines,
+                      pointingLine: _pointingLine,
+                      maxHeight: height * 0.7,
+                      large: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -315,16 +336,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodyStrong),
-        actions: [
-          // 위 쪽지는 몇 줄만 보여서, 대화하다 시 전체를 잠깐 보고 오게
-          TextButton.icon(
-            onPressed: _showFullPoem,
-            style: TextButton.styleFrom(foregroundColor: AppColors.poemInk, textStyle: AppText.button),
-            icon: const Icon(Icons.menu_book_outlined, size: 20),
-            label: Text(AppStrings.chatFullPoem),
-          ),
-          const LanguageToggle(),
-        ],
+        actions: const [LanguageToggle()],
       ),
       body: PaperBackground(
         child: SafeArea(
@@ -342,6 +354,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       evidenceLines: _evidenceLines,
                       pointingLine: _pointingLine,
                       maxHeight: slipHeight,
+                      onExpand: _showFullPoem,
                     ),
                   ),
                   // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04와 같은 문구)
