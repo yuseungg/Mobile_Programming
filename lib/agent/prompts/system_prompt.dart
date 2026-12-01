@@ -157,6 +157,9 @@ String _reasonOf(GuardViolation violation) => isEnglish
         GuardViolation.assertive => 'it stated a meaning',
         GuardViolation.forbiddenWord => 'it used a word the app never uses',
         GuardViolation.tooLong => 'it was longer than three sentences',
+        GuardViolation.notEnglish =>
+          'it was not in English (Korean is allowed only for words of the poem inside quotation marks)',
+        GuardViolation.unknownLine => 'it named a line number the poem does not have',
       }
     : switch (violation) {
         GuardViolation.empty => '응답이 비어 있음',
@@ -165,4 +168,33 @@ String _reasonOf(GuardViolation violation) => isEnglish
         GuardViolation.assertive => '단정하는 말이 있음',
         GuardViolation.forbiddenWord => '쓰지 않는 말이 있음',
         GuardViolation.tooLong => '세 문장을 넘음',
+        GuardViolation.notEnglish => '영어로 쓰지 않음',
+        GuardViolation.unknownLine => '시에 없는 행 번호를 불렀음',
       };
+
+/// 앞 대화가 지금과 어긋날 때 모델에게 덧붙이는 안내. 어긋남이 없으면 null.
+/// - EN인데 앞 대화가 한국어 — 모델이 지시문보다 앞 대화를 따라 한국어로 답했다
+/// - 앞 대화가 시에 없는 행 번호를 부름 — #71 전 기록은 연 사이 빈 줄도 번호를 차지했다
+String? conversationNote({
+  required Poem poem,
+  required bool hasKoreanBefore,
+  required bool hasUnknownLineBefore,
+}) {
+  final lineCount = poem.lines.length;
+  final notes = isEnglish
+      ? [
+          if (hasKoreanBefore)
+            'The app is now set to English. Earlier messages are in Korean, '
+                'but reply in English from now on.',
+          if (hasUnknownLineBefore)
+            'Earlier messages may name line numbers from an older numbering. '
+                'The poem has lines 1 to $lineCount only. Use only the numbers in the poem above.',
+        ]
+      : [
+          if (hasUnknownLineBefore)
+            '앞 대화에 예전 번호로 센 행 번호가 있을 수 있다. '
+                '이 시는 1행부터 $lineCount행까지다. 위 시에 붙은 번호만 쓴다.',
+        ];
+  if (notes.isEmpty) return null;
+  return '${isEnglish ? '(App note)' : '(앱 안내)'} ${notes.join(' ')}';
+}
