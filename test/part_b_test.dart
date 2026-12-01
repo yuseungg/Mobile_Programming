@@ -27,6 +27,7 @@ import 'package:yeobaek/features/reading/reading_screen.dart';
 import 'package:yeobaek/features/save/pending_saves.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/main.dart';
+import 'package:yeobaek/shared/widgets/app_loading.dart';
 import 'package:yeobaek/writers/summary_writer.dart';
 
 // 테스트용: S04 멈춤 표시 저장만 실패하는 저장소
@@ -525,6 +526,9 @@ void main() {
     expect(toggle.onChanged, isNull);
     TextField field = tester.widget(find.byType(TextField));
     expect(field.readOnly, true);
+    // 저장 중이라는 게 보여야 함 (단추만 꺼져 있으면 멈춘 줄 앎)
+    expect(find.byType(AppLoading), findsOneWidget);
+    expect(find.text(AppStrings.saveSaving), findsOneWidget);
 
     gate.complete();
     await tester.pump(const Duration(milliseconds: 500));

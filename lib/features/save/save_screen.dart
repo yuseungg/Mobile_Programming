@@ -13,6 +13,7 @@ import '../../data/repositories.dart';
 import '../../writers/fake_summary_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
+import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
@@ -227,7 +228,9 @@ class _SaveScreenState extends State<SaveScreen> {
         actions: const [LanguageToggle()],
       ),
       body: PaperBackground(
-        child: SafeArea(
+        child: Stack(
+          children: [
+        SafeArea(
           child: Center(
             // 태블릿에서는 가운데 한 폭으로
             child: ConstrainedBox(
@@ -302,6 +305,17 @@ class _SaveScreenState extends State<SaveScreen> {
               ),
             ),
           ),
+        ),
+            // 저장 중엔 화면을 덮고 마스코트 (요약 쓰느라 길면 수십 초라 단추만 꺼 두면 멈춘 줄 앎)
+            // S07 로딩도 같은 마스코트라 저장 → 대조가 한 번에 이어져 보임
+            if (_isSaving)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: AppColors.background.withValues(alpha: 0.9),
+                  child: Center(child: AppLoading(message: AppStrings.saveSaving)),
+                ),
+              ),
+          ],
         ),
       ),
     );

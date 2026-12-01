@@ -267,6 +267,8 @@ class AppStrings {
       );
   static String get saveFailed =>
       _t('저장하지 못했어요. 다시 눌러 주세요.', "Couldn't save. Please tap again.");
+  // 저장 누르고 S07 열리기 전까지 S06을 덮는 마스코트 아래 한 줄
+  static String get saveSaving => _t('해석을 저장하고 있어요', 'Saving your interpretation');
   static String get saveKeptForLater => _t(
         '지금은 저장하지 못해서 기기에 보관해 뒀어요. 다음에 앱을 열면 다시 저장할게요.',
         "Couldn't save right now, so it's kept on this device. We'll save it next time you open the app.",
