@@ -5,6 +5,9 @@
 //     compare_with_experts 모두 제대로 부름. 속으로 생각하게 두면 질문 하나에 17~35초라
 //     앱은 생각을 끄고 부른다 (OpenRouterClient.reasoningOff) — 끈 힌트 실측 1~4초
 //   - nvidia/nemotron-3.5-lightning:free — 글만. 툴 호출은 되지만 생각이 길어 힌트가 14~65초
+//   - anthropic/claude-sonnet-5.5 — 유료 선택지 (글 · 이미지). 다른 모델처럼 생각을 끄고 부른다.
+//     입력 $2 · 출력 $10 / 1M 토큰 — S05 한 턴(툴 호출 2~3번) 어림 $0.06. 하루 한도 $10은
+//     앱이 아니라 OpenRouter 키의 사용 한도로 건다. 기본값은 무료 모델 그대로 (요건 a)
 //   뺀 것: dots-studio/dots-3-note-preview(2026-11-25 내려감, 404),
 //          baidu/ernie-5.5-flash-preview(글만 받고, 저장 뒤 전문가 해석을 지어냄),
 //          google/gemma 계열(호출이 되지 않음, 429)
@@ -25,6 +28,11 @@ const modelOptions = <({String model, String description, String descriptionEn})
     model: 'nvidia/nemotron-3.5-lightning:free',
     description: '글만 읽음 · 느림',
     descriptionEn: 'Text only · slow',
+  ),
+  (
+    model: 'anthropic/claude-sonnet-5.5',
+    description: '유료 · 이미지도 읽음 · 섬세함',
+    descriptionEn: 'Paid · reads images too · nuanced',
   ),
 ];
 

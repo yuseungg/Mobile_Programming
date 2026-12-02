@@ -28,6 +28,14 @@ void main() {
     );
   });
 
+  test('유료 Sonnet 5.5는 고를 수 있지만 기본값은 무료 모델 그대로 (요건 a)', () {
+    const sonnet = 'anthropic/claude-sonnet-5.5';
+    expect(modelOptions.map((option) => option.model), contains(sonnet));
+    expect(defaultSettings.questionModel, isNot(sonnet));
+    expect(defaultSettings.comparisonModel, isNot(sonnet));
+    expect(modelDescriptionOf(sonnet), startsWith('유료'));
+  });
+
   test('모든 선택지에 영어 설명이 있다', () {
     for (final option in modelOptions) {
       expect(option.descriptionEn, isNotEmpty, reason: option.model);
