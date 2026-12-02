@@ -53,6 +53,7 @@ void main() {
     testWidgets('공감 수(하트)는 카드 머리 줄 오른쪽 끝', (tester) async {
       await _openList(tester);
       final hearts = find.byIcon(Icons.favorite_border);
+      expect(hearts, findsWidgets); // 카드가 하나도 안 뜨면 아래 반복이 그냥 통과해 버림 (D 리뷰 #90)
       for (var i = 0; i < hearts.evaluate().length; i++) {
         final row = find.ancestor(of: hearts.at(i), matching: find.byType(Row)).first;
         final count = find.descendant(of: row, matching: find.byType(Text)).last;
