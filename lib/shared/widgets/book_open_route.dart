@@ -48,17 +48,21 @@ class BookOpenRoute<T> extends PageRoute<T> {
 
   /// 열 때 표지가 열리기 시작하는 순간 「샤락」 (lib/app/sounds.dart).
   /// 닫을 때(뒤로 가기)는 내지 않는다.
+  ///
+  /// [animation]이 아니라 [controller]를 본다 — 라우트의 animation은 첫 프레임에
+  /// 화면 밖(offstage)으로 한 번 그려질 때 「다 끝남(1.0)」을 잠깐 가리켜서, 그걸 보면
+  /// 누르자마자 소리가 난다.
   @override
   TickerFuture didPush() {
     final opening = super.didPush();
-    final animation = this.animation!;
+    final progress = controller!;
     void cue() {
-      if (animation.value < BookOpenTransition.coverOpensAt) return;
-      animation.removeListener(cue);
+      if (progress.value < BookOpenTransition.coverOpensAt) return;
+      progress.removeListener(cue);
       appSounds.bookOpen();
     }
 
-    animation.addListener(cue);
+    progress.addListener(cue);
     return opening;
   }
 
