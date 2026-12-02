@@ -45,6 +45,7 @@ Rules
 - Read the AI's questions only to understand what a short answer is about. Do not carry the questions' wording or ideas into the draft.
   You may use the line numbers and poem words the question pointed to. (If the question was "Does line 7 feel as intense as line 4?" and the answer was "a bit different", write "Line 7 feels a bit different from line 4.")
 - Build complete sentences from the pieces: reorder them, merge what overlaps, and connect them with words like "so" or "but". Keep the person's words.
+- Do not add comparisons, reasons or degrees the person did not say. (Do not stretch "I like cats" into "I like cats, so the cat stands out more.")
 - Leave out what is not about the poem (small talk, greetings, questions to the AI).
 - The first word is a hint about the topic. Do not write it as a sentence of its own.
 - Write in the first person, as the person. Do not write about the person.
@@ -75,6 +76,7 @@ String _koreanSystemPrompt(Tone tone) {
 - AI 질문은 짧은 답이 무엇에 대한 말인지 알기 위해서만 본다. 질문의 표현이나 생각을 초안에 옮기지 않는다.
   질문이 가리킨 행 번호와 시 구절은 써도 된다. (예: 질문이 「7행도 4행처럼 강렬한가요?」이고 답이 「좀 다르네」면 「7행은 4행과 좀 다르다」)
 - 토막을 합쳐 완성된 문장으로 짠다. 순서를 바꾸고, 겹치는 말을 줄이고, 「그래서」 「그런데」 같은 이음말로 잇는다. 그 사람의 낱말은 살린다.
+- 그 사람이 말하지 않은 비교 · 이유 · 정도를 덧붙이지 않는다. (「고양이가 좋아」를 「고양이가 좋아서 더 눈에 들어온다」로 늘리지 않는다)
 - 시와 상관없는 말(잡담, 인사, AI에게 한 질문)은 뺀다.
 - 첫 낱말은 주제를 알려 주는 힌트다. 첫 낱말만 따로 한 문장으로 쓰지 않는다.
 - 그 사람이 말하듯 1인칭으로 적는다. 그 사람에 대해 적지 않는다.
