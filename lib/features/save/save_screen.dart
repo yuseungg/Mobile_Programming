@@ -230,82 +230,82 @@ class _SaveScreenState extends State<SaveScreen> {
       body: PaperBackground(
         child: Stack(
           children: [
-        SafeArea(
-          child: Center(
-            // 태블릿에서는 가운데 한 폭으로
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-                      children: [
-                        Text(
-                          _isLocked
-                              ? AppStrings.saveLockedNotice
-                              : AppStrings.saveDraftNotice,
-                          style: AppText.bodySub,
-                        ),
-                        // 근거 행 없으면 쪽지를 통째로 숨김 (제목만 덩그러니 남았음)
-                        if (evidenceLines.isNotEmpty) ...[
-                          const SizedBox(height: 14),
-                          EvidenceSlip(poem: poem, lines: evidenceLines),
-                        ],
-                        const SizedBox(height: 18),
-                        InterpretationNote(
-                          controller: _interpretationController,
-                          readOnly: _isLocked || _isSaving,
-                          minLines: minLines,
-                          onChanged: (_) => setState(() {}),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // 공개 · 저장은 화면 아래 고정 (화면설계 PDF)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
-                        // 공개는 못 되돌림 — 이유를 아래에 적어 둠
-                        PublicCheck(
-                          value: _isPublic,
-                          fixed: _wasPublic,
-                          // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
-                          onChanged: (_wasPublic || _isSaving)
-                              ? null
-                              : (value) => setState(() => _isPublic = value),
-                        ),
-                        const SizedBox(height: 8),
-                        // 형광펜 「저장하기」 (속은 FilledButton) — 가운데 한 토막
-                        Center(
-                          child: SizedBox(
-                            width: 280,
-                            child: HighlighterButton(
-                              label: AppStrings.saveButton,
-                              onPressed: (_interpretationController.text.trim().isEmpty ||
-                                      _isSaving)
-                                  ? null
-                                  : _save,
+            SafeArea(
+              child: Center(
+                // 태블릿에서는 가운데 한 폭으로
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          children: [
+                            Text(
+                              _isLocked
+                                  ? AppStrings.saveLockedNotice
+                                  : AppStrings.saveDraftNotice,
+                              style: AppText.bodySub,
                             ),
-                          ),
+                            // 근거 행 없으면 쪽지를 통째로 숨김 (제목만 덩그러니 남았음)
+                            if (evidenceLines.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              EvidenceSlip(poem: poem, lines: evidenceLines),
+                            ],
+                            const SizedBox(height: 18),
+                            InterpretationNote(
+                              controller: _interpretationController,
+                              readOnly: _isLocked || _isSaving,
+                              minLines: minLines,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          AppStrings.saveLockNotice,
-                          textAlign: TextAlign.center,
-                          style: AppText.caption,
+                      ),
+                      // 공개 · 저장은 화면 아래 고정 (화면설계 PDF)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
+                            // 공개는 못 되돌림 — 이유를 아래에 적어 둠
+                            PublicCheck(
+                              value: _isPublic,
+                              fixed: _wasPublic,
+                              // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
+                              onChanged: (_wasPublic || _isSaving)
+                                  ? null
+                                  : (value) => setState(() => _isPublic = value),
+                            ),
+                            const SizedBox(height: 8),
+                            // 형광펜 「저장하기」 (속은 FilledButton) — 가운데 한 토막
+                            Center(
+                              child: SizedBox(
+                                width: 280,
+                                child: HighlighterButton(
+                                  label: AppStrings.saveButton,
+                                  onPressed: (_interpretationController.text.trim().isEmpty ||
+                                          _isSaving)
+                                      ? null
+                                      : _save,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              AppStrings.saveLockNotice,
+                              textAlign: TextAlign.center,
+                              style: AppText.caption,
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
-        ),
             // 저장 중엔 화면을 덮고 마스코트 (요약 쓰느라 길면 수십 초라 단추만 꺼 두면 멈춘 줄 앎)
             // S07 로딩도 같은 마스코트라 저장 → 대조가 한 번에 이어져 보임
             if (_isSaving)
