@@ -1,11 +1,12 @@
-// S09 대화 보기 — 주인: D
+// S09 대화 보기 — 주인: D (노트 디자인 화면: C, community_note_widgets)
 // D의 part-d `S09DialogueDetailScreen`을 이름만 맞춰 옮겼다 (docs/여백-이름대조표.md).
-// - 한 사람의 첫 낱말 → 대화 요약 → 최종 해석
+// - 한 사람의 첫 낱말 → 대화 요약 → 최종 해석 → 대화 기록 (AI 질문 + 쓴 사람의 답, 처음부터 끝까지)
 // - 닉네임 탭 → S12 남의 프로필
 // - 공감 버튼 (정렬·순위에 쓰지 않음). C의 저장소에 쓰고, 다시 열면 그대로 남는다
 // - 그 시의 해석을 저장하지 않았으면 내용 대신 잠금 안내 (기획서 5장)
 import 'package:flutter/material.dart';
 
+import '../../app/language.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
@@ -17,6 +18,11 @@ import '../../ports/reading_source.dart';
 import '../../writers/fake_summary_writer.dart';
 import '../../writers/summary_writer.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/lined_note.dart';
+import '../../shared/widgets/note_sheet.dart';
+import '../../shared/widgets/paper_background.dart';
+import '../chat/chat_note_widgets.dart';
+import 'community_note_widgets.dart';
 import 'locked_notice.dart';
 
 /// 화면 한 번에 필요한 것
@@ -25,7 +31,8 @@ class _DetailData {
     required this.conversation,
     required this.poem,
     required this.author,
-    required this.summary,
+    required this.summaryKo,
+    required this.summaryEn,
     required this.isLocked,
   });
 
@@ -33,8 +40,10 @@ class _DetailData {
   final Poem poem;
   final UserProfile author;
 
-  /// 공개 대화에 담긴 요약. 비어 있으면 폴백으로 채운다.
-  final String summary;
+  /// 공개 대화에 담긴 요약 (한국어 · 영어). 비어 있으면 폴백으로 채운다.
+  /// 둘 다 들고 있다가 그릴 때 고른다 — 화면을 연 채로 KR / EN을 바꿔도 따라 바뀐다.
+  final String summaryKo;
+  final String summaryEn;
 
   /// 그 시의 해석을 저장했을 때만 남의 대화를 볼 수 있다 (기획서 5장).
   /// 화면 분기는 우회할 수 있어, 실제 차단은 C의 보안 규칙이 맡는다.
@@ -81,21 +90,30 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
       conversation: conversation,
       poem: await source.poemById(conversation.poemId),
       author: await source.profileById(conversation.userId),
-      summary: await _summaryOf(conversation),
+      summaryKo: await _summaryOf(conversation, AppLanguage.ko),
+      summaryEn: await _summaryOf(conversation, AppLanguage.en),
       isLocked: !(reading?.isSaved ?? false),
     );
   }
 
   /// 요약은 저장할 때 한 번 쓰여 문서에 담긴다. 화면이 열릴 때마다 모델을
   /// 부르지 않는다. 그때 못 썼으면(키 없음·실패) 여기서 사실만으로 채운다.
-  Future<String> _summaryOf(PublicConversation conversation) async {
-    if (conversation.summary.trim().isNotEmpty) return conversation.summary;
+  Future<String> _summaryOf(
+    PublicConversation conversation,
+    AppLanguage language,
+  ) async {
+    final stored =
+        conversation.summaryIn(english: language == AppLanguage.en);
+    if (stored.trim().isNotEmpty) return stored;
     final written = await widget.summaryWriter.write(
       SummaryRequest(
         poemId: conversation.poemId,
         firstWord: conversation.firstWord,
-        conversation: const [], // 공개 문서에는 대화 원본이 없다
+        // 대화는 넘기지 않는다 — 대화가 있으면 모델로 쓰는 구현은 모델을 부른다.
+        // 남의 대화를 열 때마다 모델이 돌면 안 된다 (요약은 저장할 때 한 번).
+        conversation: const [],
         interpretation: conversation.interpretation,
+        language: language,
       ),
     );
     return written.text;
@@ -172,251 +190,253 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     final author = data.author;
     final empathyCount = _empathyCount ?? conversation.empathyCount;
 
+    // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(AppStrings.communityDetailTitle(poem.title)),
+        backgroundColor: Colors.transparent,
+        title: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(
+                text: AppStrings.communityDetailHeading,
+                style: AppText.screenTitle,
+              ),
+              TextSpan(
+                // S06 · S07과 같은 문구 — KR 「」, EN “”
+                text: '   ${AppStrings.readingAppBarTitle(poem.author, poem.title)}',
+                style: AppText.bodySub,
+              ),
+            ],
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: const [LanguageToggle()],
       ),
-      body: data.isLocked
-          ? LockedNotice(poemId: conversation.poemId)
-          : SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            // 작성자 정보 카드 (닉네임 누르면 프로필)
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    radius: 18,
-                    backgroundColor: AppColors.accentBg,
-                    child: Text(
-                      author.nickname.characters.first,
-                      // S12 프로필의 동그라미와 같은 글자, 크기만 작다
-                      style: AppText.avatarInitial.copyWith(fontSize: 16),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: InkWell(
-                      onTap: () => _openAuthorProfile(author.userId),
-                      borderRadius: BorderRadius.circular(4),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 4),
-                        child: Row(
-                          children: [
-                            Text(
-                              author.nickname,
-                              style: AppText.sectionTitle,
-                            ),
-                            const SizedBox(width: 4),
-                            const Icon(
-                              Icons.chevron_right,
-                              size: 18,
-                              color: AppColors.textFaint,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  Text(
-                    AppStrings.monthDay(conversation.createdAt),
-                    style: AppText.caption,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // 1. 첫 낱말 (대화의 출발점)
-            _SectionHeader(
-              title: AppStrings.communityDetailFirstWord,
-              subtitle: AppStrings.communityDetailFirstWordCaption,
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentBg,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      conversation.firstWord,
-                      style: AppText.cardTitle.copyWith(color: AppColors.accent),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      AppStrings.communityDetailFirstWordNote,
-                      style: AppText.caption
-                          .copyWith(fontSize: 13, color: AppColors.textSub),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // 2. 대화 요약 & 근거 구절
-            _SectionHeader(
-              title: AppStrings.communityDetailSummary,
-              subtitle: AppStrings.communityDetailSummaryCaption,
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    data.summary,
-                    style: AppText.aiMessage,
-                  ),
-                  if (conversation.evidenceLines.isNotEmpty) ...[
-                    const SizedBox(height: 14),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 12, vertical: 8),
-                      decoration: BoxDecoration(
-                        color: AppColors.input,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
+      body: PaperBackground(
+        child: SafeArea(
+          child: data.isLocked
+              ? LockedNotice(poemId: conversation.poemId)
+              : Center(
+                  // 태블릿에서는 가운데 한 폭으로
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(
+                        maxWidth: AppLayout.maxContentWidth),
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(
-                            Icons.check_circle_outline,
-                            size: 16,
-                            color: AppColors.confirmed,
+                          // 닉네임 (누르면 프로필) · 날짜
+                          Row(
+                            children: [
+                              Flexible(
+                                child: InkWell(
+                                  onTap: () =>
+                                      _openAuthorProfile(author.userId),
+                                  borderRadius: BorderRadius.circular(4),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 6),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Flexible(
+                                          child: Text(
+                                            author.nickname,
+                                            style: AppText.poemTitleSmall
+                                                .copyWith(fontSize: 26),
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.chevron_right,
+                                          size: 20,
+                                          color: AppColors.textSub,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                AppStrings.monthDay(conversation.createdAt),
+                                style: AppText.caption,
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            AppStrings.communityDetailEvidence(
-                                conversation.evidenceLines),
-                            style: AppText.evidenceTag,
+                          const SizedBox(height: 16),
+
+                          // 1. 처음 떠오른 낱말 (대화의 출발점)
+                          DetailSectionTitle(
+                              AppStrings.communityDetailFirstWord),
+                          Padding(
+                            padding: const EdgeInsets.only(left: 8),
+                            child: Row(
+                              children: [
+                                CircledWord(
+                                  word: conversation.firstWord,
+                                  large: true,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Text(
+                                    AppStrings.communityDetailFirstWordNote,
+                                    style: AppText.bodySub,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+
+                          // 2. 대화의 흐름 & 확인된 근거 — 오른쪽 위에 책 읽는 마스코트
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    DetailSectionTitle(
+                                        AppStrings.communityDetailSummary),
+                                    ConversationFlowCard(
+                                      summary: isEnglish
+                                          ? data.summaryEn
+                                          : data.summaryKo,
+                                      poem: poem,
+                                      evidenceLines:
+                                          conversation.evidenceLines,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              Positioned(
+                                right: 28,
+                                top: -58,
+                                child: IgnorePointer(
+                                  child: Image.asset(
+                                    AppImages.mascotReading,
+                                    width: 66,
+                                    errorBuilder: (context, error, stack) =>
+                                        const SizedBox.shrink(),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 18),
+
+                          // 3. 끝에 남긴 해석 — 노트 위 손글씨 (남의 글이라 검은 잉크)
+                          DetailSectionTitle(
+                              AppStrings.communityDetailInterpretation),
+                          NoteSheet(
+                            child: Padding(
+                              padding:
+                                  const EdgeInsets.fromLTRB(12, 14, 10, 18),
+                              child: LinedNote(
+                                child: Text(
+                                  conversation.interpretation,
+                                  style: AppText.myHand
+                                      .copyWith(color: AppColors.poemInk),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+
+                          // 4. 대화 기록 — AI 질문과 쓴 사람의 답, 처음부터 끝까지.
+                          //    S05와 같은 모양 (질문은 테이프 메모지, 답은 손글씨) — 남의 글이라 검은 잉크
+                          DetailSectionTitle(
+                              AppStrings.communityDetailTranscript),
+                          if (conversation.conversation.isEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 8),
+                              child: Text(
+                                AppStrings.communityDetailTranscriptEmpty,
+                                style: AppText.caption,
+                              ),
+                            )
+                          else
+                            NoteSheet(
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(8, 12, 8, 16),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    for (final (i, message)
+                                        in conversation.conversation.indexed)
+                                      NoteChatMessage(
+                                        message: message,
+                                        isMine: false,
+                                        memoOnRight: conversation.conversation
+                                            .take(i)
+                                            .where((m) => !m.isUser)
+                                            .length
+                                            .isOdd,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          const SizedBox(height: 28),
+
+                          // 공감 버튼 (정렬에 쓰이지 않는 순수한 공감)
+                          Center(
+                            child: OutlinedButton.icon(
+                              onPressed:
+                                  _isSavingEmpathy ? null : _toggleEmpathy,
+                              icon: Icon(
+                                _hasEmpathized
+                                    ? Icons.favorite
+                                    : Icons.favorite_border,
+                                size: 20,
+                                color: AppColors.accent,
+                              ),
+                              label: Text(
+                                AppStrings.communityDetailEmpathyCount(
+                                    empathyCount),
+                                style: AppText.bodyStrong.copyWith(
+                                  color: AppColors.poemInk,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                minimumSize: const Size(170, 48),
+                                backgroundColor: _hasEmpathized
+                                    ? AppColors.accentBg
+                                    : AppColors.input,
+                                side: const BorderSide(
+                                  color: AppColors.poemInk,
+                                  width: 1.4,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 28, vertical: 12),
+                                shape: const StadiumBorder(),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Center(
+                            child: Text(
+                              AppStrings.communityDetailEmpathyNote,
+                              style: AppText.caption,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 24),
-
-            // 3. 최종 해석
-            _SectionHeader(
-              title: AppStrings.communityDetailInterpretation,
-              subtitle: AppStrings.communityDetailInterpretationCaption,
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: AppColors.accentBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                    color: AppColors.accent.withValues(alpha: 0.3)),
-              ),
-              child: Text(
-                conversation.interpretation,
-                style: AppText.interpretationSmall,
-              ),
-            ),
-            const SizedBox(height: 32),
-
-            // 공감 버튼 (정렬에 쓰이지 않는 순수한 공감)
-            Center(
-              child: OutlinedButton.icon(
-                onPressed: _isSavingEmpathy ? null : _toggleEmpathy,
-                icon: Icon(
-                  _hasEmpathized ? Icons.favorite : Icons.favorite_border,
-                  size: 20,
-                  color: _hasEmpathized ? AppColors.accent : AppColors.textSub,
-                ),
-                label: Text(
-                  AppStrings.communityDetailEmpathyCount(empathyCount),
-                  style: AppText.badgeCount.copyWith(
-                    color:
-                        _hasEmpathized ? AppColors.accent : AppColors.textSub,
                   ),
                 ),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  backgroundColor:
-                      _hasEmpathized ? AppColors.accentBg : AppColors.card,
-                  side: BorderSide(
-                    color: _hasEmpathized ? AppColors.accent : AppColors.border,
-                  ),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: Text(
-                AppStrings.communityDetailEmpathyNote,
-                style: AppText.lineNumber,
-              ),
-            ),
-            const SizedBox(height: 32),
-          ],
         ),
       ),
-    );
-  }
-}
-
-class _SectionHeader extends StatelessWidget {
-  const _SectionHeader({required this.title, required this.subtitle});
-
-  final String title;
-  final String subtitle;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Text(
-          title,
-          style: AppText.cardTitle,
-        ),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            subtitle,
-            style: AppText.caption,
-          ),
-        ),
-      ],
     );
   }
 }

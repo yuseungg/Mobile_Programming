@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -9,9 +10,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/features/intro/intro_screen.dart';
 import 'package:yeobaek/app/router.dart';
 import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/fakes/fake_reading_repository.dart';
 import 'package:yeobaek/data/fakes/fake_store.dart';
+import 'package:yeobaek/data/firestore/converters.dart';
 import 'package:yeobaek/data/models/poem.dart';
 import 'package:yeobaek/data/models/public_conversation.dart';
 import 'package:yeobaek/data/models/reading.dart';
@@ -20,11 +23,12 @@ import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/chat/chat_screen.dart';
 import 'package:yeobaek/features/compare/comparison_screen.dart';
 import 'package:yeobaek/features/home/home_screen.dart';
+import 'package:yeobaek/features/reading/reading_note_widgets.dart';
 import 'package:yeobaek/features/reading/reading_screen.dart';
 import 'package:yeobaek/features/save/pending_saves.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/main.dart';
-import 'package:yeobaek/shared/widgets/poem_view.dart';
+import 'package:yeobaek/shared/widgets/app_loading.dart';
 import 'package:yeobaek/writers/summary_writer.dart';
 
 // 테스트용: S04 멈춤 표시 저장만 실패하는 저장소
@@ -46,7 +50,7 @@ class _SlowSaveReadingRepository extends FakeReadingRepository {
   final Completer<void> gate;
 
   @override
-  Future<String?> saveInterpretation(String userId, Reading reading, {required String? summary}) async {
+  Future<String?> saveInterpretation(String userId, Reading reading, {required ({String ko, String en})? summary}) async {
     await gate.future;
     return super.saveInterpretation(userId, reading, summary: summary);
   }
@@ -75,12 +79,22 @@ class _OfflineReadingRepository extends FakeReadingRepository {
   }
 }
 
+// 테스트용: 오프라인에서 처음 여는 시처럼 내 기록 불러오기만 실패하는 저장소
+class _LoadFailsReadingRepository extends FakeReadingRepository {
+  _LoadFailsReadingRepository(super.store);
+
+  @override
+  Future<Reading?> fetchReading(String userId, String poemId) async {
+    throw Exception('client is offline');
+  }
+}
+
 // 테스트용: 네트워크 끊긴 것처럼 저장만 실패하는 저장소
 class _NetworkDownReadingRepository extends FakeReadingRepository {
   _NetworkDownReadingRepository(super.store);
 
   @override
-  Future<String?> saveInterpretation(String userId, Reading reading, {required String? summary}) async {
+  Future<String?> saveInterpretation(String userId, Reading reading, {required ({String ko, String en})? summary}) async {
     throw Exception('network');
   }
 }
@@ -104,11 +118,19 @@ void main() {
     await tester.pump(IntroScreen.autoAdvanceDelay);
     await tester.pumpAndSettle();
 
-    //오늘의 시는 날마다 바뀌어서 목록에서 서시 고름
-    final seosiTile = find.widgetWithText(ListTile,'서시');
+    //오늘의 시는 날마다 바뀌어서 책장에서 서시 고름 (노트 디자인 11/28 — 시 목록이 책장으로 바뀜)
+    final seosiTile = find.byKey(const ValueKey('home-book-seosi'));
     await tester.scrollUntilVisible(seosiTile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(seosiTile); // 책 윗부분만 보여도 멈춰서, 가운데까지 끌어옴
+    await tester.pumpAndSettle();
 
+    // 서시는 가짜 데이터에 대화 · 저장한 해석이 있어서 이어 읽기 / 초기화 고르는 창이 뜸
+    // → 초기화하고 처음부터 (11/25 회의)
     await tester.tap(seosiTile);
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, AppStrings.homeReset));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, AppStrings.homeReset));
     await tester.pumpAndSettle();
 
     expect(find.text('12명'), findsNothing);
@@ -116,19 +138,26 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('13명'), findsOneWidget); // 다른 사람 12 + 나
 
-    // 서시는 가짜 데이터에 '부끄러움'으로 시작한 대화가 있어서 첫 낱말은 못 고치고 버튼이 '대화 이어 하기'
-    await tester.scrollUntilVisible(
-      find.text('대화 이어 하기'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.tap(find.text('대화 이어 하기'));
+    // 초기화해서 첫 낱말 칸이 비어 있고 새로 씀
+    await tester.scrollUntilVisible(find.text('이 낱말로 대화 시작'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.enterText(find.byType(TextField), '별');
+    await tester.pump();
+    await tester.tap(find.text('이 낱말로 대화 시작'));
+    await tester.pumpAndSettle();
+    await tester.pump(const Duration(seconds: 1)); // 가짜 에이전트 첫 질문 (700ms)
     await tester.pumpAndSettle();
 
-    // 첫 낱말은 대화 시작한 그대로 (S05가 여기서 꺼내 씀)
+    // 첫 낱말은 새로 쓴 걸로 (S05가 여기서 꺼내 씀)
     Reading? reading = await Repositories.reading.fetchReading(FakeData.myUserId, 'seosi');
-    expect(reading!.firstWord, '부끄러움');
+    expect(reading!.firstWord, '별');
     expect(reading.markedLines, contains(2));
+
+    // 새 대화라 내가 한 말이 있어야 S06 초안이 생김
+    await tester.enterText(find.byType(TextField), '별이 바람에 스치는 게 마음에 남음');
+    await tester.pump(); // 글자 들어가야 보내기 버튼이 켜짐
+    await tester.tap(find.text('보내기'));
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('내 해석 정리하기'));
     await tester.pumpAndSettle();
@@ -212,9 +241,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('지금까지 12일 시를 읽었어요'), findsOneWidget);
 
-    Finder seosiTile = find.widgetWithText(ListTile, '서시');
-    await tester.scrollUntilVisible(seosiTile, 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(seosiTile);
+    // 대화한 시는 고르는 창이 먼저 떠서 처음 읽는 시로
+    Finder poemTile = find.byKey(const ValueKey('home-book-bomgoyangi'));
+    await tester.scrollUntilVisible(poemTile, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(poemTile);
+    await tester.pumpAndSettle();
+    await tester.tap(poemTile);
     await tester.pumpAndSettle();
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -249,8 +281,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('저장하기'));
     // S07(D)은 불러오는 동안 스피너가 계속 돌아서 settle 말고 저장 끝날 만큼만 기다림
@@ -265,7 +297,9 @@ void main() {
       }
     }
     expect(mine, isNotNull);
-    expect(mine!.summary.trim().isNotEmpty, true);
+    // 화면은 한국어여도 요약은 한국어 · 영어 두 벌이 다 생김 (키 없는 테스트라 사실 문장)
+    expect(mine!.summaryKo, contains('에서 시작'));
+    expect(mine.summaryEn, startsWith('A conversation that began with'));
   });
 
   testWidgets('대조 연 뒤에도 비공개였으면 공개로 바꿔 저장됨', (tester) async {
@@ -279,7 +313,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.saveLockedNotice), findsOneWidget);
 
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('저장하기'));
     await tester.pump();
@@ -292,12 +326,12 @@ void main() {
   testWidgets('이미 공개한 시는 공개 못 되돌리고 이유 보여줌', (tester) async {
     Reading reading = (await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!;
     await Repositories.reading.saveInterpretation(FakeData.myUserId,
-        reading.copyWith(interpretation: '이별', isPublic: true), summary: '요약');
+        reading.copyWith(interpretation: '이별', isPublic: true), summary: (ko: '요약', en: 'Summary'));
 
     await tester.pumpWidget(const MaterialApp(home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
 
-    SwitchListTile toggle = tester.widget(find.byType(SwitchListTile));
+    CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
     expect(toggle.onChanged, isNull);
     expect(find.text(AppStrings.savePublicFixed), findsOneWidget);
   });
@@ -307,15 +341,26 @@ void main() {
     return const MaterialApp(onGenerateRoute: AppRouter.onGenerateRoute, home: HomeScreen());
   }
 
-  testWidgets('대화하다 멈춘 시는 홈 이어 읽기에 뜨고 누르면 바로 대화로', (tester) async {
+  // 노트 디자인(11/28): 따로 있던 「이어 읽기」 목록은 책장으로 합침 — 대화 중인 시는 책에 리본,
+  // 누르면 고르는 창에 어디서 시작했는지가 뜨고 「이어 읽기」로 바로 대화
+  testWidgets('대화하다 멈춘 시는 책장에서 리본이 달리고, 누르면 첫 낱말을 보여 주고 바로 대화로', (tester) async {
     await tester.pumpWidget(homeApp());
     await tester.pumpAndSettle();
 
-    expect(find.text('이어 읽기'), findsOneWidget);
-    Finder tile = find.widgetWithText(ListTile, '‘이별’에서 시작한 대화를 이어 가요'); // 진달래꽃
-    expect(tile, findsOneWidget);
+    Finder book = find.byKey(const ValueKey('home-book-jindallae'));
+    await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(book); // 책 윗부분만 보여도 멈춰서, 가운데까지 끌어옴
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(book).label,
+      contains('‘이별’에서 시작한 대화를 이어 가요'),
+    );
 
-    await tester.tap(tile);
+    await tester.tap(book);
+    await tester.pumpAndSettle();
+    expect(find.text('‘이별’에서 시작한 대화를 이어 가요'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(FilledButton, '이어 읽기'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(ChatScreen), findsOneWidget);
@@ -335,14 +380,18 @@ void main() {
     expect(find.text('이 낱말로 대화 시작'), findsOneWidget);
   });
 
-  testWidgets('저장하고 나면 이어 읽기에서 빠짐', (tester) async {
+  testWidgets('저장하고 나면 책에 읽음 도장이 찍힘', (tester) async {
     Reading? reading = await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae');
     await Repositories.reading.saveInterpretation(FakeData.myUserId,
         reading!.copyWith(interpretation: '보내는 사람이 끝까지 꽃을 뿌리는 게 마음에 걸림'), summary: null);
 
     await tester.pumpWidget(homeApp());
     await tester.pumpAndSettle();
-    expect(find.text('이어 읽기'), findsNothing);
+    Finder book = find.byKey(const ValueKey('home-book-jindallae'));
+    await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    // 저장한 시는 리본에 「읽음」 도장, 대화 중이라는 말은 빠짐
+    expect(find.descendant(of: book, matching: find.text('읽음')), findsOneWidget);
+    expect(tester.getSemantics(book).label, isNot(contains('이어 가요')));
   });
 
   //AI
@@ -413,6 +462,39 @@ void main() {
     expect(after.interpretation, '꽃을 밟고 가라는 말이 오히려 붙잡는 말 같음');
   });
 
+  test('공개 저장 보관분은 한/영 요약을 같이 들고 다시 저장함', () async {
+    Reading? reading = await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae');
+    await keepPendingSave(FakeData.myUserId,
+        reading!.copyWith(interpretation: '꽃을 밟고 가라는 말이 오히려 붙잡는 말 같음', isPublic: true),
+        (ko: '한국어 요약', en: 'English summary'));
+    expect(await retryPendingSaves(), 1);
+
+    List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem('jindallae');
+    PublicConversation mine = list.firstWhere((c) => c.userId == FakeData.myUserId);
+    expect(mine.summaryKo, '한국어 요약');
+    expect(mine.summaryEn, 'English summary');
+  });
+
+  test('예전 버전이 요약 하나로 보관한 공개 저장도 안 버리고 다시 저장함', () async {
+    Reading? reading = await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae');
+    // 예전 버전 보관 모양: 요약이 'summary' 하나
+    SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.setString('pendingSaves', jsonEncode([
+      {
+        'userId': FakeData.myUserId,
+        'poemId': 'jindallae',
+        'reading': readingToDoc(reading!.copyWith(interpretation: '꽃을 밟고 가라는 말이 오히려 붙잡는 말 같음', isPublic: true)),
+        'summary': '예전 요약',
+      }
+    ]));
+    expect(await retryPendingSaves(), 1);
+
+    List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem('jindallae');
+    PublicConversation mine = list.firstWhere((c) => c.userId == FakeData.myUserId);
+    expect(mine.summaryKo, '예전 요약');
+    expect(mine.summaryEn, '예전 요약');
+  });
+
   //AI
   testWidgets('S04 멈춤 저장 실패하면 화면 되돌리고 안내', (tester) async {
     Repositories.reading = _MarkFailsReadingRepository(FakeStore());
@@ -420,7 +502,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // 봄은 고양이로다 1행은 멈춘 사람 3명. 멈춘 행이 되면 그 줄에 '3명'이 보임
-    Finder firstLine = find.descendant(of: find.byType(PoemView), matching: find.byType(InkWell)).first;
+    Finder firstLine = find.byType(NotePoemLine).first; // 노트 디자인(11/28) — 노트의 시 한 줄
     await tester.tap(firstLine);
     await tester.pump();
     expect(find.text('3명'), findsOneWidget); // 저장 기다리기 전에 먼저 표시
@@ -441,10 +523,13 @@ void main() {
     await tester.tap(find.text(AppStrings.saveButton));
     await tester.pump();
 
-    SwitchListTile toggle = tester.widget(find.byType(SwitchListTile));
+    CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
     expect(toggle.onChanged, isNull);
     TextField field = tester.widget(find.byType(TextField));
     expect(field.readOnly, true);
+    // 저장 중이라는 게 보여야 함 (단추만 꺼져 있으면 멈춘 줄 앎)
+    expect(find.byType(AppLoading), findsOneWidget);
+    expect(find.text(AppStrings.saveSaving), findsOneWidget);
 
     gate.complete();
     await tester.pump(const Duration(milliseconds: 500));
@@ -467,6 +552,30 @@ void main() {
     expect(find.byType(ChatScreen), findsNothing);
   });
 
+  testWidgets('S04 기록 못 불러오면 안내만 뜨고 첫 낱말 칸 · 버튼 안 보임, 다시 시도하면 불러옴', (tester) async {
+    // 화면 끝까지 한 번에 그려지게 길게 (스크롤 밖은 안 그려져서 없는 걸 못 확인함)
+    tester.view.physicalSize = const Size(800, 3000);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    FakeStore store = FakeStore();
+    Repositories.reading = _LoadFailsReadingRepository(store);
+    await tester.pumpWidget(const MaterialApp(home: ReadingScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.noticeUnavailable), findsOneWidget);
+    expect(find.image(const AssetImage(AppImages.mascotError)), findsOneWidget); // 갸웃하는 병아리
+
+    // 진달래꽃은 하던 대화가 있는데 못 불러옴. 처음 읽는 시처럼 「대화 시작하기」가 뜨면 안 됨
+    expect(find.byType(TextField), findsNothing);
+    expect(find.text(AppStrings.readingStartChat), findsNothing);
+
+    // 네트워크 돌아옴
+    Repositories.reading = FakeReadingRepository(store);
+    await tester.tap(find.text(AppStrings.noticeUnavailableAction));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.noticeUnavailable), findsNothing);
+    expect(find.text(AppStrings.readingContinueChat), findsOneWidget); // 하던 대화 불러옴
+  });
+
   testWidgets('홈 내 기록 못 불러오면 안내 뜨고 다시 시도하면 불러옴', (tester) async {
     FakeStore store = FakeStore();
     Repositories.reading = _OfflineReadingRepository(store);
@@ -479,7 +588,10 @@ void main() {
     await tester.tap(find.text(AppStrings.noticeUnavailableAction));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.noticeUnavailable), findsNothing);
-    expect(find.text(AppStrings.homeContinueTitle), findsOneWidget); // 진달래꽃 하던 대화
+    // 진달래꽃 하던 대화 — 노트 디자인(11/28)부터는 책장의 그 책에 리본 + 읽어 주기 설명
+    Finder book = find.byKey(const ValueKey('home-book-jindallae'));
+    await tester.scrollUntilVisible(book, 200, scrollable: find.byType(Scrollable).first);
+    expect(tester.getSemantics(book).label, contains(AppStrings.homeContinueSubtitle('이별')));
   });
 
   testWidgets('대화한 시는 S04 첫 낱말 못 고치고 안내 보여줌', (tester) async {
@@ -530,14 +642,14 @@ void main() {
         home: SaveScreen(poemId: 'jindallae', summaryWriter: _ThrowingSummaryWriter())));
     await tester.pumpAndSettle();
 
-    await tester.scrollUntilVisible(find.byType(SwitchListTile), 200, scrollable: find.byType(Scrollable).first);
-    await tester.tap(find.byType(SwitchListTile));
+    await tester.scrollUntilVisible(find.byType(CheckboxListTile), 200, scrollable: find.byType(Scrollable).first);
+    await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text(AppStrings.saveButton));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
 
     List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem('jindallae');
-    expect(list.where((c) => c.userId == FakeData.myUserId && c.summary.trim().isNotEmpty), isNotEmpty);
+    expect(list.where((c) => c.userId == FakeData.myUserId && c.summaryKo.trim().isNotEmpty && c.summaryEn.trim().isNotEmpty), isNotEmpty);
   });
 }

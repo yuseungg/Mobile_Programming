@@ -1,8 +1,8 @@
-// S06 정리 · 저장 — 주인: B
+// S06 정리 · 저장 — 주인: B (노트 디자인 화면: C, save_note_widgets)
 // 저장 뒤 S07로 갈 땐 앞 화면 다 닫음 (대조 연 뒤엔 못 고쳐서 돌아오면 안 됨)
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
+import '../../app/language.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
@@ -13,8 +13,12 @@ import '../../data/repositories.dart';
 import '../../writers/fake_summary_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
+import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/language_toggle.dart';
+import '../../shared/widgets/note_buttons.dart';
+import '../../shared/widgets/paper_background.dart';
 import 'pending_saves.dart';
+import 'save_note_widgets.dart';
 
 class SaveScreen extends StatefulWidget {
   const SaveScreen({super.key, required this.poemId, this.summaryWriter, this.draftWriter});
@@ -69,8 +73,9 @@ class _SaveScreenState extends State<SaveScreen> {
     if (pending != null) {
       // 저장 실패해서 보관해 둔 해석이 제일 최신
       text = pending.interpretation;
-    } else if (loaded.isSaved) {
+    } else if (loaded.isSaved && loaded.interpretation.isNotEmpty) {
       // 이미 저장한 해석 있으면 그거 보여줌
+      // (홈에서 초기화한 시는 저장은 돼 있어도 해석이 비어서 아래로 감)
       text = loaded.interpretation;
     } else {
       // 없으면 대화에서 내가 한 말만 모아서 칸에 먼저 넣어 두고 모델이 다듬음
@@ -110,8 +115,9 @@ class _SaveScreenState extends State<SaveScreen> {
     });
     SummaryText? result;
     try {
+      // 초안은 지금 보는 언어로 (#67부터 language 필수)
       result = await writer.write(SummaryRequest(poemId: widget.poemId, firstWord: loaded.firstWord,
-              conversation: loaded.conversation, interpretation: ''))
+              conversation: loaded.conversation, interpretation: '', language: appLanguage.value))
           .timeout(const Duration(seconds: 10));
     } catch (e) {
       result = null;
@@ -158,22 +164,22 @@ class _SaveScreenState extends State<SaveScreen> {
     Reading toSave = base.copyWith(interpretation: _interpretationController.text.trim(), isPublic: _isPublic);
 
     // 공개일 때만 D 요약기로 요약 만듦 (실패해도 예외 안 던지고 대신 문장 줌)
-    // 비공개면 요약 안 씀
-    String? summary;
+    // 한국어 · 영어 두 벌을 동시에 만듦 — 보는 사람이 고른 KR / EN으로 보여 줌
+    // (하나씩 만들면 저장이 두 배로 오래 걸림). 비공개면 요약 안 씀
+    ({String ko, String en})? summary;
     if (_isPublic) {
-      SummaryRequest request = SummaryRequest(poemId: widget.poemId, firstWord: toSave.firstWord,
-          conversation: toSave.conversation, interpretation: toSave.interpretation);
-      // 요약기는 원래 안 던지지만 혹시 새면 _isSaving이 안 풀려서 화면이 통째로 잠김
-      // 요약 때문에 저장 못 하면 안 되니까 사실 문장으로 대신함
-      SummaryText result;
+      // 요약기는 한 번만 만들어서 두 벌에 같이 씀 (만들 때 설정을 읽어서, 따로 만들면 두 번 읽음)
+      SummaryWriter writer;
       try {
-        SummaryWriter writer =
-            widget.summaryWriter ?? await createSummaryWriter();
-        result = await writer.write(request);
+        writer = widget.summaryWriter ?? await createSummaryWriter();
       } catch (e) {
-        result = await const FakeSummaryWriter().write(request);
+        writer = const FakeSummaryWriter();
       }
-      summary = result.text;
+      List<String> written = await Future.wait([
+        _writeSummary(writer, toSave, AppLanguage.ko),
+        _writeSummary(writer, toSave, AppLanguage.en),
+      ]);
+      summary = (ko: written[0], en: written[1]);
     }
 
     try {
@@ -208,6 +214,20 @@ class _SaveScreenState extends State<SaveScreen> {
     );
   }
 
+  // 요약 한 벌 쓰기. 요약기는 원래 안 던지지만 혹시 새면 _isSaving이 안 풀려서 화면이 통째로 잠김
+  // 요약 때문에 저장 못 하면 안 되니까 사실 문장으로 대신함
+  Future<String> _writeSummary(SummaryWriter writer, Reading toSave, AppLanguage language) async {
+    SummaryRequest request = SummaryRequest(poemId: widget.poemId, firstWord: toSave.firstWord,
+        conversation: toSave.conversation, interpretation: toSave.interpretation, language: language);
+    SummaryText result;
+    try {
+      result = await writer.write(request);
+    } catch (e) {
+      result = await const FakeSummaryWriter().write(request);
+    }
+    return result.text;
+  }
+
   void _showMessage(String message) {
     if (!mounted) {
       return;
@@ -221,111 +241,134 @@ class _SaveScreenState extends State<SaveScreen> {
   @override
   Widget build(BuildContext context) {
     final poem = FakeData.poemById(widget.poemId);
-    List<int> evidenceLines = [];
-    if (_reading != null) {
-      evidenceLines = _reading!.evidenceLines;
-    }
+    // #71 전에 저장된 기록은 행 번호가 옛 기준이라 시보다 클 수 있다 (서시는 10행 → 9행).
+    // 없는 행을 그리면 RangeError로 화면이 멈추므로 시 안의 행만 쓴다.
+    final evidenceLines = [
+      for (final lineNo in _reading?.evidenceLines ?? const <int>[])
+        if (lineNo >= 1 && lineNo <= poem.lines.length) lineNo,
+    ];
+    // 비어 있어도 노트 줄을 이만큼은 보여 줌 — 태블릿(960)이면 9줄쯤, 폰이면 4~6줄
+    final minLines =
+        (MediaQuery.sizeOf(context).height * 0.34 / AppText.noteLineHeight)
+            .floor()
+            .clamp(4, 12);
 
+    // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
     return Scaffold(
-      backgroundColor: AppColors.background,
+      extendBodyBehindAppBar: true,
+      backgroundColor: Colors.transparent,
       appBar: AppBar(
-        title: Text(AppStrings.saveTitle),
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent,
+        title: Text.rich(
+          TextSpan(
+            children: [
+              TextSpan(text: AppStrings.saveTitle, style: AppText.screenTitle),
+              TextSpan(
+                text: '   ${AppStrings.readingAppBarTitle(poem.author, poem.title)}',
+                style: AppText.bodySub,
+              ),
+            ],
+          ),
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: const [LanguageToggle()],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Text(
-            _isLocked
-                ? AppStrings.saveLockedNotice
-                : _isDrafting
-                    ? AppStrings.saveDrafting
-                    : _modelDraft != null ? AppStrings.saveDraftWrittenNotice : AppStrings.saveDraftNotice,
-            style: AppText.bodySub,
-          ),
-          if (_isDrafting) ...[
-            const SizedBox(height: 8),
-            const LinearProgressIndicator(),
-          ],
-          const SizedBox(height: 16),
-          TextField(
-            controller: _interpretationController,
-            // 초안 쓰는 동안 고치면 초안 올 때 덮여서 막음
-            readOnly: _isLocked || _isSaving || _isDrafting,
-            maxLength: 500,
-            // 웹 기본값은 한글 조합 중엔 제한을 풀어서 500자 넘어감
-            maxLengthEnforcement:MaxLengthEnforcement.enforced, //AI
-
-            minLines: 6,
-            maxLines: null,
-            onChanged: (_) => setState(() {}),
-            style: AppText.interpretationLarge,
-            decoration: const InputDecoration(
-              filled: true,
-              fillColor: AppColors.card,
-              border: OutlineInputBorder(),
-            ),
-          ),
-          // 근거 행 없으면 제목이랑 위 여백까지 통째로 숨김 (제목만 덩그러니 남았음)
-          if (evidenceLines.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Text(
-              AppStrings.saveEvidenceLabel,
-              style: AppText.label,
-            ),
-            for (final lineNo in evidenceLines)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Row(
-                  children: [
-                    Container(width: 20, height: 2, color: AppColors.confirmed),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        poem.lineAt(lineNo),
-                        style: AppText.poemQuote,
+      body: PaperBackground(
+        child: Stack(
+          children: [
+            SafeArea(
+              child: Center(
+                // 태블릿에서는 가운데 한 폭으로
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                          children: [
+                            Text(
+                              _isLocked
+                                  ? AppStrings.saveLockedNotice
+                                  : _isDrafting
+                                      ? AppStrings.saveDrafting
+                                      : _modelDraft != null ? AppStrings.saveDraftWrittenNotice : AppStrings.saveDraftNotice,
+                              style: AppText.bodySub,
+                            ),
+                            if (_isDrafting) ...[
+                              const SizedBox(height: 8),
+                              const LinearProgressIndicator(color: AppColors.poemInk, backgroundColor: AppColors.highlighter),
+                            ],
+                            // 근거 행 없으면 쪽지를 통째로 숨김 (제목만 덩그러니 남았음)
+                            if (evidenceLines.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              EvidenceSlip(poem: poem, lines: evidenceLines),
+                            ],
+                            const SizedBox(height: 18),
+                            InterpretationNote(
+                              controller: _interpretationController,
+                              // 초안 쓰는 동안 고치면 초안 올 때 덮여서 막음
+                              readOnly: _isLocked || _isSaving || _isDrafting,
+                              minLines: minLines,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                      // 공개 · 저장은 화면 아래 고정 (화면설계 PDF)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
+                            // 공개는 못 되돌림 — 이유를 아래에 적어 둠
+                            PublicCheck(
+                              value: _isPublic,
+                              fixed: _wasPublic,
+                              // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
+                              onChanged: (_wasPublic || _isSaving)
+                                  ? null
+                                  : (value) => setState(() => _isPublic = value),
+                            ),
+                            const SizedBox(height: 8),
+                            // 형광펜 「저장하기」 (속은 FilledButton) — 가운데 한 토막
+                            Center(
+                              child: SizedBox(
+                                width: 280,
+                                child: HighlighterButton(
+                                  label: AppStrings.saveButton,
+                                  // 모델 초안 그대로면 못 누름. 한 글자라도 고쳐야 내 문장
+                                  onPressed: (_interpretationController.text.trim().isEmpty || _isSaving || _isDrafting
+                                          || _interpretationController.text.trim() == _modelDraft)
+                                      ? null
+                                      : _save,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              AppStrings.saveLockNotice,
+                              textAlign: TextAlign.center,
+                              style: AppText.caption,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-          ],
-          const SizedBox(height: 16),
-          // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
-          // 공개는 못 되돌림. 스위치 색이 그대로라 안 눌리는 걸로 보여서 이유 적어 둠
-          SwitchListTile(
-            title: Text(AppStrings.savePublicLabel),
-            subtitle: Text(_wasPublic ? AppStrings.savePublicFixed : AppStrings.savePublicCaption),
-            value: _isPublic,
-            // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
-            onChanged: (_wasPublic || _isSaving) ? null : (value) => setState(() => _isPublic = value),
-          ),
-        ],
-      ),
-      // 저장 버튼은 화면 아래 고정 (화면설계 PDF)
-      bottomNavigationBar: SafeArea(
-        minimum: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            FilledButton(
-              // 잠금을 여는 버튼은 와인색 (화면설계 PDF)
-              style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
-              // 모델 초안 그대로면 못 누름. 한 글자라도 고쳐야 내 문장
-              onPressed: (_interpretationController.text.trim().isEmpty || _isSaving || _isDrafting
-                      || _interpretationController.text.trim() == _modelDraft)
-                  ? null
-                  : _save,
-              child: Text(AppStrings.saveButton),
             ),
-            const SizedBox(height: 8),
-            Text(
-              AppStrings.saveLockNotice,
-              textAlign: TextAlign.center,
-              style: AppText.caption,
-            ),
+            // 저장 중엔 화면을 덮고 마스코트 (요약 쓰느라 길면 수십 초라 단추만 꺼 두면 멈춘 줄 앎)
+            // S07 로딩도 같은 마스코트라 저장 → 대조가 한 번에 이어져 보임
+            if (_isSaving)
+              Positioned.fill(
+                child: ColoredBox(
+                  color: AppColors.background.withValues(alpha: 0.9),
+                  child: Center(child: AppLoading(message: AppStrings.saveSaving)),
+                ),
+              ),
           ],
         ),
       ),

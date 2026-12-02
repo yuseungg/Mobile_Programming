@@ -69,12 +69,23 @@ flutter:
     # 마스코트 — 로딩 화면에서 앉아 책을 읽는 16장 (lib/shared/widgets/app_loading.dart)
     # 한 장만 빠져도 그 장에서 넘김이 끊긴다 (test/shared/app_loading_test.dart가 지킨다)
     - assets/mascot/
-    # 테마 이미지 — 머리 띠 · 마스코트 · 로고 · 질감 · 선반 (계절 테마)
+    # 테마 이미지 — 머리 띠 · 마스코트 · 로고 · 질감 · 선반 (계절 테마, 11/23)
     - assets/images/
+    # 노트 디자인 이미지 — 종이 · 햇빛 · 노트 · 포스트잇 · 책 · 리본 · 선반 · 마스코트
+    # (claude/여백-노트-디자인.md). 하위 폴더는 위 줄에 포함되지 않아 따로 적는다
+    - assets/images/note/
 
-  # 글꼴 — 명조는 시·사용자 해석·앱 이름, 고딕은 앱 UI (기획서 부록 B)
+  # 글꼴 — 노트 디자인: 시는 교보 손글씨(박도연), 내 글은 온글잎 범준필기체.
+  # 명조는 아직 노트 디자인으로 옮기지 않은 화면의 시, 고딕은 앱 UI.
   # 시 본문은 네트워크 없이 보여야 하므로 앱에 직접 넣는다.
+  # 손글씨 두 종은 파일 수정 · 재배포 금지 — 받은 그대로 둔다 (assets/fonts/LICENSE-handwriting.txt)
   fonts:
+    - family: KyoboHandwriting2020
+      fonts:
+        - asset: assets/fonts/KyoboHandwriting2020-pdy.ttf
+    - family: OwnglyphBeomjun
+      fonts:
+        - asset: assets/fonts/OwnglyphBeomjun-Regular.ttf
     - family: NanumMyeongjo
       fonts:
         - asset: assets/fonts/NanumMyeongjo-Regular.ttf

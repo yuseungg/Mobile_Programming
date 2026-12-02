@@ -15,7 +15,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(SignInScreen), findsOneWidget);
-    expect(find.text('여백'), findsOneWidget);
+    expect(find.text('여\n백'), findsOneWidget); // 세로로 쓴 앱 이름 (S01 11/30 시안)
     expect(find.text('구글로 시작하기'), findsOneWidget);
   });
 

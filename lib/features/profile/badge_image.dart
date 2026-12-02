@@ -20,7 +20,7 @@ class BadgeImage extends StatelessWidget {
 
   /// 이미지가 없을 때 쓰는 아이콘 (기획서: 서시 → 별, 진달래꽃 → 꽃,
   /// 봄은 고양이로다 → 고양이)
-  IconData get _fallbackIcon => switch (poemId) {
+  static IconData fallbackIconFor(String poemId) => switch (poemId) {
         'seosi' => Icons.star_rounded,
         'jindallae' => Icons.local_florist_rounded,
         'bomgoyangi' => Icons.pets_rounded,
@@ -30,22 +30,23 @@ class BadgeImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    // 노트 디자인 (11/30): 펠트 뱃지 그림을 동그라미 없이 그대로 (그림자도 그림에 있다)
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: AppColors.accentBg,
-        shape: BoxShape.circle,
-        border: Border.all(color: AppColors.border),
-      ),
-      child: ClipOval(
-        child: Image.asset(
-          assetPathFor(poemId),
-          width: size,
-          height: size,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) => Icon(
-            _fallbackIcon,
+      child: Image.asset(
+        assetPathFor(poemId),
+        width: size,
+        height: size,
+        fit: BoxFit.contain,
+        errorBuilder: (context, error, stackTrace) => Container(
+          decoration: BoxDecoration(
+            color: AppColors.accentBg,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Icon(
+            fallbackIconFor(poemId),
             size: size * 0.5,
             color: AppColors.accent,
           ),

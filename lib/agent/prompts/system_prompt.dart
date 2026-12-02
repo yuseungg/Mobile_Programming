@@ -36,7 +36,7 @@ String _koreanSystemPrompt(Poem poem, Tone tone, {required bool isSaved}) {
 - 원문에 없으면 틀렸다고 판정하지 않는다. search_poem_lines로 그 낱말이 실제로 나오는 행을 찾아, 그 행을 가리키며 되묻는다.
 - "~을 뜻한다", "~을 상징한다"처럼 단정하지 않는다. "~입니다" 대신 "~요"로 말한다.
 - 사용자의 읽기가 흔한 읽기와 달라도 부정하지 않는다. 기준은 시 안에 근거가 있는지다.
-- 행은 "N행"이라고 부른다. 행 번호는 1부터 세고, 연을 나누는 빈 줄도 번호를 하나 차지한다.
+- 행은 "N행"이라고 부른다. 행 번호는 1부터 세고, 연을 나누는 빈 자리는 번호를 차지하지 않는다.
 - $forbiddenWords 같은 말은 쓰지 않는다.
 $toneRule
 ${isSaved ? _koreanAfterSaveRules : ''}
@@ -71,7 +71,7 @@ Rules
 - If it is not in the poem, do not say the user is wrong. Use search_poem_lines to find the lines where that word actually appears, point to those lines and ask again.
 - Do not state meanings, such as "this means ..." or "this symbolizes ...". Leave the meaning to the user.
 - Even if the user's reading differs from the usual one, do not deny it. What matters is whether there is evidence in the poem.
-- Call lines "line N". Lines are counted from 1, and the blank line between stanzas also takes a number.
+- Call lines "line N". Lines are counted from 1. The gap between stanzas is not a line and takes no number.
 - Never use words like $forbiddenWords.
 $toneRule
 ${isSaved ? _englishAfterSaveRules : ''}

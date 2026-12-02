@@ -184,12 +184,12 @@ void main() {
   group('행 번호 읽기', () {
     test('영어 "line N" · "lines A and B"도 읽는다', () {
       expect(lineNosMentioned('What do you see in line 6?', seosi), [6]);
-      expect(lineNosMentioned('Lines 2 and 6, or line 10?', seosi), [2, 6, 10]);
-      expect(lineNosMentioned('lines 5, 10', seosi), [5, 10]);
+      expect(lineNosMentioned('Lines 2 and 6, or line 9?', seosi), [2, 6, 9]);
+      expect(lineNosMentioned('lines 5, 9', seosi), [5, 9]);
     });
 
-    test('시에 없는 행 · 빈 줄은 빼는 규칙은 같다', () {
-      expect(lineNosMentioned('line 99 and line 9', seosi), isEmpty); // 9행은 빈 줄
+    test('시에 없는 행은 빼는 규칙은 같다', () {
+      expect(lineNosMentioned('line 99 and line 10', seosi), isEmpty); // 서시는 9행까지다
     });
   });
 
@@ -204,7 +204,7 @@ void main() {
         conversation: [user("It's because of '별을 그리워하며', I don't know why.")],
       );
       expect(reply.text, contains("isn't in this poem"));
-      expect(reply.text, contains('lines 5 and 10'));
+      expect(reply.text, contains('lines 5 and 9'));
       expect(OutputGuard.check(reply.text).isPassed, isTrue, reason: reply.text);
     });
 

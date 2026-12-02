@@ -35,6 +35,10 @@ class AppStrings {
   static String get appName => _t('여백', 'Yeobaek');
   static String get appSubtitle =>
       _t('시 읽기 보조바퀴', 'Training wheels for reading poems');
+  /// 세로쓰기 제목 「여백」 옆 부제 (S01 · S13). 제목 「여백」은 앱 이름이라 번역하지 않고
+  /// 한글 그대로 쓴다 — KR은 한 글자씩 세로로, EN은 90도 돌려 위에서 아래로 읽힌다
+  static String get appVerticalSubtitle =>
+      _t('시 읽기 보조바퀴', 'Yeobaek · training wheels for reading poems');
   static String charCount(int count, int max) => '$count / $max';
   static String lineLabel(int lineNo) => _t('$lineNo행', 'Line $lineNo');
   static String lineList(List<int> lines) => _isEnglish
@@ -70,8 +74,7 @@ class AppStrings {
   static String get signInGoogleButton =>
       _t('구글로 시작하기', 'Continue with Google');
   static String get signInOr => _t('또는', 'or');
-  static String get signInNoAccount =>
-      _t('계정이 없다면', "Don't have an account?");
+  static String get signInNoAccount => _t('처음이라면', 'New here?');
   static String get signInGoToSignUp => _t('가입하기', 'Sign up');
 
   // ── S02 가입 ──────────────────────────────────
@@ -86,6 +89,11 @@ class AppStrings {
   static String get signUpPasswordHelper => _t(
         '영문 소문자와 숫자만 쓸 수 있어요',
         'Lowercase letters and numbers only',
+      );
+  /// 노트 디자인 (11/29) 비밀번호 칸 아래 한 줄 — 길이와 글자 규칙을 함께
+  static String get signUpPasswordRule => _t(
+        '6자 이상 · 영문 소문자와 숫자만 쓸 수 있어요',
+        'At least 6 · lowercase letters and numbers only',
       );
   static String get signUpPasswordConfirmLabel =>
       _t('비밀번호 확인', 'Confirm password');
@@ -157,11 +165,28 @@ class AppStrings {
         '‘$firstWord’에서 시작한 대화를 이어 가요',
         'Continue the conversation that began with ‘$firstWord’',
       );
+  // 대화한 시를 누르면 뜨는 선택 (이어 읽기는 homeContinueTitle 그대로 씀)
+  static String get homeReset => _t('초기화', 'Reset');
+  static String get homeResetMessage => _t(
+        '초기화하면 이전 대화와 저장한 해석이 모두 사라지고, 처음부터 다시 읽을 수 있어요.',
+        'Resetting removes your previous conversation and saved interpretation, so you can read this poem again from the start.',
+      );
+  static String get homeResetCancel => _t('취소', 'Cancel');
+  static String get homeResetFailed => _t(
+        '초기화하지 못했어요. 잠시 뒤에 다시 해 주세요.',
+        "Couldn't reset. Please try again in a moment.",
+      );
 
   // ── S04 읽기 ──────────────────────────────────
   static String readingAppBarTitle(String author, String title) =>
       _t('$author 「$title」', '$author, “$title”');
   static String readingAuthorYear(String author, int year) => '$author · $year';
+  // 노트 쪽 넘기기 (S04, C) — 모서리 단추 · 읽어 주기
+  static String get pageNext => _t('다음 쪽', 'Next page');
+  static String get pagePrevious => _t('앞 쪽', 'Previous page');
+  // 여러 쪽인 시에서 포스트잇 위에 — 다른 쪽에서 멈춘 줄도 있다는 걸 알게
+  static String readingMarkedCount(int count) =>
+      _t('멈춘 줄 $count', count == 1 ? '1 line marked' : '$count lines marked');
   static String get readingStopGuide => _t(
         '마음이 멈춘 줄을 눌러 보세요. 아무것도 안 눌러도 됩니다.',
         'Tap a line where your mind paused. You can also tap nothing.',
@@ -187,6 +212,7 @@ class AppStrings {
   static String chatTitle(String title) =>
       _t('$title — 읽는 중', '$title — reading');
   static String get chatHintButton => _t('힌트 더 주세요', 'Give me a hint');
+  static String get chatFullPoem => _t('시 전체', 'Full poem');
   static String get chatHintTitle => _t('시에서 찾아볼 것', 'Look for this in the poem');
   static String get chatSummarizeButton =>
       _t('내 해석 정리하기', 'Gather my interpretation');
@@ -195,11 +221,27 @@ class AppStrings {
   static String get chatStopButton => _t('중단', 'Stop');
   static String get chatResponding =>
       _t('질문을 고르는 중…', 'Choosing a question…');
+  // 힌트를 기다리는 동안 — 멈춘 게 아니라는 것을 보인다. 늦어지면 준비한 힌트로 대신한다
+  static String get chatHintWaiting =>
+      _t('시에서 실마리를 찾고 있어요…', 'Looking for a clue in the poem…');
+  static String get chatHintWaitingLong => _t(
+        '조금 걸리고 있어요. 늦어지면 준비해 둔 힌트를 보여 드릴게요.',
+        "This is taking a moment. If it runs late, you'll see a prepared hint.",
+      );
+  // 대화를 저장하지 못했을 때 — 조용히 넘어가면 대화가 날아가도 모른다
+  static String get chatSaveFailed => _t(
+        '대화를 저장하지 못했어요. 다음 말을 보낼 때 다시 저장할게요.',
+        "Couldn't save the conversation. We'll try again with your next message.",
+      );
+  static String get chatSaveBlocked => _t(
+        '대화를 아직 저장하지 못해 정리로 넘어갈 수 없어요. 연결을 확인하고 다시 눌러 주세요.',
+        "The conversation isn't saved yet, so you can't move on. Check your connection and tap again.",
+      );
 
   // ── S06 정리 · 저장 (B) ────────────────────────
   static String get saveTitle => _t('내 해석', 'My interpretation');
   static String get saveDraftNotice => _t(
-        '대화에서 나온 내 말을 모았습니다. 고쳐서 저장하세요 — 저장하는 문장은 당신 것이어야 합니다.',
+        '대화에서 내가 한 말만 모았어요. 내 문장이 되도록 고쳐 쓰고 저장하세요.',
         'We gathered your own words from the conversation. Edit them and save — the sentences you save should be yours.',
       );
   static String get saveDrafting => _t(
@@ -211,19 +253,20 @@ class AppStrings {
         'AI tidied only your own words into this draft. Edit it into your own sentences to save.',
       );
   static String get saveEvidenceLabel =>
-      _t('내가 근거로 삼은 구절', 'Lines I based it on');
+      _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
-      _t('대화를 모두의 대화에 공개', 'Share this conversation in Conversations');
+      _t('모두의 대화에 공개하기', 'Share in Conversations');
+  // 공개하면 대화 전체 · 요약 · 해석이 올라간다 (S09 3 · 4번) — 동의하는 범위라 그대로 적는다
   static String get savePublicCaption => _t(
-        'AI가 대화에서 의미 있는 내용만 뽑아 닉네임과 함께 올립니다',
-        'AI picks out the meaningful parts and posts them with your nickname',
+        '대화 전체와 요약, 해석을 닉네임과 함께 올립니다',
+        'Your whole conversation, a summary and your interpretation are posted with your nickname',
       );
   static String get savePublicFixed => _t(
         '이미 공개한 대화는 되돌릴 수 없어요.',
         "A conversation you've shared can't be unshared.",
       );
   static String get saveLockNotice => _t(
-        '저장한 뒤에야 전문가 해석과 다른 사람의 대화가 열립니다.',
+        '저장해야 전문가 해석과 다른 사람의 대화가 열려요.',
         "Expert interpretations and others' conversations open only after you save.",
       );
   static String get saveButton => _t('저장하기', 'Save');
@@ -233,6 +276,8 @@ class AppStrings {
       );
   static String get saveFailed =>
       _t('저장하지 못했어요. 다시 눌러 주세요.', "Couldn't save. Please tap again.");
+  // 저장 누르고 S07 열리기 전까지 S06을 덮는 마스코트 아래 한 줄
+  static String get saveSaving => _t('해석을 저장하고 있어요', 'Saving your interpretation');
   static String get saveKeptForLater => _t(
         '지금은 저장하지 못해서 기기에 보관해 뒀어요. 다음에 앱을 열면 다시 저장할게요.',
         "Couldn't save right now, so it's kept on this device. We'll save it next time you open the app.",
@@ -243,11 +288,22 @@ class AppStrings {
   // ── S07 대조 (D) ──────────────────────────────
   static String comparisonTitle(String poemTitle) =>
       _t('$poemTitle — 대조', '$poemTitle — comparison');
+  /// 노트 디자인 (11/29) 화면 제목 — 시 제목은 옆에 작게 따로 붙인다
+  static String get comparisonHeading =>
+      _t('다른 읽기와 나란히', 'Side by side with other readings');
+  static String get comparisonMineLabel => _t('내 해석', 'My interpretation');
   static String comparisonPoemInfo(String title, String author, int year) =>
       '$title · $author ($year)';
-  static String comparisonMyEvidence(List<int> lines) =>
-      _t('내 근거: ${lineList(lines)}', 'My evidence: ${lineList(lines)}');
-  static String get comparisonMine => _t('내 해석', 'My interpretation');
+  /// 내 카드의 꼬리표. 전문가 카드의 「같은 줄에서 출발했어요」와 **짝이 되게
+  /// 「줄」로 말한다.** 「내 해석」이라고만 쓰면 무엇과 같은 줄인지 화면에
+  /// 가리킬 곳이 없다 (2026-11-25 사용자 피드백).
+  /// 고른 줄이 없으면 줄을 말할 수 없으므로 그때만 해석이라고 쓴다.
+  static String comparisonMine(List<int> lines) => lines.isEmpty
+      ? _t('내가 쓴 해석', 'What I wrote')
+      : _t(
+          '내가 출발한 줄: ${lineList(lines)}',
+          'I started from ${_englishLines(lines)}',
+        );
   static String get comparisonMineCaption =>
       _t('내가 직접 다듬어 저장한 생각', 'Thoughts I refined and saved myself');
   static String get comparisonRelationSameLines =>
@@ -288,7 +344,6 @@ class AppStrings {
   static String get communityTitle => _t('모두의 대화', 'Conversations');
   static String get communityEmpty =>
       _t('아직 공개된 대화가 없어요.', 'No shared conversations yet.');
-  static String communityFirstWordTag(String word) => '#$word';
 
   /// 잠금 — 그 시의 해석을 저장해야 남의 대화가 열린다 (기획서 5장 「잠금 한 곳」)
   static String get communityLockedTitle =>
@@ -307,49 +362,49 @@ class AppStrings {
   static String get noticeUnavailableAction => _t('다시 시도', 'Try again');
 
   // ── S09 대화 보기 (D) ─────────────────────────
-  static String communityDetailTitle(String poemTitle) =>
-      _t('$poemTitle · 읽은이의 대화', "$poemTitle · A reader's conversation");
-  static String get communityDetailFirstWord => _t('1. 첫 낱말', '1. First word');
-  static String get communityDetailFirstWordCaption => _t(
-        '시를 읽고 가장 먼저 떠올린 말',
-        'The first word that came to mind after reading',
-      );
+  /// 노트 디자인 (11/29) 화면 제목 — 시인 · 시 제목은 옆에 작게 따로 붙인다
+  static String get communityDetailHeading =>
+      _t('한 사람의 대화', "One reader's conversation");
+  static String get communityDetailEvidenceLabel =>
+      _t('확인된 근거', 'Confirmed evidence');
+  static String get communityDetailFirstWord => _t('1  처음 떠오른 낱말', '1  First word');
   static String get communityDetailFirstWordNote => _t(
-        '이 낱말에서 AI와의 대화가 시작되었습니다.',
+        '이 낱말에서 AI와의 대화가 시작됐어요.',
         'The conversation with AI began from this word.',
       );
   static String get communityDetailSummary =>
-      _t('2. 대화 과정', '2. How the conversation went');
+      _t('2  대화의 흐름', '2  How the conversation went');
 
   /// 요약을 모델이 쓰지 못했을 때 (키 없음 · 실패 · 취소). 사실만 적는다.
-  static String communitySummaryFallback(String firstWord, int questionCount) =>
-      questionCount > 0
-          ? _t(
-              '「$firstWord」에서 시작해 질문 $questionCount개를 지난 대화예요.',
-              questionCount == 1
-                  ? 'A conversation that began with “$firstWord” and went through 1 question.'
-                  : 'A conversation that began with “$firstWord” and went through $questionCount questions.',
-            )
-          : _t(
-              '「$firstWord」에서 시작한 대화예요.',
-              'A conversation that began with “$firstWord”.',
-            );
-  static String get communityDetailSummaryCaption =>
-      _t('AI 질문과 사유의 요약', "A summary of AI's questions and the reader's thinking");
-  static String communityDetailEvidence(List<int> lines) => _t(
-        '확인된 근거 구절: ${lineList(lines)}',
-        'Confirmed evidence: ${lineList(lines)}',
-      );
+  /// 요약은 한국어 · 영어 두 벌로 저장되는 글이라, 화면 언어가 아니라 [language]로 쓴다.
+  static String communitySummaryFallback(
+    String firstWord,
+    int questionCount, {
+    required AppLanguage language,
+  }) {
+    final english = language == AppLanguage.en;
+    if (questionCount > 0) {
+      if (!english) return '「$firstWord」에서 시작해 질문 $questionCount개를 지난 대화예요.';
+      return questionCount == 1
+          ? 'A conversation that began with “$firstWord” and went through 1 question.'
+          : 'A conversation that began with “$firstWord” and went through $questionCount questions.';
+    }
+    return english
+        ? 'A conversation that began with “$firstWord”.'
+        : '「$firstWord」에서 시작한 대화예요.';
+  }
   static String get communityDetailInterpretation =>
-      _t('3. 최종 해석', '3. Final interpretation');
-  static String get communityDetailInterpretationCaption => _t(
-        '대화를 거쳐 도달한 고유한 생각',
-        'A thought of their own, reached through the conversation',
+      _t('3  끝에 남긴 해석', '3  The interpretation they left');
+  static String get communityDetailTranscript =>
+      _t('4  대화 기록', '4  The conversation');
+  static String get communityDetailTranscriptEmpty => _t(
+        '함께 올라온 대화 기록이 없어요.',
+        'No conversation was posted with this.',
       );
   static String communityDetailEmpathyCount(int count) =>
       _t('공감 $count', 'Empathy $count');
   static String get communityDetailEmpathyNote => _t(
-        '공감은 우열이나 순위에 반영되지 않습니다.',
+        '공감은 순위나 평가에 쓰이지 않아요.',
         'Empathy is never used for ranking or rating.',
       );
   static String get communityDetailEmpathyFailed => _t(
@@ -393,6 +448,11 @@ class AppStrings {
 
   // ── S11 설정 바꾸기 ───────────────────────────
   static String get settingsEditTitle => _t('설정 바꾸기', 'Change settings');
+  /// 노트 디자인 (11/30) S11 제목 아래 한 줄
+  static String get settingsEditGuide => _t(
+        '연필로 동그라미 친 것이 지금 고른 것이에요.',
+        'What is circled in pencil is your current choice.',
+      );
   static String get settingsEditQuestionModel =>
       _t('질문을 만들 때 쓸 모델', 'Model for asking questions');
   static String get settingsEditComparisonModel =>
@@ -437,6 +497,9 @@ class AppStrings {
       _t('$nickname의 선반', "$nickname's shelf");
   static String get profileEmailLinked =>
       _t('이메일 계정으로 연결됨', 'Linked to an email account');
+  /// 노트 디자인 (11/30) 표지 위 한 줄
+  static String profileReadDays(int days) =>
+      _t('지금까지 $days일 시를 읽었어요', 'Read poems on $days days so far');
   static String get profileTotalDaysLabel => _t('시를 읽은 날', 'Days reading poems');
   static String get profileBadges => _t('모은 시 뱃지', 'Poem badges');
   static String profileBadgeCount(int count) => _t('$count개', '$count');
@@ -474,6 +537,18 @@ class AppStrings {
         '받은 뱃지 $count개',
         count == 1 ? '1 badge earned' : '$count badges earned',
       );
+  /// 노트 디자인 (11/30) — 마음에 남은 줄 아래 출처 「— 윤동주, 「서시」」
+  static String introLineSource(String author, String title) =>
+      '— ${readingAppBarTitle(author, title)}'; // KR 「」 / EN “ ” — 시 정보 꼴은 한 함수로
+  /// 노트 디자인 (11/30) — 「지금까지」 표: 왼쪽 이름 · 점선 · 오른쪽 값
+  /// (읽어 주기는 위의 introDays · introShared · introBadges 한 문장으로 읽는다)
+  static String get introDaysLabel => _t('시를 읽은 날', 'Days reading poems');
+  static String introDaysValue(int count) => _t('$count일', '$count');
+  static String get introSharedLabel =>
+      _t('모두에게 나눈 글', 'Shared with everyone');
+  static String introSharedValue(int count) => _t('$count편', '$count');
+  static String get introBadgesLabel => _t('받은 뱃지', 'Badges earned');
+  static String introBadgesValue(int count) => _t('$count개', '$count');
 
   // ── 로딩 (S06 → S07 전환, D) ──────────────────
   /// 기다리는 동안 보이는 글자. 한 글자씩 파도치듯 튄다 (AppLoading).

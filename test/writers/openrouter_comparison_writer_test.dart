@@ -133,7 +133,8 @@ void main() {
 
     final result = await writerWith(transport).write(requestFor(expertA));
 
-    expect(result.text, '미리 쓴 비교 문장');
+    // 관계 한 줄 뒤에 미리 쓴 문장이 붙는다 — 미리 쓴 쪽은 전문가만 설명한다
+    expect(result.text, endsWith('미리 쓴 비교 문장'));
     expect(result.isFallback, isTrue);
     expect(transport.requests, hasLength(1));
   });
@@ -161,7 +162,8 @@ void main() {
 
     final result = await writerWith(transport).write(requestFor(expertA));
 
-    expect(result.text, '미리 쓴 비교 문장');
+    // 관계 한 줄 뒤에 미리 쓴 문장이 붙는다 — 미리 쓴 쪽은 전문가만 설명한다
+    expect(result.text, endsWith('미리 쓴 비교 문장'));
     expect(result.isFallback, isTrue);
     // 다시 쓰기는 한 번만 (한 화면에 전문가 수만큼 불리므로)
     expect(transport.requests, hasLength(2));
@@ -179,7 +181,7 @@ void main() {
 
   test('시에 없는 행 번호를 부르면 쓰지 않는다', () async {
     final transport = _ScriptedTransport([
-      _text('11행에서 두 읽기가 만나요.'), // 서시는 10행까지다
+      _text('10행에서 두 읽기가 만나요.'), // 서시는 9행까지다
       _text('12행에서 두 읽기가 만나요.'),
     ]);
 
