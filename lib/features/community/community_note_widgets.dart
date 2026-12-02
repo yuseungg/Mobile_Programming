@@ -155,16 +155,24 @@ class ConversationCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            authorNickname,
-                            style: AppText.poemTitleSmall.copyWith(fontSize: 21),
-                            overflow: TextOverflow.ellipsis,
+                        // 닉네임 · 낱말을 한 덩어리로 남는 폭을 다 가져야 공감 수가 오른쪽 끝에 붙음
+                        // (전엔 닉네임 Flexible이랑 Spacer가 남는 폭을 반씩 나눠서 공감 수가 가운데쯤 떴음)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  authorNickname,
+                                  style: AppText.poemTitleSmall.copyWith(fontSize: 21),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              CircledWord(word: conversation.firstWord),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        CircledWord(word: conversation.firstWord),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         // 공감 수 — 순위에 쓰지 않는다 (정렬은 최신순)
                         const Icon(
                           Icons.favorite_border,

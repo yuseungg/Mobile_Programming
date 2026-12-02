@@ -8,6 +8,7 @@ import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/reading/reading_note_widgets.dart';
 import 'package:yeobaek/features/reading/reading_screen.dart';
+import 'package:yeobaek/shared/widgets/nine_slice_image.dart';
 
 Future<void> _open(WidgetTester tester, String poemId,
     {Size size = const Size(390, 844), bool systemBars = true}) async {
@@ -139,6 +140,21 @@ void main() {
       expect(tester.takeException(), isNull);
       // 작게 줄인 노트 — 줄 높이 30
       expect(tester.getSize(find.byType(NotePoemLine).first).height, 30);
+    });
+  }
+  // Image(centerSlice:)로 그린 노트는 작은 태블릿(SM-T220 600 × 1005)에서 칸보다 아래로 넘쳐 그려져
+  // 밑의 안내 문구를 가렸음. 테스트에선 그림이 안 그려지니 「NineSliceImage로 그린다」를 봄
+  for (final size in const [Size(600, 1005), Size(390, 844)]) {
+    testWidgets('노트는 NineSliceImage로 그리고, 안내 문구는 노트 아래 — ${size.width.toInt()} × ${size.height.toInt()}', (tester) async {
+      await _open(tester, 'seosi', size: size);
+      final inNote = find.descendant(of: find.byType(ReadingNote), matching: find.byType(NineSliceImage));
+      expect(inNote, findsOneWidget);
+      final sliced = tester
+          .widgetList<Image>(find.descendant(of: find.byType(ReadingNote), matching: find.byType(Image)))
+          .where((image) => image.centerSlice != null);
+      expect(sliced, isEmpty);
+      expect(tester.getRect(find.text(AppStrings.readingStopGuide)).top,
+          greaterThan(tester.getRect(inNote).bottom));
     });
   }
 }
