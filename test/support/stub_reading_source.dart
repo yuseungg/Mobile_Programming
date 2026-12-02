@@ -21,6 +21,9 @@ class StubReadingSource implements ReadingSource {
     this.throwOnRead = false,
     this.empathized = const {},
     this.throwOnSetEmpathy = false,
+    this.timeoutOnSetEmpathy = false,
+    this.setEmpathyLands = false,
+    this.readDelay = Duration.zero,
   });
 
   final Map<String, Reading> readings;
@@ -29,6 +32,10 @@ class StubReadingSource implements ReadingSource {
   final Map<String, List<String>> comparisonTexts;
   final Map<String, UserProfile> profiles;
   final String? todayPoemIdOverride;
+
+  /// 카드 하나를 다시 읽는 데 걸리는 시간. 읽는 **동안** 다른 시를 고르는
+  /// 상황을 만들 때 쓴다 (S08 목록이 앞 시로 되돌아가던 것).
+  final Duration readDelay;
 
   /// 읽을 때 예외를 던진다. C의 저장소는 저장하지 않은 시의 대화를 읽으면
   /// ConversationsLockedException을 던지므로, 그 경로를 흉내 낸다.
@@ -111,6 +118,7 @@ class StubReadingSource implements ReadingSource {
 
   @override
   Future<PublicConversation> conversationById(String conversationId) async {
+    if (readDelay > Duration.zero) await Future<void>.delayed(readDelay);
     if (throwOnRead) throw StateError('읽을 수 없다');
     calls.add('conversationById:$conversationId');
     return _conversations.firstWhere(
@@ -120,8 +128,10 @@ class StubReadingSource implements ReadingSource {
   }
 
   @override
-  Future<List<ExpertInterpretation>> expertsFor(String poemId) async =>
-      experts[poemId] ?? const [];
+  Future<List<ExpertInterpretation>> expertsFor(String poemId) async {
+    calls.add('expertsFor:$poemId');
+    return experts[poemId] ?? const [];
+  }
 
   @override
   Future<List<String>> comparisonTextsFor(String poemId) async =>
@@ -133,6 +143,13 @@ class StubReadingSource implements ReadingSource {
   /// 공감 쓰기가 실패하는 경우 — 잠긴 시의 대화나 네트워크 문제.
   /// C의 저장소는 ConversationsLockedException을 던진다.
   final bool throwOnSetEmpathy;
+
+  /// 느린 망 — 제한 시간이 먼저 끝나 [TimeoutException]이 난다.
+  final bool timeoutOnSetEmpathy;
+
+  /// 제한 시간이 끝났지만 쓰기는 저장소에 **들어간** 경우.
+  /// (트랜잭션이 커밋됐는데 응답이 늦게 오는 상황)
+  final bool setEmpathyLands;
 
   late final _empathized = {...empathized};
 
@@ -149,6 +166,16 @@ class StubReadingSource implements ReadingSource {
   }) async {
     calls.add('setEmpathy:$conversationId:$hasEmpathized');
     if (throwOnSetEmpathy) throw const ConversationsLockedException('seosi');
+    if (timeoutOnSetEmpathy) {
+      if (setEmpathyLands) {
+        if (hasEmpathized) {
+          _empathized.add(conversationId);
+        } else {
+          _empathized.remove(conversationId);
+        }
+      }
+      throw TimeoutException('느린 망', const Duration(seconds: 6));
+    }
     if (hasEmpathized) {
       _empathized.add(conversationId);
     } else {

@@ -201,4 +201,69 @@ void main() {
       expect(find.byType(CircularProgressIndicator), findsNothing);
     });
   });
+
+  // 카드를 다시 읽는 동안 다른 시 칩을 누르면, 늦게 도착한 갱신이 **그 대화를
+  // 열 때의 목록**을 그대로 되돌려 놓았다. 진달래꽃 칩이 켜진 채 서시 카드가
+  // 보였다. 끝날 때 시가 그대로인지 보는 한 줄이 빠져 있었다.
+  group('다시 읽는 동안 다른 시를 고르면', () {
+    Route<dynamic> popOnTap(RouteSettings settings) => MaterialPageRoute<void>(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('뒤로'),
+              ),
+            ),
+          ),
+        );
+
+    PublicConversation card(String id, String poemId, String firstWord) =>
+        PublicConversation(
+          conversationId: id,
+          userId: 'user_1',
+          poemId: poemId,
+          firstWord: firstWord,
+          summaryKo: '요약',
+          summaryEn: 'Summary',
+          interpretation: '해석',
+          empathyCount: 7,
+          createdAt: _when,
+        );
+
+    testWidgets('늦게 온 갱신이 앞 시의 목록으로 되돌리지 않는다', (tester) async {
+      final source = StubReadingSource(
+        todayPoemIdOverride: 'seosi',
+        readDelay: const Duration(milliseconds: 200),
+        readings: const {
+          'seosi': Reading(poemId: 'seosi', isSaved: true),
+          'jindallae': Reading(poemId: 'jindallae', isSaved: true),
+        },
+        conversations: [
+          card('c1', 'seosi', '서시낱말'),
+          card('c2', 'jindallae', '진달래낱말'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: popOnTap,
+          home: CommunityListScreen(source: source),
+        ),
+      );
+      await pumpUntilLoaded(tester);
+
+      await tester.tap(find.textContaining('서시낱말'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('뒤로'));
+
+      // 갱신이 아직 오지 않은 사이에 다른 시로 바꾼다
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.text('진달래꽃'));
+      await tester.pumpAndSettle();
+
+      // 갱신이 도착한 뒤에도 고른 시의 목록이다
+      expect(find.textContaining('진달래낱말'), findsOneWidget);
+      expect(find.textContaining('서시낱말'), findsNothing);
+    });
+  });
 }
