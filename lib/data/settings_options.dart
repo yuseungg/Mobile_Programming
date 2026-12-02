@@ -1,9 +1,11 @@
 // 주인: C — 설정(S10 · S11) 선택지와 기본값을 모아두는 곳
 //
-// 모델은 처음엔 요건 (a) 「무료 대형 멀티모달 모델」(:free)이었는데, 2026-12-02부터 유료판으로 바꿨다.
-//   :free는 OpenRouter 계정 개인정보 설정(프롬프트로 학습 금지 · 데이터 보관 안 함(ZDR))과 맞지 않아
-//   「0 endpoints … guardrail restrictions」(404)로 아예 불리지 않는다. 유료판은 같은 모델이라 동작이 같다.
+// 기본값은 요건 (a) 「무료 대형 멀티모달 모델」 — nvidia/nemotron-3.5-super-vl:free.
+//   2026-12-02 현재 :free는 이 계정에서 불리지 않는다 — OpenRouter 계정 개인정보 설정의 ZDR(데이터 보관
+//   안 함)이 켜져 있어 「0 endpoints … ZDR violation」(404). 교수님께 ZDR 해제를 부탁드린 상태.
+//   평가 요건대로 기본값은 무료로 두고, 그동안은 S11에서 아래 유료 모델을 고르면 된다.
 //   하루 한도 $10은 앱이 아니라 OpenRouter 키의 사용 한도로 건다.
+//   - nvidia/nemotron-3.5-super-vl:free — 기본값. 아래 유료판과 같은 모델 (120B MoE, 12B 활성)
 //   - nvidia/nemotron-3.5-super-vl — 글 · 이미지 · 영상. 입력 $0.15 · 출력 $0.47 / 1M 토큰.
 //     verify_quote · search_poem_lines · compare_with_experts 모두 제대로 부름 (11-25 무료판).
 //     유료판은 12-02에 verify_quote 한 번만 확인함
@@ -24,19 +26,24 @@ import 'models/settings.dart';
 /// 설명은 화면 오른쪽 위 KR / EN을 따른다 — 화면에서는 [modelDescriptionOf]로 꺼낸다.
 const modelOptions = <({String model, String description, String descriptionEn})>[
   (
+    model: 'nvidia/nemotron-3.5-super-vl:free',
+    description: '무료 · 이미지도 읽음 · 신중함',
+    descriptionEn: 'Free · reads images too · careful',
+  ),
+  (
     model: 'nvidia/nemotron-3.5-super-vl',
-    description: '이미지도 읽음 · 신중함',
-    descriptionEn: 'Reads images too · careful',
+    description: '유료 · 무료판과 같은 모델',
+    descriptionEn: 'Paid · same model as the free one',
   ),
   (
     model: 'nvidia/nemotron-3.5-lightning',
-    description: '글만 읽음 · 가장 쌈',
-    descriptionEn: 'Text only · cheapest',
+    description: '유료 · 글만 읽음 · 쌈',
+    descriptionEn: 'Paid · text only · cheap',
   ),
   (
     model: 'anthropic/claude-sonnet-5.5',
-    description: '이미지도 읽음 · 비쌈',
-    descriptionEn: 'Reads images too · pricey',
+    description: '유료 · 이미지도 읽음 · 비쌈',
+    descriptionEn: 'Paid · reads images too · pricey',
   ),
 ];
 
@@ -50,9 +57,9 @@ String modelDescriptionOf(String model) {
   return '';
 }
 
-/// 처음 설치했을 때의 설정. 질문 · 비교 모두 멀티모달 모델 (요건 a — 무료판은 위 머리 주석 참고).
+/// 처음 설치했을 때의 설정. 질문 · 비교 모두 무료 대형 멀티모달 모델 (요건 a).
 const defaultSettings = Settings(
-  questionModel: 'nvidia/nemotron-3.5-super-vl',
-  comparisonModel: 'nvidia/nemotron-3.5-super-vl',
+  questionModel: 'nvidia/nemotron-3.5-super-vl:free',
+  comparisonModel: 'nvidia/nemotron-3.5-super-vl:free',
   tone: Tone.plain,
 );

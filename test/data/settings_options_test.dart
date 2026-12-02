@@ -7,12 +7,12 @@ void main() {
   tearDown(() => appLanguage.value = AppLanguage.ko);
 
   test('모델 설명은 고른 언어로 나온다', () {
-    const multimodal = 'nvidia/nemotron-3.5-super-vl';
+    const multimodal = 'nvidia/nemotron-3.5-super-vl:free';
 
-    expect(modelDescriptionOf(multimodal), '이미지도 읽음 · 신중함');
+    expect(modelDescriptionOf(multimodal), '무료 · 이미지도 읽음 · 신중함');
 
     appLanguage.value = AppLanguage.en;
-    expect(modelDescriptionOf(multimodal), 'Reads images too · careful');
+    expect(modelDescriptionOf(multimodal), 'Free · reads images too · careful');
   });
 
   test('기본 모델은 목록에 있다 — 없으면 S10에 설명이 비고, 저장된 값도 기본값으로 못 돌아간다', () {
@@ -28,9 +28,14 @@ void main() {
     );
   });
 
-  test(':free 모델은 목록에 없다 — 계정 개인정보 설정 때문에 불리지 않는다 (2026-12-02 404)', () {
-    for (final option in modelOptions) {
-      expect(option.model, isNot(endsWith(':free')), reason: option.model);
+  test('기본값은 무료 대형 멀티모달 모델 (요건 a), 유료 모델은 고를 수만 있다', () {
+    expect(defaultSettings.questionModel, 'nvidia/nemotron-3.5-super-vl:free');
+    expect(defaultSettings.comparisonModel, 'nvidia/nemotron-3.5-super-vl:free');
+    final paid = modelOptions.where((o) => !o.model.endsWith(':free'));
+    expect(paid.map((o) => o.model),
+        containsAll(['nvidia/nemotron-3.5-super-vl', 'anthropic/claude-sonnet-5.5']));
+    for (final option in paid) {
+      expect(option.description, startsWith('유료'), reason: option.model);
     }
   });
 

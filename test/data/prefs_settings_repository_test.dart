@@ -47,14 +47,12 @@ void main() {
     expect(settings.tone, defaultSettings.tone);
   });
 
-  test('예전에 고른 :free 모델은 유료판 기본값으로 (12-02부터 :free가 안 불림)', () async {
+  test('목록에서 뺀 lightning:free를 골라 뒀으면 기본값(무료 super-vl)으로', () async {
     final repo = await repoWith({
       'settings.questionModel': 'nvidia/nemotron-3.5-lightning:free',
-      'settings.comparisonModel': 'nvidia/nemotron-3.5-super-vl:free',
     });
     final settings = await repo.load();
     expect(settings.questionModel, defaultSettings.questionModel);
-    expect(settings.comparisonModel, defaultSettings.comparisonModel);
   });
 
   test('호출 횟수는 달마다 따로 센다 (한국 시간 기준)', () async {
