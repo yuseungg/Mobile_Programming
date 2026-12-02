@@ -21,7 +21,6 @@ import '../../data/models/settings.dart';
 import '../../data/repositories.dart';
 import '../../data/settings_options.dart';
 import '../../ports/repository_reading_source.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_sheet.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
@@ -337,7 +336,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodyStrong),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: SafeArea(

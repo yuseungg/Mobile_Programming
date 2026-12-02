@@ -14,7 +14,6 @@ import '../../writers/fake_summary_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
 import '../../shared/widgets/app_loading.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'pending_saves.dart';
@@ -227,7 +226,7 @@ class _SaveScreenState extends State<SaveScreen> {
           ),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: Stack(

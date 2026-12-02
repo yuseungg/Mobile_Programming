@@ -19,7 +19,6 @@ import '../../shared/widgets/app_loading.dart';
 import '../../writers/comparison_writer.dart';
 import '../../writers/fake_comparison_writer.dart';
 import '../../writers/openrouter_comparison_writer.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'compare_note_widgets.dart';
@@ -183,20 +182,21 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       builder: (context, snapshot) {
         final data = snapshot.data;
         if (snapshot.hasError) {
-          return const Scaffold(
+          return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: LanguageToggleAppBar(),
-            body: Center(child: UnavailableNotice()),
+            appBar: AppBar(), // KR / EN 없음 — AI 화면 (language_toggle.dart)
+            body: const Center(child: UnavailableNotice()),
           );
         }
         if (data == null) {
           // 저장을 누르고 여기가 열리기까지가 이 앱에서 가장 긴 기다림이다 —
           // 저장소 쓰기(markComparisonOpened)가 끝나고, 그 위에 모델이 비교
           // 문장을 쓴다. 스피너로는 멈춘 것과 구분이 되지 않아 로딩 화면을 쓴다.
-          // 시 제목은 아직 읽히지 않았으므로 제목 없이 띄운다 — 그래도 오른쪽
-          // 위 KR / EN 토글은 LoadingPage가 붙여 준다.
+          // 시 제목은 아직 읽히지 않았으므로 제목 없이 띄운다. 모델이 비교 문장을
+          // 쓰는 중이라 KR / EN은 숨긴다 (language_toggle.dart 머리 주석)
           return LoadingPage(
             message: AppStrings.loadingSavingConversation,
+            languageToggle: false,
           );
         }
         return _content(context, data);
@@ -232,7 +232,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
           ),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: SafeArea(
