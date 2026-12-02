@@ -53,7 +53,8 @@ abstract interface class ReadingSource {
   /// 그 시의 전문가 해석. 아직 없으면 빈 목록 → S07은 「준비 중」을 보여 준다
   Future<List<ExpertInterpretation>> expertsFor(String poemId);
 
-  /// 전문가 해석과 같은 순서의 비교 문장. 아직 없으면 빈 목록
+  /// 전문가 해석과 같은 순서의 비교 문장. 아직 없으면 빈 목록.
+  /// **보는 언어로** 돌려준다 — 화면은 이것을 그대로 쓴다.
   Future<List<String>> comparisonTextsFor(String poemId);
 
   /// S07을 열었다고 알린다 — **읽기 창구에서 유일하게 쓰는 쪽이다.**

@@ -173,6 +173,78 @@ void main() {
       expect(source.calls, contains('setEmpathy:post_1:true'));
     });
 
+    // 제한 시간(6초)은 기다리기를 포기한 것이지 쓰기를 취소한 것이 아니다.
+    // 서버에 들어갔는데 되돌리면 화면과 서버가 어긋난다 — 그래서 다시 읽는다.
+    testWidgets('느린 망 — 쓰기가 들어갔으면 되돌리지 않는다', (tester) async {
+      final source = StubReadingSource(
+        readings: const {
+          'seosi': Reading(poemId: 'seosi', isSaved: true),
+        },
+        conversations: [
+          PublicConversation(
+            conversationId: 'post_1',
+            userId: 'user_star_1',
+            poemId: 'seosi',
+            firstWord: '부끄러움',
+            summaryKo: '요약',
+            summaryEn: 'Summary',
+            interpretation: '내 해석.',
+            empathyCount: 14,
+            createdAt: DateTime(2026, 11, 18),
+          ),
+        ],
+        timeoutOnSetEmpathy: true,
+        setEmpathyLands: true, // 커밋은 됐고 응답만 늦었다
+      );
+      await openDetail(tester, source: source);
+      await pumpUntilLoaded(tester);
+
+      await tapHeart(tester, heartOff);
+
+      expect(heartOn, findsOneWidget);
+      expect(find.text(AppStrings.communityDetailEmpathyFailed), findsNothing);
+      // 짐작하지 않고 저장소에 다시 물었다
+      expect(
+        source.calls.where((c) => c == 'hasEmpathized:post_1'),
+        hasLength(2), // 화면을 열 때 한 번, 제한 시간 뒤에 한 번
+      );
+    });
+
+    testWidgets('느린 망 — 정말 안 들어갔으면 되돌리고 알린다', (tester) async {
+      await openDetail(
+        tester,
+        source: StubReadingSource(
+          readings: const {
+            'seosi': Reading(poemId: 'seosi', isSaved: true),
+          },
+          conversations: [
+            PublicConversation(
+              conversationId: 'post_1',
+              userId: 'user_star_1',
+              poemId: 'seosi',
+              firstWord: '부끄러움',
+              summaryKo: '요약',
+              summaryEn: 'Summary',
+              interpretation: '내 해석.',
+              empathyCount: 14,
+              createdAt: DateTime(2026, 11, 18),
+            ),
+          ],
+          timeoutOnSetEmpathy: true,
+        ),
+      );
+      await pumpUntilLoaded(tester);
+
+      await tapHeart(tester, heartOff);
+
+      expect(heartOff, findsOneWidget);
+      expect(find.text(AppStrings.communityDetailEmpathyFailed),
+          findsOneWidget);
+      // 수도 되돌아왔다
+      expect(find.text(AppStrings.communityDetailEmpathyCount(14)),
+          findsOneWidget);
+    });
+
     testWidgets('성공하면 알림을 띄우지 않는다', (tester) async {
       await openDetail(tester, source: stubWith());
       await pumpUntilLoaded(tester);
