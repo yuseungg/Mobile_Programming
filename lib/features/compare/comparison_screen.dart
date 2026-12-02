@@ -84,9 +84,11 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       _written.putIfAbsent(appLanguage.value, () => _write(data));
 
   void _reload() {
+    // 또 실패해도 받지 않은 에러를 남기지 않는다 (FutureBuilder는 그대로 받는다)
+    final data = _load()..ignore();
     setState(() {
       _written.clear();
-      _data = _load();
+      _data = data;
     });
   }
 

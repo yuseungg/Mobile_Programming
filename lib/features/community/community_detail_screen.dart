@@ -172,10 +172,14 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
             appBar: const LanguageToggleAppBar(),
             body: Center(
               child: UnavailableNotice(
-                // 화살표로 쓰면 대입식 값(Future)이 돌아가 setState가 막는다
-                onRetry: () => setState(() {
-                  _data = _load();
-                }),
+                onRetry: () {
+                  // 또 실패해도 받지 않은 에러를 안 남긴다 (FutureBuilder는 그대로 받는다)
+                  final data = _load()..ignore();
+                  // 중괄호로 쓴다 — 화살표면 대입식 값(Future)이 돌아가 setState가 막는다
+                  setState(() {
+                    _data = data;
+                  });
+                },
               ),
             ),
           );

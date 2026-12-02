@@ -143,9 +143,13 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
   }
 
   void _select(String poemId) {
+    final list = _loadList(poemId);
+    // 저장소가 그 자리에서 던지면 FutureBuilder가 붙기 전에 에러로 끝난다 —
+    // 받았다고 표시해 둔다 (FutureBuilder는 그대로 에러를 받아 안내를 띄운다).
+    list.ignore();
     setState(() {
       _selectedPoemId = poemId;
-      _list = _loadList(poemId);
+      _list = list;
     });
   }
 

@@ -93,6 +93,22 @@ void main() {
     expect(find.byType(UnavailableNotice), findsNothing);
   });
 
+  // 다시 시도했는데 또 실패하면? 저장소가 그 자리에서 던지면(오프라인 Firestore)
+  // 새 Future가 FutureBuilder에 붙기 전에 에러로 끝나, 아무도 안 받은 에러로 보고된다.
+  testWidgets('다시 시도가 또 실패해도 받지 않은 에러를 남기지 않는다', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(home: CommunityListScreen(source: throwing())),
+    );
+    await pumpUntilLoaded(tester);
+
+    await tester.tap(find.text(AppStrings.noticeUnavailableAction));
+    await tester.pump();
+    await pumpUntilLoaded(tester);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byType(UnavailableNotice), findsOneWidget);
+  });
+
   testWidgets('S12도 「다시 시도」가 있다', (tester) async {
     await tester.pumpWidget(
       MaterialApp(home: ProfileScreen(userId: 'user_1', source: throwing())),
