@@ -1,37 +1,39 @@
 1
 00:00:07,000 --> 00:00:14,000
-읽은 날만 쌓인다
+Yeobaek
+A poetry app that asks, not tells
 
 2
 00:00:14,000 --> 00:00:20,000
-AI 없이 혼자 먼저 읽는다
+Read it alone first
 
 3
 00:00:20,000 --> 00:00:25,000
-AI는 답을 주지 않고 묻는다
+The AI asks questions
 
 4
 00:00:25,000 --> 00:00:31,000
-인용을 원문과 대조한다
-틀렸다고 판정하지 않는다
+Every quote is checked against the poem
+No one is marked wrong
 
 5
 00:00:31,000 --> 00:00:36,000
-저장이 유일한 잠금 해제 지점
+Saving is the only unlock
 
 6
 00:00:36,000 --> 00:00:41,000
-다른 사람의 읽기를 만난다
+Other readers, same poem
 
 7
 00:00:41,000 --> 00:00:50,000
-전문가 해석 A · B
-전문가끼리도 갈린다
+Expert readings A · B
+Even experts disagree
 
 8
 00:00:50,000 --> 00:00:55,000
-이어 읽기 · 초기화
+Keep reading · Reset
 
 9
 00:00:55,000 --> 00:01:00,000
-두 모델을 따로 고르고 기억한다
+Two models, chosen separately
+and remembered
