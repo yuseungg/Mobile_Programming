@@ -3,6 +3,7 @@
 // 여기서 어느 쪽이 깨지는지 바로 보인다.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/app/language.dart';
+import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/models/chat_message.dart';
 import 'package:yeobaek/writers/draft_guard.dart';
 import 'package:yeobaek/writers/draft_writer.dart';
@@ -96,9 +97,9 @@ void main() {
       test('$name → ${passes ? '통과' : '걸림'}', () {
         final ratio = DraftGuard.groundedRatio(draft, request.sources);
         expect(
-          ratio >= DraftGuard.minGroundedRatio,
+          DraftGuard.isGrounded(draft, request.sources),
           passes,
-          reason: '비율 ${ratio.toStringAsFixed(3)}',
+          reason: '전체 비율 ${ratio.toStringAsFixed(3)} (문장마다도 봄)',
         );
         expect(
           DraftGuard.check(draft, request).contains(DraftViolation.ungrounded),
@@ -162,5 +163,58 @@ void main() {
         matches(RegExp(r'[가-힣]')),
       );
     }
+  });
+
+  // 12/02 (B): 짚은 줄의 시 원문을 재료에 넣고, 문장을 다시 짜는 것도 허용했다.
+  // 태블릿에서 본 대화 그대로 — 한 말을 이어 붙이기만 하던 초안을 다시 짜도 통과해야 한다
+  group('짚은 줄 · 다시 짜기 — 봄은 고양이로다', () {
+    ChatMessage ai(String text) => ChatMessage(role: ChatRole.assistant, text: text);
+    ChatMessage me(String text) => ChatMessage(role: ChatRole.user, text: text);
+    final cat = DraftRequest(
+      poemId: 'bomgoyangi',
+      firstWord: '봄',
+      language: AppLanguage.ko,
+      poemLines: FakeData.poemById('bomgoyangi').lines,
+      evidenceLines: const [4],
+      conversation: [
+        ai("'봄'이 남았군요. 어느 행에서 떠올랐나요?"), me('4행. 미친 봄'),
+        ai("4행의 '미친'이 어떻게 들렸나요?"), me('미친 이라는 단어가 담고있는 부정적 의미때문인듯'),
+        ai('그 뒤에 이어지는 말은 어떤 느낌인가요?'), me('ㅇㅇ. 불길이 흐른다. 약간 지옥? 느낌'),
+        ai("'미친'을 고양이를 얼마나 강렬하게 본 표시로 읽었네요. 7행도 비슷한 강렬함인가요?"),
+        me('미친이라는 단어인데, 그만큼 고양이를 강렬하게 본건가'),
+        ai('7행과 4행을 나란히 두면 무엇이 다르게 느껴지나요?'), me('좀 다르긴 하네'),
+      ],
+    );
+
+    test('짚은 줄 — 근거 행과 대화에 나온 행 (AI 질문이 가리킨 7행 포함)', () {
+      expect([for (final line in cat.pointedLines) line.lineNo], [4, 7]);
+      expect(cat.sources, contains('4행'));
+      expect(cat.sources.join(), isNot(contains('강렬한 표시')));
+    });
+
+    test('다시 짠 초안은 통과 — 시 구절 인용 · 질문이 가리킨 행 번호 · 이음말', () {
+      const draft = "4행의 「미친 봄의 불길이 흐르도다」에서 '미친'이라는 말이 걸렸다. "
+          '미친이라는 단어가 담고 있는 부정적 의미 때문인지 불길이 흐르는 게 약간 지옥 느낌이다. '
+          '그런데 그만큼 고양이를 강렬하게 본 건가 싶다. 7행은 4행과 좀 다르긴 하다.';
+      expect(DraftGuard.check(draft, cat), isEmpty);
+    });
+
+    test('AI 질문의 해석을 끌어온 초안은 걸린다', () {
+      const draft = "4행의 '미친'은 고양이를 얼마나 강렬하게 본 표시로 읽힌다. "
+          '7행도 비슷한 강렬함이 있고, 나란히 두면 무엇이 다르게 느껴지는지 보인다.';
+      expect(DraftGuard.check(draft, cat), contains(DraftViolation.ungrounded));
+    });
+
+    test('한 문장만 지어내도 걸린다', () {
+      const draft = "4행의 「미친 봄의 불길이 흐르도다」에서 미친이라는 단어가 담고 있는 부정적 의미가 걸렸다. "
+          '봄의 생명력이 고양이의 몸 곳곳에 깃들어 화자가 계절을 감각으로 붙잡는다. '
+          '그만큼 고양이를 강렬하게 본 것 같다.';
+      expect(DraftGuard.check(draft, cat), contains(DraftViolation.ungrounded));
+    });
+
+    test('짚지 않은 줄의 시 구절을 따옴표에 넣으면 걸린다', () {
+      const draft = '4행에서 미친이라는 단어가 담고 있는 부정적 의미가 걸렸고 「고요히 다물은 고양이의 입술에」도 떠올랐다.';
+      expect(DraftGuard.check(draft, cat), contains(DraftViolation.unknownQuote));
+    });
   });
 }

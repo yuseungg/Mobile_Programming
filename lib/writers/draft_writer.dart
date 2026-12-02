@@ -33,9 +33,18 @@ class DraftRequest {
     required this.firstWord,
     required this.conversation,
     required this.language,
+    this.poemLines = const [],
+    this.evidenceLines = const [],
   });
 
   final String poemId;
+
+  /// 시 원문 (1행이 0번). 다 주지는 않는다 — 그 사람이 짚은 줄([pointedLines])만 재료로 쓴다.
+  /// 「4행. 미친 봄」만으로는 4행이 무슨 줄인지 모델이 몰라서 문장을 못 짰다 (B, 태블릿 12/02)
+  final List<String> poemLines;
+
+  /// S05에서 확인된 근거 행
+  final List<int> evidenceLines;
 
   /// S04에서 고른 첫 낱말. 사용자가 고른 말이라 재료에 들어간다.
   final String firstWord;
@@ -58,9 +67,40 @@ class DraftRequest {
       if (message.isUser && message.text.trim().isNotEmpty) message.text.trim(),
   ];
 
+  /// 대화에서 짚은 줄 — 근거 행 + 대화(사용자 말 · AI 질문)에 나온 「N행」 · 「line N」.
+  /// 시 안의 번호만, 작은 번호부터. 「좀 다르네」 같은 답은 질문이 가리킨 줄이 있어야 문장이 된다
+  List<({int lineNo, String text})> get pointedLines {
+    final numbers = <int>{...evidenceLines};
+    for (final message in conversation) {
+      for (final match in _lineReference.allMatches(message.text)) {
+        final listed = match.group(1) ?? match.group(2)!;
+        for (final digits in RegExp(r'\d+').allMatches(listed)) {
+          numbers.add(int.parse(digits.group(0)!));
+        }
+      }
+    }
+    final sorted = numbers.where((n) => n >= 1 && n <= poemLines.length).toList()..sort();
+    return [for (final n in sorted) (lineNo: n, text: poemLines[n - 1])];
+  }
+
   /// 검사와 지시문이 기대는 글. 첫 낱말도 사용자가 고른 말이다.
-  List<String> get sources => [firstWord, ...myWords];
+  /// 짚은 줄의 시 원문과 「N행」도 넣는다 — 시 구절은 AI의 생각이 아니고, 인용해도 된다.
+  /// **AI 질문은 넣지 않는다.** 질문은 맥락으로만 주고, 그 말을 끌어오면 비율이 떨어져 걸린다
+  List<String> get sources => [
+    firstWord,
+    ...myWords,
+    for (final line in pointedLines) ...[
+      line.text,
+      isEnglish ? 'line ${line.lineNo}' : '${line.lineNo}행',
+    ],
+  ];
 }
+
+// 「6행」 · 영어 「line 6」 · 「lines 2 and 6」 (lib/agent/tools/poem_text.dart와 같은 꼴)
+final _lineReference = RegExp(
+  r'(\d+)\s*행|\blines?\s+(\d+(?:\s*(?:,|and|or|&)\s*\d+)*)',
+  caseSensitive: false,
+);
 
 /// 다듬어진 초안
 class DraftText {

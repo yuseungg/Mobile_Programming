@@ -18,6 +18,13 @@
 //   한국어  그대로 잇기 0.79 · 어미까지 고치기 0.73 · 셋 중 한 문장 지어냄 0.60 · 전부 지어냄 0.03
 //   영어    그대로 잇기 0.88 · 바꿔 말하기 0.76 · 셋 중 한 문장 지어냄 0.65 · 전부 지어냄 0.11
 //
+// 12/02 (B): 재료에 「짚은 줄」의 시 원문을 더하고, 문장을 다시 짜는 것도 허용했다 (draft_prompt.dart).
+// 다시 짠 초안은 전체 비율이 0.65쯤으로 내려가서 0.7로는 떨어졌다. 대신 **문장마다** 본다 —
+// 지어낸 문장은 그 문장만 재면 0.04~0.22, 다듬은 긴 문장은 0.43 이상이었다 (아래 실측).
+//   봄은 고양이로다  다시 짜기 0.65 [0.63 0.80 0.78 0.55] · AI 질문 끌어옴 0.25 · 한 문장 지어냄 0.49 [.. 0.13 ..]
+//   서시(위 실측)     한국어 한 문장 지어냄 0.60 [1.00 0.97 0.04] · 영어 0.65 [1.00 0.98 0.14]
+// 그래서 전체 [minGroundedRatio] 0.55 + 문장마다 [minSentenceRatio] 0.3 (짧은 문장은 빼고 본다).
+//
 // 형태소 분석기 없이 돈다. 완벽하지는 않다 — 짧은 연결어는 재료에 없어도
 // 통과하고(그래야 다듬을 수 있다), 아주 짧은 초안은 비율이 흔들린다. 그래서
 // [minLengthToCheck]보다 짧은 초안은 보지 않는다.
@@ -47,11 +54,14 @@ class DraftGuard {
   /// S06 저장 칸의 상한. 넘으면 저장할 수 없다 (기획서 251).
   static const maxChars = 500;
 
-  /// 초안의 글자 묶음 가운데 사용자가 쓴 글에 있어야 하는 비율.
+  /// 초안 전체의 글자 묶음 가운데 재료에 있어야 하는 비율.
   ///
-  /// 0.7이다. 1.0을 요구하면 다듬기가 불가능하다 — 토막을 이으려면 조사와
-  /// 연결어가 새로 생긴다. 셋 중 한 문장을 지어내면 0.6대로 떨어진다 (위 실측).
-  static const minGroundedRatio = 0.7;
+  /// 0.55다. 1.0을 요구하면 다듬기가 불가능하다 — 토막을 이으려면 조사와
+  /// 연결어가 새로 생긴다. 한 문장만 지어낸 것은 [minSentenceRatio]가 잡는다 (위 실측).
+  static const minGroundedRatio = 0.55;
+
+  /// [minLengthToCheck]보다 긴 문장 하나하나가 넘어야 하는 비율. 지어낸 문장은 0.22 아래였다.
+  static const minSentenceRatio = 0.3;
 
   /// 이보다 짧은 초안은 비율로 보지 않는다 (쌍이 몇 개뿐이라 흔들린다).
   static const minLengthToCheck = 20;
@@ -90,6 +100,19 @@ class DraftGuard {
     return grounded / draftGrams.length;
   }
 
+  static final _sentenceEnd = RegExp(r'(?<=[.!?。])\s+');
+
+  /// 재료에 기댄 글인가 — 전체 비율과, 긴 문장 하나하나의 비율을 둘 다 본다.
+  static bool isGrounded(String draft, Iterable<String> sources) {
+    if (draft.trim().length < minLengthToCheck) return true;
+    if (groundedRatio(draft, sources) < minGroundedRatio) return false;
+    for (final sentence in draft.split(_sentenceEnd)) {
+      if (sentence.trim().length < minLengthToCheck) continue;
+      if (groundedRatio(sentence, sources) < minSentenceRatio) return false;
+    }
+    return true;
+  }
+
   static List<DraftViolation> check(String text, DraftRequest request) {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return const [DraftViolation.empty];
@@ -100,9 +123,7 @@ class DraftGuard {
       if (OutputGuard.hasForbiddenWord(trimmed)) DraftViolation.forbiddenWord,
       if (_questionMark.hasMatch(withoutQuotes(trimmed)))
         DraftViolation.question,
-      if (trimmed.length >= minLengthToCheck &&
-          groundedRatio(trimmed, sources) < minGroundedRatio)
-        DraftViolation.ungrounded,
+      if (!isGrounded(trimmed, sources)) DraftViolation.ungrounded,
       if (!quotesAreGrounded(trimmed, sources)) DraftViolation.unknownQuote,
       if (trimmed.length > maxChars) DraftViolation.tooLong,
     ];

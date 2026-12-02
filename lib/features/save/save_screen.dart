@@ -115,9 +115,11 @@ class _SaveScreenState extends State<SaveScreen> {
     DraftText? result;
     try {
       DraftWriter writer = widget.draftWriter ?? await createDraftWriter();
-      // 대화 통째로 넘김. 내 말만 고르는 건 D 쪽이 함. 초안은 지금 보는 언어로
+      // 대화 통째로 넘김 (AI 질문은 맥락으로만 쓰임). 시 원문 · 근거 행도 같이 — 「4행」이 무슨 줄인지 알게
+      // 내 말 · 짚은 줄만 재료로 고르는 건 D 쪽이 함. 초안은 지금 보는 언어로
       result = await writer.write(DraftRequest(poemId: widget.poemId, firstWord: loaded.firstWord,
-              conversation: loaded.conversation, language: appLanguage.value))
+              conversation: loaded.conversation, language: appLanguage.value,
+              poemLines: FakeData.poemById(widget.poemId).lines, evidenceLines: loaded.evidenceLines))
           .timeout(const Duration(seconds: 10));
     } catch (e) {
       result = null;
