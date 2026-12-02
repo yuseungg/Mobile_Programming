@@ -91,7 +91,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: '',
             body: Center(
               child: UnavailableNotice(
-                onRetry: () => setState(() => _data = _watch()),
+                onRetry: () => setState(() {
+                  _data = _watch();
+                }),
               ),
             ),
           );

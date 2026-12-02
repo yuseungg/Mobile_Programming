@@ -3,12 +3,39 @@
 // 화면은 ReadingSource만 보므로, 여기서 증명해야 할 것은 하나다:
 // 같은 인터페이스가 FakeData 직접 읽기 대신 Repositories를 거쳐도 같은 답을 준다.
 
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/models/public_conversation.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/ports/fake_reading_source.dart';
 import 'package:yeobaek/ports/reading_source.dart';
 import 'package:yeobaek/ports/repository_reading_source.dart';
+
+/// 영원히 끝나지 않는 저장소. 비행기 모드의 Firestore를 흉내 낸다 —
+/// 네트워크가 없으면 스스로 포기하지 않는다.
+class _HangingConversations implements PublicConversationRepository {
+  @override
+  Future<List<PublicConversation>> fetchForPoem(String poemId) =>
+      Completer<List<PublicConversation>>().future;
+
+  @override
+  Future<PublicConversation> fetchById(String conversationId) =>
+      Completer<PublicConversation>().future;
+
+  @override
+  Future<bool> hasEmpathized(String conversationId, String userId) =>
+      Completer<bool>().future;
+
+  @override
+  Future<void> setEmpathy(
+    String conversationId,
+    String userId, {
+    required bool hasEmpathized,
+  }) =>
+      Completer<void>().future;
+}
 
 void main() {
   const source = RepositoryReadingSource();
@@ -96,5 +123,38 @@ void main() {
 
   test('ReadingSource를 구현한다', () {
     expect(source, isA<ReadingSource>());
+  });
+
+  // 비행기 모드에서 S09를 열면 읽기가 10초가 넘게 돌다가 멈췄다 (태블릿 보고,
+  // 2026-12-02). 화면이 「불러올 수 없음」과 「다시 시도」를 띄우려면 읽기가
+  // 끝나야 한다 — Firestore가 스스로 포기하지 않으므로 포트에서 끊는다.
+  group('읽기가 멈출 때 (비행기 모드)', () {
+    setUp(() {
+      Repositories.useFakes(signedInUserId: FakeData.myUserId);
+      Repositories.publicConversation = _HangingConversations();
+    });
+
+    const quick =
+        RepositoryReadingSource(readTimeout: Duration(milliseconds: 20));
+
+    test('대화 하나 — 제한 시간이 끊는다', () {
+      expect(quick.conversationById('c1'), throwsA(isA<TimeoutException>()));
+    });
+
+    test('목록 — 제한 시간이 끊는다', () {
+      expect(quick.conversationsFor('seosi'), throwsA(isA<TimeoutException>()));
+    });
+
+    test('공감 쓰기 — 하트가 눌린 채 잠기지 않는다', () {
+      expect(
+        quick.setEmpathy('c1', hasEmpathized: true),
+        throwsA(isA<TimeoutException>()),
+      );
+    });
+
+    test('기본값은 6초다 — 화면이 쓰는 값', () {
+      expect(defaultReadTimeout, const Duration(seconds: 6));
+      expect(const RepositoryReadingSource().readTimeout, defaultReadTimeout);
+    });
   });
 }
