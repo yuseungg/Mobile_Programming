@@ -67,7 +67,8 @@ class PinnedPoemSlip extends StatelessWidget {
           ),
           child: Scrollbar(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(14, 14, 18, 10),
+              // 확대 단추가 있으면 아래를 비워 둠 — 끝까지 내리면 마지막 줄이 단추 위로 올라옴 (A 리뷰 #88)
+              padding: EdgeInsets.fromLTRB(14, 14, 18, onExpand == null ? 10 : 48),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -113,7 +114,8 @@ class PinnedPoemSlip extends StatelessWidget {
               shape: const CircleBorder(),
               elevation: 1,
               child: IconButton(
-                icon: const Icon(Icons.open_in_full, size: 18),
+                icon: const Icon(Icons.open_in_full, size: 16),
+                visualDensity: VisualDensity.compact, // 48 → 40, 긴 줄 끝 글자를 덜 가림
                 color: AppColors.poemInk,
                 tooltip: AppStrings.chatFullPoem,
                 onPressed: onExpand,

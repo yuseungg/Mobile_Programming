@@ -47,6 +47,14 @@ void main() {
     final expand = tester.getCenter(find.byTooltip(AppStrings.chatFullPoem));
     expect(expand.dx, greaterThan(slip.center.dx)); // 오른쪽
     expect(expand.dy, greaterThan(slip.center.dy)); // 아래
+    // 쪽지를 끝까지 내리면 마지막 줄이 확대 단추에 안 가림
+    final lastLine = FakeData.poemById('theroadnottaken').lines.last;
+    await tester.scrollUntilVisible(find.text(lastLine), 200,
+        scrollable: find.descendant(of: find.byType(PinnedPoemSlip), matching: find.byType(Scrollable)));
+    await tester.drag(find.byType(PinnedPoemSlip), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text(lastLine)).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byTooltip(AppStrings.chatFullPoem)).top));
     await tester.tap(find.byTooltip(AppStrings.chatFullPoem));
     await tester.pumpAndSettle();
 
