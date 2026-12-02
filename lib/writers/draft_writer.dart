@@ -83,16 +83,19 @@ class DraftRequest {
     return [for (final n in sorted) (lineNo: n, text: poemLines[n - 1])];
   }
 
-  /// 검사와 지시문이 기대는 글. 첫 낱말도 사용자가 고른 말이다.
-  /// 짚은 줄의 시 원문과 「N행」도 넣는다 — 시 구절은 AI의 생각이 아니고, 인용해도 된다.
-  /// **AI 질문은 넣지 않는다.** 질문은 맥락으로만 주고, 그 말을 끌어오면 비율이 떨어져 걸린다
-  List<String> get sources => [
+  /// 비율 검사의 기준 — 첫 낱말 · 사용자 말 · 짚은 줄의 「N행」 이름표.
+  /// **시 구절은 넣지 않는다** (#96 D 리뷰): 넣으면 따옴표로 시 구절을 끼운 지어낸 문장이
+  /// 그 글자들 덕에 통과했다. **AI 질문도 넣지 않는다** — 맥락으로만 준다
+  List<String> get mySources => [
     firstWord,
     ...myWords,
-    for (final line in pointedLines) ...[
-      line.text,
-      isEnglish ? 'line ${line.lineNo}' : '${line.lineNo}행',
-    ],
+    for (final line in pointedLines) isEnglish ? 'line ${line.lineNo}' : '${line.lineNo}행',
+  ];
+
+  /// 따옴표 검사의 기준 — [mySources]에 짚은 줄의 시 원문을 더한다 (시 구절은 인용해도 된다)
+  List<String> get sources => [
+    ...mySources,
+    for (final line in pointedLines) line.text,
   ];
 }
 

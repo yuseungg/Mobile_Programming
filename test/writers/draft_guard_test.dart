@@ -95,9 +95,9 @@ void main() {
     for (final MapEntry(key: name, value: (request, draft, passes))
         in cases.entries) {
       test('$name → ${passes ? '통과' : '걸림'}', () {
-        final ratio = DraftGuard.groundedRatio(draft, request.sources);
+        final ratio = DraftGuard.groundedRatio(draft, request.mySources);
         expect(
-          DraftGuard.isGrounded(draft, request.sources),
+          DraftGuard.isGrounded(draft, request.mySources),
           passes,
           reason: '전체 비율 ${ratio.toStringAsFixed(3)} (문장마다도 봄)',
         );
@@ -188,7 +188,10 @@ void main() {
 
     test('짚은 줄 — 근거 행과 대화에 나온 행 (AI 질문이 가리킨 7행 포함)', () {
       expect([for (final line in cat.pointedLines) line.lineNo], [4, 7]);
-      expect(cat.sources, contains('4행'));
+      expect(cat.mySources, contains('4행'));
+      // 시 구절은 인용 검사 기준(sources)에만, 비율 기준(mySources)에는 없다 (#96 D 리뷰)
+      expect(cat.sources, contains(FakeData.poemById('bomgoyangi').lines[3]));
+      expect(cat.mySources, isNot(contains(FakeData.poemById('bomgoyangi').lines[3])));
       expect(cat.sources.join(), isNot(contains('강렬한 표시')));
     });
 
@@ -199,12 +202,46 @@ void main() {
       expect(DraftGuard.check(draft, cat), isEmpty);
     });
 
-    test('태블릿에서 Sonnet이 실제로 쓴 초안도 통과 (말을 바꿔 다시 짠 것, 전체 0.39)', () {
-      const draft = '봄을 떠올렸을 때 느낌은 4행의 "미친 봄"과 가장 가깝다. '
-          '"미친"이라는 단어가 담고 있는 부정적인 의미 때문인 것 같다. '
-          '"불길이 흐르도다"도 불길이 흐른다는 점에서 약간 지옥 같은 느낌이 든다. '
-          '그만큼 고양이를 강렬하게 본 것이 아닐까 싶다. 7행은 4행과 좀 다르게 느껴진다.';
+    test('태블릿 Sonnet 초안 (「가장」 뺀 것) — 시 구절 인용 · 이음말, 통과', () {
+      const draft = '4행의 "미친 봄"이 떠올라요. "미친"이라는 단어가 담고 있는 부정적 의미 때문인 듯해요. '
+          '게다가 "불길이 흐르도다"는 불길이 흐른다는 말이라서 약간 지옥 같은 느낌이 들어요. '
+          '미친이라는 단어인데, 그만큼 고양이를 강렬하게 본 건가 싶어요. '
+          '그런데 7행 "날카롭게 쭉 뻗은 고양이의 수염에"는 4행과 좀 다르게 느껴져요. 나는 고양이가 좋아요.';
       expect(DraftGuard.check(draft, cat), isEmpty);
+    });
+
+    test('말하지 않은 정도(「가장」)를 덧붙인 문장은 걸린다 — 태블릿 Sonnet 초안 첫 문장', () {
+      const draft = '봄을 떠올리면 4행의 "미친 봄"이 가장 가깝게 느껴져요. "미친"이라는 단어가 담고 있는 부정적 의미 때문인 듯해요.';
+      expect(DraftGuard.check(draft, cat), contains(DraftViolation.ungrounded));
+    });
+
+    // #96 D 리뷰 — 시 구절을 따옴표로 끼워 넣어 지어낸 해석을 통과시키던 구멍
+    group('시 구절을 끼운 지어내기는 걸린다', () {
+      final everything = DraftRequest(
+        poemId: 'bomgoyangi',
+        firstWord: '고양이',
+        language: AppLanguage.ko,
+        poemLines: FakeData.poemById('bomgoyangi').lines,
+        conversation: [ai('1행, 2행, 3행, 5행, 6행 가운데 어디가 남나요?'), me('응 다 좋아')],
+      );
+      final cases = <String, (DraftRequest, String)>{
+        '시 구절 + 지어낸 해석 한 문장': (cat,
+            '4행. 미친 봄. 미친이라는 단어가 담고 있는 부정적 의미 때문인 듯하다. '
+            '「미친 봄의 불길이 흐르도다」는 봄의 생명력이 폭발하는 장면이다. 그만큼 고양이를 강렬하게 본 건가 싶다.'),
+        '시 구절 + 계절이 되어 타오름': (cat,
+            '「미친 봄의 불길이 흐르도다」에서 고양이는 계절 그 자체가 되어 타오른다. 미친이라는 단어가 담고 있는 부정적 의미 때문인 듯하다.'),
+        '「다 좋아」뿐인데 원문을 이어 붙임': (everything,
+            '「꽃가루와 같이 부드러운 고양이의 털에」 「고운 봄의 향기가 어리우도다」 「금방울과 같이 호동그란 고양이의 눈에」 모두 봄의 고양이를 부드럽게 그려 낸 줄이라 다 좋다.'),
+        '「다 좋아」뿐인데 인용 + 감각으로 그려진다': (everything,
+            '「꽃가루와 같이 부드러운 고양이의 털에」와 「고운 봄의 향기가 어리우도다」에서 봄의 고양이가 감각으로 그려진다. 다 좋다.'),
+        'AI 질문의 해석 + 4행 인용': (cat,
+            "「미친 봄의 불길이 흐르도다」의 '미친'은 고양이를 얼마나 강렬하게 본 표시다. 7행도 그렇다."),
+      };
+      for (final MapEntry(key: name, value: (request, draft)) in cases.entries) {
+        test(name, () {
+          expect(DraftGuard.check(draft, request), contains(DraftViolation.ungrounded));
+        });
+      }
     });
 
     test('AI 질문의 해석을 끌어온 초안은 걸린다', () {

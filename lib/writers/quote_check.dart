@@ -15,7 +15,9 @@ final _quotedSpan = RegExp(
 final _whitespace = RegExp(r'\s+');
 
 /// 따옴표 밖의 말. 문장 수 · 단정형 검사는 인용을 빼고 본다.
-String withoutQuotes(String text) => text.replaceAll(_quotedSpan, 'Q');
+/// [replacement]: 인용 자리에 남길 글 — S06 초안 비율은 인용을 아예 지우고 잰다 ('')
+String withoutQuotes(String text, {String replacement = 'Q'}) =>
+    text.replaceAll(_quotedSpan, replacement);
 
 /// 따옴표 안의 말들 (공백을 지운 형태).
 /// 한 글자는 보지 않는다 — "A" 같은 이름표까지 막게 된다.
