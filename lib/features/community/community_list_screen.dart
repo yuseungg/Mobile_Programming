@@ -237,7 +237,9 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                       if (snapshot.hasError) {
                         // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
                         return UnavailableNotice(
-                            onRetry: () => _select(_selectedPoemId));
+                          compact: true, // 칩 줄 아래 글 흐름 안이다
+                          onRetry: () => _select(_selectedPoemId),
+                        );
                       }
                       if (list == null) {
                         return const Padding(
@@ -246,7 +248,8 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                         );
                       }
                       if (!list.isUnlocked) {
-                        return LockedNotice(poemId: _selectedPoemId);
+                        return LockedNotice(
+                            poemId: _selectedPoemId, compact: true);
                       }
                       if (list.conversations.isEmpty) {
                         return Padding(

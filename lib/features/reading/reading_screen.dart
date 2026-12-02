@@ -275,7 +275,7 @@ class _ReadingScreenState extends State<ReadingScreen> {
                       ),
                     // 못 불러왔으면 포스트잇 자리에 마스코트 안내 (D 화면들이랑 같은 위젯)
                     if (_loadFailed)
-                      UnavailableNotice(onRetry: _load),
+                      UnavailableNotice(onRetry: _load, compact: true),
                     const SizedBox(height: 6),
                     Text(
                       AppStrings.readingStopGuide,
