@@ -10,6 +10,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../app/language.dart';
 import '../data/models/chat_message.dart';
 import '../data/models/expert_interpretation.dart';
 import '../data/models/poem.dart';
@@ -22,6 +23,7 @@ import 'output_guard.dart';
 import 'prompts/fallback_questions.dart';
 import 'prompts/system_prompt.dart';
 import 'tools/agent_tools.dart';
+import 'tools/poem_text.dart';
 import 'tools/search_poem_lines.dart';
 import 'tools/verify_quote.dart';
 
@@ -182,6 +184,16 @@ class OpenRouterChatAgent implements ChatAgent {
     }
   }
 
+  /// 앞 대화가 지금 언어 · 지금 행 번호와 어긋나면 그걸 알리는 안내 (conversationNote)
+  static String? _noteFor(Poem poem, List<ChatMessage> conversation) =>
+      conversationNote(
+        poem: poem,
+        hasKoreanBefore: isEnglish &&
+            conversation.any((m) => OutputGuard.hasKoreanOutsideQuotes(m.text)),
+        hasUnknownLineBefore: conversation.any((m) => lineNumbersNamed(m.text)
+            .any((lineNo) => lineNo < 1 || lineNo > poem.lines.length)),
+      );
+
   Future<AgentReply> _respond({
     required Poem poem,
     required List<ChatMessage> conversation,
@@ -231,6 +243,8 @@ class OpenRouterChatAgent implements ChatAgent {
       for (final message in conversation)
         {'role': message.isUser ? 'user' : 'assistant', 'content': message.text},
       if (instruction != null) {'role': 'user', 'content': instruction},
+      if (_noteFor(poem, conversation) case final note?)
+        {'role': 'user', 'content': note},
     ];
 
     try {
@@ -289,7 +303,9 @@ class OpenRouterChatAgent implements ChatAgent {
 
       // 2) 출력 필터 — 걸리면 이유를 알려 주고 다시 쓰게 한다
       answer = OutputGuard.clean(answer);
-      var check = OutputGuard.check(answer);
+      final userLineNos = lineNumbersNamed(userText);
+      var check = OutputGuard.check(answer,
+          english: isEnglish, poem: poem, userLineNos: userLineNos);
       for (var rewrite = 1; rewrite <= maxRewrites && !check.isPassed; rewrite++) {
         messages.addAll([
           if (answer.isNotEmpty) {'role': 'assistant', 'content': answer},
@@ -305,7 +321,8 @@ class OpenRouterChatAgent implements ChatAgent {
         final failure = completion.failure;
         if (failure != null) return fallback(failure);
         answer = OutputGuard.clean(completion.content ?? '');
-        check = OutputGuard.check(answer);
+        check = OutputGuard.check(answer,
+            english: isEnglish, poem: poem, userLineNos: userLineNos);
       }
       if (!check.isPassed) {
         final names = check.violations.map((violation) => violation.name).join(', ');
