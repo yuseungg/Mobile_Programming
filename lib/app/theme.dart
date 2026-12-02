@@ -90,6 +90,10 @@ class AppImages {
   static const brushWhite = '$_dir/brush_white.png'; // 흰 붓 자국 — S01 · S02 주 버튼 (1185×234)
   static const cardPaper = '$_dir/card_paper.png'; // 그림자 진 종이 카드 — S08 대화 카드 (9조각)
   static const cardPaperShort = '$_dir/card_paper_short.png'; // 낮은 종이 카드 — S09 대화의 흐름 (9조각)
+
+  // 마스코트 (C #57, assets/images/) — 안내 위젯에서 아이콘 대신
+  static const mascotError = 'assets/images/mascot_error.png'; // 갸웃하는 병아리 — 못 불러왔을 때
+  static const mascotLocked = 'assets/images/mascot_locked.png'; // 자물쇠 든 병아리 — 저장 전 잠금
 }
 
 /// 디자인 토큰 — 글꼴

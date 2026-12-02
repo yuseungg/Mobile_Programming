@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/features/intro/intro_screen.dart';
 import 'package:yeobaek/app/router.dart';
 import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/fakes/fake_reading_repository.dart';
 import 'package:yeobaek/data/fakes/fake_store.dart';
@@ -561,6 +562,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ReadingScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.noticeUnavailable), findsOneWidget);
+    expect(find.image(const AssetImage(AppImages.mascotError)), findsOneWidget); // 갸웃하는 병아리
 
     // 진달래꽃은 하던 대화가 있는데 못 불러옴. 처음 읽는 시처럼 「대화 시작하기」가 뜨면 안 됨
     expect(find.byType(TextField), findsNothing);

@@ -12,6 +12,7 @@ import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import '../../shared/widgets/sticky_note.dart';
+import '../community/locked_notice.dart';
 import 'poem_pages.dart';
 import 'reading_note_widgets.dart';
 
@@ -272,13 +273,9 @@ class _ReadingScreenState extends State<ReadingScreen> {
                         textAlign: TextAlign.center,
                         style: AppText.caption,
                       ),
+                    // 못 불러왔으면 포스트잇 자리에 마스코트 안내 (D 화면들이랑 같은 위젯)
                     if (_loadFailed)
-                      Row(
-                        children: [
-                          Expanded(child: Text(AppStrings.noticeUnavailable, style: AppText.bodySub)),
-                          TextButton(onPressed: _load, child: Text(AppStrings.noticeUnavailableAction)),
-                        ],
-                      ),
+                      UnavailableNotice(onRetry: _load, compact: true),
                     const SizedBox(height: 6),
                     Text(
                       AppStrings.readingStopGuide,
