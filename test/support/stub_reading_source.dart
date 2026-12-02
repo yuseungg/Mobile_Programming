@@ -21,6 +21,8 @@ class StubReadingSource implements ReadingSource {
     this.throwOnRead = false,
     this.empathized = const {},
     this.throwOnSetEmpathy = false,
+    this.timeoutOnSetEmpathy = false,
+    this.setEmpathyLands = false,
     this.readDelay = Duration.zero,
   });
 
@@ -142,6 +144,13 @@ class StubReadingSource implements ReadingSource {
   /// C의 저장소는 ConversationsLockedException을 던진다.
   final bool throwOnSetEmpathy;
 
+  /// 느린 망 — 제한 시간이 먼저 끝나 [TimeoutException]이 난다.
+  final bool timeoutOnSetEmpathy;
+
+  /// 제한 시간이 끝났지만 쓰기는 저장소에 **들어간** 경우.
+  /// (트랜잭션이 커밋됐는데 응답이 늦게 오는 상황)
+  final bool setEmpathyLands;
+
   late final _empathized = {...empathized};
 
   @override
@@ -157,6 +166,16 @@ class StubReadingSource implements ReadingSource {
   }) async {
     calls.add('setEmpathy:$conversationId:$hasEmpathized');
     if (throwOnSetEmpathy) throw const ConversationsLockedException('seosi');
+    if (timeoutOnSetEmpathy) {
+      if (setEmpathyLands) {
+        if (hasEmpathized) {
+          _empathized.add(conversationId);
+        } else {
+          _empathized.remove(conversationId);
+        }
+      }
+      throw TimeoutException('느린 망', const Duration(seconds: 6));
+    }
     if (hasEmpathized) {
       _empathized.add(conversationId);
     } else {

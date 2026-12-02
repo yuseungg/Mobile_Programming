@@ -4,6 +4,8 @@
 // - 닉네임 탭 → S12 남의 프로필
 // - 공감 버튼 (정렬·순위에 쓰지 않음). C의 저장소에 쓰고, 다시 열면 그대로 남는다
 // - 그 시의 해석을 저장하지 않았으면 내용 대신 잠금 안내 (기획서 5장)
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/language.dart';
@@ -135,6 +137,27 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     try {
       await widget.source
           .setEmpathy(widget.conversationId, hasEmpathized: next);
+    } on TimeoutException {
+      // 제한 시간은 **기다리기를 포기한 것**이지 쓰기를 취소한 것이 아니다
+      // (RepositoryReadingSource.readTimeout). 트랜잭션이 서버에서 커밋됐는데
+      // 응답만 늦게 오는 경우가 있어, 되돌리면 화면과 서버가 어긋난다.
+      // 그래서 짐작하지 않고 저장소에 다시 묻는다.
+      bool? stored;
+      try {
+        stored = await widget.source.hasEmpathized(widget.conversationId);
+      } catch (_) {
+        stored = null; // 다시 읽기도 안 되면 되돌린다 (아래)
+      }
+      if (!mounted) return;
+      if (stored == next) return; // 들어갔다 — 화면이 이미 맞다
+      setState(() {
+        _hasEmpathized = !next;
+        _empathyCount = previousCount;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.communityDetailEmpathyFailed)),
+      );
+      return;
     } catch (e) {
       if (!mounted) return;
       setState(() {
