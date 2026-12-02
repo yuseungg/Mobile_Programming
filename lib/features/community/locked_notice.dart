@@ -54,7 +54,7 @@ class UnavailableNotice extends StatelessWidget {
             mascot,
             const SizedBox(width: 12),
             Expanded(child: message),
-            if (retry != null) retry,
+            ?retry,
           ],
         ),
       );
