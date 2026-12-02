@@ -7,7 +7,7 @@ void main() {
   tearDown(() => appLanguage.value = AppLanguage.ko);
 
   test('모델 설명은 고른 언어로 나온다', () {
-    const multimodal = 'nvidia/nemotron-3.5-super-vl:free';
+    const multimodal = 'nvidia/nemotron-3.5-super-vl';
 
     expect(modelDescriptionOf(multimodal), '이미지도 읽음 · 신중함');
 
@@ -28,12 +28,17 @@ void main() {
     );
   });
 
-  test('유료 Sonnet 5.5는 고를 수 있지만 기본값은 무료 모델 그대로 (요건 a)', () {
+  test(':free 모델은 목록에 없다 — 계정 개인정보 설정 때문에 불리지 않는다 (2026-12-02 404)', () {
+    for (final option in modelOptions) {
+      expect(option.model, isNot(endsWith(':free')), reason: option.model);
+    }
+  });
+
+  test('Sonnet 5.5는 고를 수 있지만 기본값은 아니다 (비쌈)', () {
     const sonnet = 'anthropic/claude-sonnet-5.5';
     expect(modelOptions.map((option) => option.model), contains(sonnet));
     expect(defaultSettings.questionModel, isNot(sonnet));
     expect(defaultSettings.comparisonModel, isNot(sonnet));
-    expect(modelDescriptionOf(sonnet), startsWith('유료'));
   });
 
   test('모든 선택지에 영어 설명이 있다', () {
