@@ -6,22 +6,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
-import 'package:yeobaek/writers/summary_writer.dart';
+import 'package:yeobaek/writers/draft_writer.dart';
 
 // 정해 둔 글 돌려주는 초안 작성기. 뭘 받았는지도 남김
-class _DraftWriter implements SummaryWriter {
+class _DraftWriter implements DraftWriter {
   _DraftWriter(this.text, {this.isFallback = false, this.delay = Duration.zero});
 
   final String text;
   final bool isFallback;
   final Duration delay;
-  SummaryRequest? got;
+  DraftRequest? got;
 
   @override
-  Future<SummaryText> write(SummaryRequest request) async {
+  Future<DraftText> write(DraftRequest request) async {
     got = request;
     await Future<void>.delayed(delay);
-    return SummaryText(text, isFallback: isFallback);
+    return DraftText(text, isFallback: isFallback);
   }
 }
 
@@ -34,7 +34,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
   });
 
-  Widget saveApp(SummaryWriter writer, {String poemId = 'jindallae'}) {
+  Widget saveApp(DraftWriter writer, {String poemId = 'jindallae'}) {
     return MaterialApp(home: SaveScreen(poemId: poemId, draftWriter: writer));
   }
 
@@ -54,7 +54,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(writer.got!.conversation, isNotEmpty);
-    expect(writer.got!.interpretation, ''); // 아직 해석 없음
+    expect(writer.got!.myWords, contains(myWords)); // 내 말이 재료로 감
     expect(fieldText(tester), '나는 떠나는 건 님이고 남는 건 나라고 봤어요.');
     expect(find.text(AppStrings.saveDraftWrittenNotice), findsOneWidget);
     expect(saveTap(tester), isNull);
@@ -111,5 +111,14 @@ void main() {
 
     expect(writer.got, isNull);
     expect(fieldText(tester), startsWith('부끄러움을 아는 사람이'));
+  });
+
+  testWidgets('초안 작성기 안 넘기면 createDraftWriter — 키 없으면 모은 말 그대로, AI 초안 안내 없고 바로 저장 가능', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SaveScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+
+    expect(fieldText(tester), contains(myWords));
+    expect(find.text(AppStrings.saveDraftWrittenNotice), findsNothing);
+    expect(saveTap(tester), isNotNull);
   });
 }

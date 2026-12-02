@@ -10,7 +10,9 @@ import '../../data/fakes/fake_data.dart';
 import '../../data/models/chat_message.dart';
 import '../../data/models/reading.dart';
 import '../../data/repositories.dart';
+import '../../writers/draft_writer.dart';
 import '../../writers/fake_summary_writer.dart';
+import '../../writers/openrouter_draft_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
 import '../../shared/widgets/app_loading.dart';
@@ -27,8 +29,8 @@ class SaveScreen extends StatefulWidget {
   // 공개 저장할 때 요약 쓰는 거 (D 담당). 비워 두면 키가 있을 때 모델이 쓰고,
   // 없거나 실패하면 사실 문장으로 채움 (createSummaryWriter)
   final SummaryWriter? summaryWriter;
-  // 내 말만 가지고 초안 다듬는 거 (D 담당, #64). 비워 두면 내가 한 말 모은 그대로
-  final SummaryWriter? draftWriter;
+  // 내 말만 가지고 초안 다듬는 거 (D 담당, #64 · #92). 비워 두면 createDraftWriter()
+  final DraftWriter? draftWriter;
 
   @override
   State<SaveScreen> createState() => _SaveScreenState();
@@ -103,21 +105,19 @@ class _SaveScreenState extends State<SaveScreen> {
 
 
   //AI
-  // 모델이 내 말만 가지고 초안 다듬음 (#64). 새 말 지어내는 건 D 쪽 검사가 막고 걸리면 isFallback
-  // 10초 넘거나 못 쓰면 모은 말 그대로 둠 (S06 열 때 기다리는 자리라 오래 못 끎. 추론 끄면 한 번에 1~4초, #70)
+  // 모델이 내 말만 가지고 초안 다듬음 (#64). 새 말 지어내는 건 D 쪽 검사(draft_guard)가 막고 걸리면 isFallback
+  // 10초 넘거나 못 쓰면 모은 말 그대로 둠 (S06 열 때 기다리는 자리라 오래 못 끎)
+  // 안 넘겨 주면 D의 createDraftWriter — 키 없으면 모은 말 그대로 잇는 FakeDraftWriter(isFallback)
   Future<void> _writeDraft(Reading loaded) async {
-    SummaryWriter? writer = widget.draftWriter;
-    if (writer == null) {
-      return;
-    }
     setState(() {
       _isDrafting = true;
     });
-    SummaryText? result;
+    DraftText? result;
     try {
-      // 초안은 지금 보는 언어로 (#67부터 language 필수)
-      result = await writer.write(SummaryRequest(poemId: widget.poemId, firstWord: loaded.firstWord,
-              conversation: loaded.conversation, interpretation: '', language: appLanguage.value))
+      DraftWriter writer = widget.draftWriter ?? await createDraftWriter();
+      // 대화 통째로 넘김. 내 말만 고르는 건 D 쪽이 함. 초안은 지금 보는 언어로
+      result = await writer.write(DraftRequest(poemId: widget.poemId, firstWord: loaded.firstWord,
+              conversation: loaded.conversation, language: appLanguage.value))
           .timeout(const Duration(seconds: 10));
     } catch (e) {
       result = null;
