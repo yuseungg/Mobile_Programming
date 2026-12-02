@@ -10,6 +10,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/sounds.dart';
 import '../../app/theme.dart';
 
 /// 어느 책에서 열렸는지 — `pushNamed(..., arguments: BookOpenArgs(...))`로 넘기면
@@ -44,6 +45,22 @@ class BookOpenRoute<T> extends PageRoute<T> {
   }
 
   static const duration = Duration(milliseconds: 700);
+
+  /// 열 때 표지가 열리기 시작하는 순간 「샤락」 (lib/app/sounds.dart).
+  /// 닫을 때(뒤로 가기)는 내지 않는다.
+  @override
+  TickerFuture didPush() {
+    final opening = super.didPush();
+    final animation = this.animation!;
+    void cue() {
+      if (animation.value < BookOpenTransition.coverOpensAt) return;
+      animation.removeListener(cue);
+      appSounds.bookOpen();
+    }
+
+    animation.addListener(cue);
+    return opening;
+  }
 
   @override
   Duration get transitionDuration => duration;
@@ -113,6 +130,9 @@ class BookOpenTransition extends StatelessWidget {
 
   /// 앞 절반은 커지기, 뒤 절반은 표지 열기
   static const _growEnd = 0.5;
+
+  /// 표지가 열리기 시작하는 지점 (0~1) — 책 펼치는 소리를 여기서 낸다
+  static const coverOpensAt = _growEnd;
 
   /// [target] 안에 들어가는 책 — 누른 책과 같은 비율, 노트 높이에 맞추고 왼쪽 위에 붙인다
   Rect _bookInside(Rect target) {
