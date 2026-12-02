@@ -106,7 +106,8 @@ class _SaveScreenState extends State<SaveScreen> {
 
   //AI
   // 모델이 내 말만 가지고 초안 다듬음 (#64). 새 말 지어내는 건 D 쪽 검사(draft_guard)가 막고 걸리면 isFallback
-  // 10초 넘거나 못 쓰면 모은 말 그대로 둠 (S06 열 때 기다리는 자리라 오래 못 끎)
+  // 20초 넘거나 못 쓰면 모은 말 그대로 둠 (S06 열 때 기다리는 자리라 오래 못 끎)
+  // 10초였는데 Sonnet이 같은 대화로 6~13초(다시 쓰기 포함)라 4번 중 3번 잘렸음 (12/03 실측). 무료 모델은 1~2초
   // 안 넘겨 주면 D의 createDraftWriter — 키 없으면 모은 말 그대로 잇는 FakeDraftWriter(isFallback)
   Future<void> _writeDraft(Reading loaded) async {
     setState(() {
@@ -120,8 +121,10 @@ class _SaveScreenState extends State<SaveScreen> {
       result = await writer.write(DraftRequest(poemId: widget.poemId, firstWord: loaded.firstWord,
               conversation: loaded.conversation, language: appLanguage.value,
               poemLines: FakeData.poemById(widget.poemId).lines, evidenceLines: loaded.evidenceLines))
-          .timeout(const Duration(seconds: 10));
+          .timeout(const Duration(seconds: 20));
     } catch (e) {
+      // 시간 넘김도 여기로 옴 — 전엔 아무 기록이 없어서 태블릿에서 왜 모은 말 그대로인지 몰랐음
+      debugPrint('[S06] 초안 못 받아서 모은 말 그대로 (${widget.poemId}): $e');
       result = null;
     }
     if (!mounted) {

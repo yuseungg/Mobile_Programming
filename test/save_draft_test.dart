@@ -94,10 +94,17 @@ void main() {
     expect(saveTap(tester), isNotNull);
   });
 
-  testWidgets('10초 넘으면 안 기다리고 모은 말 그대로', (tester) async {
-    await tester.pumpWidget(saveApp(_DraftWriter('늦은 초안', delay: const Duration(seconds: 30))));
+  testWidgets('15초 걸린 초안은 받고 (Sonnet 실측 6~13초), 20초 넘으면 안 기다리고 모은 말 그대로', (tester) async {
+    _DraftWriter slow = _DraftWriter('조금 늦은 초안', delay: const Duration(seconds: 15));
+    await tester.pumpWidget(saveApp(slow));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 11));
+    await tester.pump(const Duration(seconds: 16));
+    expect(fieldText(tester), '조금 늦은 초안');
+    await tester.pumpWidget(const SizedBox());
+
+    await tester.pumpWidget(saveApp(_DraftWriter('늦은 초안', delay: const Duration(seconds: 40))));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 21));
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(fieldText(tester), myWords);
