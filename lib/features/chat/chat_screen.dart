@@ -252,6 +252,57 @@ class _ChatScreenState extends State<ChatScreen> {
     cancelToken.cancel(); // 힌트가 오기 전에 닫았으면 요청을 멈춘다
   }
 
+  // 시 크게 보기 — 위 쪽지 오른쪽 아래 확대 단추. 팝업으로 큰 글씨 시 전체
+  // 근거 행 · 가리키는 행 표시는 위 쪽지와 같음. 닫으면 대화 그대로
+  void _showFullPoem() {
+    final height = MediaQuery.sizeOf(context).height;
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 8, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_poem.title, style: AppText.poemTitleHand.copyWith(fontSize: 28)),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                Text(_poem.author, style: AppText.bodySub),
+                const SizedBox(height: 18),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: PinnedPoemSlip(
+                      poem: _poem,
+                      evidenceLines: _evidenceLines,
+                      pointingLine: _pointingLine,
+                      maxHeight: height * 0.7,
+                      large: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
@@ -304,6 +355,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       evidenceLines: _evidenceLines,
                       pointingLine: _pointingLine,
                       maxHeight: slipHeight,
+                      onExpand: _showFullPoem,
                     ),
                   ),
                   // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04 · D 화면들과 같은 위젯)

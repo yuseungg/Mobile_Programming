@@ -17,7 +17,7 @@ import '../../shared/widgets/char_counter.dart';
 import '../../shared/widgets/lined_note.dart';
 import '../../shared/widgets/sticky_note.dart';
 
-/// 위에 테이프로 붙인 시 쪽지 — 스크롤만 되고 누를 수 없다
+/// 위에 테이프로 붙인 시 쪽지 — 스크롤만 되고 줄은 누를 수 없다 (확대 단추만)
 class PinnedPoemSlip extends StatelessWidget {
   const PinnedPoemSlip({
     super.key,
@@ -25,9 +25,17 @@ class PinnedPoemSlip extends StatelessWidget {
     this.evidenceLines = const {},
     this.pointingLine,
     this.maxHeight = 150,
+    this.onExpand,
+    this.large = false,
   });
 
   final Poem poem;
+
+  /// 있으면 오른쪽 아래에 확대 단추 — 누르면 시를 크게 (S05 팝업)
+  final VoidCallback? onExpand;
+
+  /// 팝업용 큰 글씨 (S04 시 글씨 크기)
+  final bool large;
 
   /// 확인된 근거 행 — 노란 형광펜
   final Set<int> evidenceLines;
@@ -59,7 +67,8 @@ class PinnedPoemSlip extends StatelessWidget {
           ),
           child: Scrollbar(
             child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(14, 14, 18, 10),
+              // 확대 단추가 있으면 아래를 비워 둠 — 끝까지 내리면 마지막 줄이 단추 위로 올라옴 (A 리뷰 #88)
+              padding: EdgeInsets.fromLTRB(14, 14, 18, onExpand == null ? 10 : 48),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -70,9 +79,10 @@ class PinnedPoemSlip extends StatelessWidget {
                       text: poem.lines[i],
                       isEvidence: evidenceLines.contains(i + 1),
                       isPointing: pointingLine == i + 1,
+                      large: large,
                     ),
                     if (poem.breaksAfter(i + 1) && i < poem.lines.length - 1)
-                      const SizedBox(height: 10),
+                      SizedBox(height: large ? 18 : 10),
                   ],
                 ],
               ),
@@ -94,6 +104,24 @@ class PinnedPoemSlip extends StatelessWidget {
             ),
           ),
         ),
+        // 오른쪽 아래 확대 단추 — 쪽지엔 몇 줄만 보여서 대화하다 시 전체를 잠깐 보게
+        if (onExpand != null)
+          Positioned(
+            right: 4,
+            bottom: 4,
+            child: Material(
+              color: AppColors.paper.withValues(alpha: 0.9),
+              shape: const CircleBorder(),
+              elevation: 1,
+              child: IconButton(
+                icon: const Icon(Icons.open_in_full, size: 16),
+                visualDensity: VisualDensity.compact, // 48 → 40, 긴 줄 끝 글자를 덜 가림
+                color: AppColors.poemInk,
+                tooltip: AppStrings.chatFullPoem,
+                onPressed: onExpand,
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -107,16 +135,18 @@ class PoemSlipLine extends StatelessWidget {
     required this.text,
     this.isEvidence = false,
     this.isPointing = false,
+    this.large = false,
   });
 
   final int lineNo;
   final String text;
   final bool isEvidence;
   final bool isPointing;
+  final bool large;
 
   @override
   Widget build(BuildContext context) {
-    final style = AppText.poemHandSmall.copyWith(
+    final style = (large ? AppText.poemHand : AppText.poemHandSmall).copyWith(
       decoration: isPointing && !isEvidence ? TextDecoration.underline : null,
       decorationStyle: TextDecorationStyle.dashed,
       decorationColor: AppColors.pencil,

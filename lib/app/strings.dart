@@ -212,6 +212,7 @@ class AppStrings {
   static String chatTitle(String title) =>
       _t('$title — 읽는 중', '$title — reading');
   static String get chatHintButton => _t('힌트 더 주세요', 'Give me a hint');
+  static String get chatFullPoem => _t('시 전체', 'Full poem');
   static String get chatHintTitle => _t('시에서 찾아볼 것', 'Look for this in the poem');
   static String get chatSummarizeButton =>
       _t('내 해석 정리하기', 'Gather my interpretation');

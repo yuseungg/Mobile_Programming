@@ -41,6 +41,42 @@ void main() {
     expect(text.style?.color, AppColors.myInk);
   });
 
+  testWidgets('쪽지 오른쪽 아래 확대 단추 → 팝업에 큰 글씨로 긴 시도 끝까지, 닫으면 대화 그대로', (tester) async {
+    await _open(tester, 'theroadnottaken'); // 가장 긴 시 — 위 쪽지엔 몇 줄만 보임
+    final slip = tester.getRect(find.byType(PinnedPoemSlip));
+    final expand = tester.getCenter(find.byTooltip(AppStrings.chatFullPoem));
+    expect(expand.dx, greaterThan(slip.center.dx)); // 오른쪽
+    expect(expand.dy, greaterThan(slip.center.dy)); // 아래
+    // 쪽지를 끝까지 내리면 마지막 줄이 확대 단추에 안 가림
+    final lastLine = FakeData.poemById('theroadnottaken').lines.last;
+    await tester.scrollUntilVisible(find.text(lastLine), 200,
+        scrollable: find.descendant(of: find.byType(PinnedPoemSlip), matching: find.byType(Scrollable)));
+    await tester.drag(find.byType(PinnedPoemSlip), const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(tester.getRect(find.text(lastLine)).bottom,
+        lessThanOrEqualTo(tester.getRect(find.byTooltip(AppStrings.chatFullPoem)).top));
+    await tester.tap(find.byTooltip(AppStrings.chatFullPoem));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(Dialog), findsOneWidget);
+    final slips = find.byType(PinnedPoemSlip);
+    expect(slips, findsNWidgets(2));
+    // 위 쪽지보다 훨씬 크게, 글씨도 크게. 그래도 넘치면 그 안에서 내려서 마지막 줄까지
+    expect(tester.getSize(slips.last).height, greaterThan(tester.getSize(slips.first).height * 2));
+    final first = FakeData.poemById('theroadnottaken').lines.first;
+    expect(tester.widget<Text>(find.text(first).last).style?.fontSize,
+        greaterThan(tester.widget<Text>(find.text(first).first).style!.fontSize!));
+    final last = FakeData.poemById('theroadnottaken').lines.last;
+    await tester.scrollUntilVisible(find.text(last).last, 300,
+        scrollable: find.descendant(of: slips.last, matching: find.byType(Scrollable)));
+    expect(tester.getRect(find.text(last).last).bottom, lessThanOrEqualTo(960));
+
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(find.byType(TapedMemo), findsWidgets);
+  });
+
   testWidgets('정리하기는 형광펜(속은 FilledButton), 힌트는 글씨 단추', (tester) async {
     await _open(tester, 'seosi');
     expect(
