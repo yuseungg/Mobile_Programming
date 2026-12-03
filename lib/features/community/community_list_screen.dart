@@ -244,7 +244,17 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                   FutureBuilder<_ListData>(
                     future: _list,
                     builder: (context, snapshot) {
-                      final list = snapshot.data;
+                      // future를 바꿔도 FutureBuilder는 앞 시의 목록(또는 에러)을 들고 있다.
+                      // 다 올 때까지 스피너 — 오프라인에서 「진달래꽃」을 눌렀는데 20초 가까이
+                      // 서시 카드가 그대로 떠 있었음 (태블릿 12/04). 그 사이 카드를 누르고 오면
+                      // _refreshCard가 앞 시 목록을 새 칩 자리에 박아 넣었다.
+                      // _refreshCard · _refreshLocks는 SynchronousFuture라 바로 done — 깜빡이지 않는다.
+                      if (snapshot.connectionState != ConnectionState.done) {
+                        return const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 48),
+                          child: Center(child: CircularProgressIndicator()),
+                        );
+                      }
                       if (snapshot.hasError) {
                         // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
                         return UnavailableNotice(
@@ -252,12 +262,7 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                           onRetry: () => _select(_selectedPoemId),
                         );
                       }
-                      if (list == null) {
-                        return const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 48),
-                          child: Center(child: CircularProgressIndicator()),
-                        );
-                      }
+                      final list = snapshot.data!;
                       if (!list.isUnlocked) {
                         return LockedNotice(
                             poemId: _selectedPoemId, compact: true);
