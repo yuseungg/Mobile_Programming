@@ -499,7 +499,8 @@ class AppStrings {
       _t('이메일 계정으로 연결됨', 'Linked to an email account');
   /// 노트 디자인 (11/30) 표지 위 한 줄
   static String profileReadDays(int days) =>
-      _t('지금까지 $days일 시를 읽었어요', 'Read poems on $days days so far');
+      _t('지금까지 $days일 시를 읽었어요',
+          'Read poems on $days ${days == 1 ? 'day' : 'days'} so far');
   static String get profileTotalDaysLabel => _t('시를 읽은 날', 'Days reading poems');
   static String get profileBadges => _t('모은 시 뱃지', 'Poem badges');
   static String profileBadgeCount(int count) => _t('$count개', '$count');
