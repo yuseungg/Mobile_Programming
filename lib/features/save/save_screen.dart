@@ -213,6 +213,10 @@ class _SaveScreenState extends State<SaveScreen> {
     if (!mounted) {
       return;
     }
+    _goToComparison();
+  }
+
+  void _goToComparison() {
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.comparison(widget.poemId),
       (route) => route.isFirst,
@@ -257,6 +261,9 @@ class _SaveScreenState extends State<SaveScreen> {
         (MediaQuery.sizeOf(context).height * 0.34 / AppText.noteLineHeight)
             .floor()
             .clamp(4, 12);
+    // 대조 연 뒤엔 해석이 그대로라 다시 저장할 게 없음 — 비공개를 공개로 바꿀 때만 저장.
+    // 전엔 「저장하기」가 켜져 있어서 누르면 같은 걸 또 저장하고 S07로 갔음 (태블릿 12/04)
+    final onlyView = _isLocked && _isPublic == _wasPublic;
 
     // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
     return Scaffold(
@@ -341,7 +348,9 @@ class _SaveScreenState extends State<SaveScreen> {
                             Center(
                               child: SizedBox(
                                 width: 280,
-                                child: HighlighterButton(
+                                child: onlyView
+                                    ? HighlighterButton(label: AppStrings.saveGoComparison, onPressed: _goToComparison)
+                                    : HighlighterButton(
                                   label: AppStrings.saveButton,
                                   // 모델 초안 그대로면 못 누름. 한 글자라도 고쳐야 내 문장
                                   onPressed: (_interpretationController.text.trim().isEmpty || _isSaving || _isDrafting
@@ -351,12 +360,15 @@ class _SaveScreenState extends State<SaveScreen> {
                                 ),
                               ),
                             ),
+                            // 「저장해야 열려요」는 아직 저장 안 한 시에만. 한 번 저장하면 잠금은 계속 풀려 있음 (초기화해도)
+                            if (_reading?.isSaved != true) ...[
                             const SizedBox(height: 6),
                             Text(
                               AppStrings.saveLockNotice,
                               textAlign: TextAlign.center,
                               style: AppText.caption,
                             ),
+                            ],
                           ],
                         ),
                       ),

@@ -312,6 +312,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.saveLockedNotice), findsOneWidget);
+    // 비공개라 공개로 바꾸기 전엔 저장할 게 없음 — 바꾸면 「저장하기」
+    expect(find.text(AppStrings.saveGoComparison), findsOneWidget);
 
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
@@ -321,6 +323,33 @@ void main() {
 
     List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem('jindallae');
     expect(list.where((c) => c.userId == FakeData.myUserId && c.interpretation == '이별'), isNotEmpty);
+  });
+
+  // 대조 연 뒤 바꿀 게 없으면 저장 대신 S07로 바로. 전엔 「저장하기」가 켜져 있어서 같은 걸 또 저장했고,
+  // 이미 열린 시에도 「저장해야 열려요」가 떠 있었음 (태블릿 12/04)
+  testWidgets('대조 연 뒤 공개까지 한 시는 「다른 읽기와 나란히 보기」로 바로 S07, 「저장해야 열려요」 안 뜸', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SaveScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.saveLockNotice), findsOneWidget); // 저장 전엔 뜸
+
+    Reading reading = (await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!;
+    await Repositories.reading.saveInterpretation(FakeData.myUserId,
+        reading.copyWith(interpretation: '이별', isPublic: true), summary: (ko: '요약', en: 'Summary'));
+    await Repositories.reading.openComparison(FakeData.myUserId, 'jindallae');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MaterialApp(
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        home: SaveScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.saveButton), findsNothing);
+    expect(find.text(AppStrings.saveLockNotice), findsNothing);
+
+    await tester.tap(find.text(AppStrings.saveGoComparison));
+    await tester.pump();
+    expect(find.text(AppStrings.saveSaving), findsNothing); // 다시 저장 안 함
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ComparisonScreen), findsOneWidget);
   });
 
   testWidgets('이미 공개한 시는 공개 못 되돌리고 이유 보여줌', (tester) async {
