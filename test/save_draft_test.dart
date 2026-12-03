@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/writers/draft_writer.dart';
@@ -55,6 +56,9 @@ void main() {
 
     expect(writer.got!.conversation, isNotEmpty);
     expect(writer.got!.myWords, contains(myWords)); // 내 말이 재료로 감
+    // 「4행」이 무슨 줄인지 알게 시 원문 · 근거 행도 같이 감
+    expect(writer.got!.poemLines, FakeData.poemById('jindallae').lines);
+    expect(writer.got!.evidenceLines, FakeData.myReadings['jindallae']!.evidenceLines);
     expect(fieldText(tester), '나는 떠나는 건 님이고 남는 건 나라고 봤어요.');
     expect(find.text(AppStrings.saveDraftWrittenNotice), findsOneWidget);
     expect(saveTap(tester), isNull);
@@ -90,10 +94,17 @@ void main() {
     expect(saveTap(tester), isNotNull);
   });
 
-  testWidgets('10초 넘으면 안 기다리고 모은 말 그대로', (tester) async {
-    await tester.pumpWidget(saveApp(_DraftWriter('늦은 초안', delay: const Duration(seconds: 30))));
+  testWidgets('15초 걸린 초안은 받고 (Sonnet 실측 6~13초), 20초 넘으면 안 기다리고 모은 말 그대로', (tester) async {
+    _DraftWriter slow = _DraftWriter('조금 늦은 초안', delay: const Duration(seconds: 15));
+    await tester.pumpWidget(saveApp(slow));
     await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump(const Duration(seconds: 11));
+    await tester.pump(const Duration(seconds: 16));
+    expect(fieldText(tester), '조금 늦은 초안');
+    await tester.pumpWidget(const SizedBox());
+
+    await tester.pumpWidget(saveApp(_DraftWriter('늦은 초안', delay: const Duration(seconds: 40))));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(seconds: 21));
 
     expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(fieldText(tester), myWords);

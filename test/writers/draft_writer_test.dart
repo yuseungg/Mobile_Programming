@@ -128,13 +128,16 @@ void main() {
       expect(callCount, 1);
     });
 
-    test('재료에 사용자 말만 들어가고 AI의 질문은 빠진다', () async {
+    // 12/02 (B): 답만 주면 「좀 다르네」가 무엇에 대한 말인지 몰라서 AI 질문을 맥락으로 준다.
+    // 질문은 「참고만」 표시를 달고, 검사 기준(sources)에는 들어가지 않는다
+    test('AI 질문은 「참고만」 표시를 달아 맥락으로 들어가고, 검사 기준에는 안 들어간다', () async {
       final transport = _ScriptedTransport([_text(smoothed)]);
       await writerWith(transport).write(request);
       final user = userOf(transport.requests.single);
       expect(user, contains('부끄러움'));
-      expect(user, contains('하늘을 보면서'));
-      expect(user, isNot(contains('눈에 들어왔나요')));
+      expect(user, contains('그 사람: 하늘을 보면서'));
+      expect(user, contains("(AI 질문 — 참고만) '별'이 나오는 두 줄"));
+      expect(request.sources.join(), isNot(contains('눈에 들어왔나요')));
       expect(transport.requests.single['tool_choice'], 'none');
     });
 
@@ -203,8 +206,8 @@ void main() {
           ((transport.requests.single['messages'] as List).first
                   as Map)['content']
               as String;
-      expect(system, contains('Use **only what the person wrote**'));
-      expect(system, isNot(contains('그 사람이 쓴 말만')));
+      expect(system, contains("Your material is **only the person's answers"));
+      expect(system, isNot(contains('그 사람이 한 답')));
       expect(result.isFallback, isFalse);
     });
   });
