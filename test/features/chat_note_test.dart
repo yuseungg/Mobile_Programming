@@ -9,6 +9,7 @@ import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/chat/chat_note_widgets.dart';
 import 'package:yeobaek/features/chat/chat_screen.dart';
 import 'package:yeobaek/shared/widgets/note_buttons.dart';
+import 'package:yeobaek/shared/widgets/note_sheet.dart';
 
 Future<void> _open(WidgetTester tester, String poemId,
     {Size size = const Size(600, 960)}) async {
@@ -94,6 +95,43 @@ void main() {
       expect(tester.takeException(), isNull);
       final summarize = tester.getRect(find.byType(HighlighterButton));
       expect(summarize.bottom, lessThanOrEqualTo(size.height - 48 + 0.5));
+    });
+  }
+
+  // 키보드 뜨면 대화 칸이 줄어듦 — 레노버에선 한 줄 남짓만 남아 AI 질문이 잘렸고,
+  // 삼성에선 스크롤이 그대로라 맨 위 첫 질문만 보였음 (태블릿 12/04). 키보드 높이는 실기기로 잰 약 320
+  for (final size in const [Size(600, 1006), Size(533, 853)]) {
+    testWidgets('키보드가 떠도 마지막 AI 질문이 대화 칸 안에 보임 — ${size.width.toInt()} × ${size.height.toInt()}', (tester) async {
+      await _open(tester, 'jindallae', size: size);
+      for (final answer in ['떠나는 건 님 같아요', '꽃을 뿌리는 게 이상해요', '마지막 연이 첫 연이랑 비슷해요']) {
+        await tester.enterText(find.byType(TextField), answer);
+        await tester.pump();
+        await tester.tap(find.text(AppStrings.chatSendButton));
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pumpAndSettle();
+      }
+      final slip = tester.getSize(find.byType(PinnedPoemSlip)).height;
+
+      // 실기기처럼 키보드가 몇 프레임에 걸쳐 올라옴
+      for (var i = 1; i <= 10; i++) {
+        tester.view.viewInsets = FakeViewPadding(bottom: 32.0 * i * 3);
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(tester.getSize(find.byType(PinnedPoemSlip)).height, lessThan(slip));
+      expect(find.byType(HighlighterButton), findsNothing); // 정리하기 줄은 접힘
+      final chat = tester.getRect(find.descendant(of: find.byType(NoteSheet), matching: find.byType(Scrollable)));
+      final lastQuestion = tester.getRect(find.byType(TapedMemo).last);
+      expect(lastQuestion.top, greaterThanOrEqualTo(chat.top - 0.5));
+      expect(lastQuestion.bottom, lessThanOrEqualTo(chat.bottom + 0.5));
+
+      // 키보드 닫으면 쪽지 · 정리하기 그대로
+      tester.view.viewInsets = FakeViewPadding.zero;
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(PinnedPoemSlip)).height, slip);
+      expect(find.byType(HighlighterButton), findsOneWidget);
     });
   }
 }
