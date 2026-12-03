@@ -119,6 +119,15 @@ class _ChatScreenState extends State<ChatScreen> {
             firstWord: firstWord,
             cancelToken: cancelToken,
           ));
+    } else if (_conversation.last.role == ChatRole.user) {
+      // 내 말로 끝나 있으면 (답을 기다리다 나갔거나 앱이 꺼졌거나 중단했으면) 그 말에 이어 묻는다.
+      // 전엔 다시 들어와도 물어보는 게 없이 내 말만 남아 있었음 (태블릿 12/04)
+      final conversation = List<ChatMessage>.unmodifiable(_conversation);
+      _requestReply((cancelToken) => _agent.reply(
+            poem: _poem,
+            conversation: conversation,
+            cancelToken: cancelToken,
+          ));
     }
   }
 

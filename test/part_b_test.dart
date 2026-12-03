@@ -364,6 +364,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(ChatScreen), findsOneWidget);
+    // 내 말로 끝난 대화라 S05가 바로 이어 물음 — 가짜 에이전트 답(0.7초)까지 기다림
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('S04 버튼은 하던 대화 있으면 대화 이어 하기', (tester) async {
