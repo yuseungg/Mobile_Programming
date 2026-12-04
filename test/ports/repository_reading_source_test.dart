@@ -6,6 +6,7 @@
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/models/public_conversation.dart';
 import 'package:yeobaek/data/repositories.dart';
@@ -101,6 +102,27 @@ void main() {
     test('시 본문과 전문가 해석도 읽힌다 (번들 콘텐츠)', () async {
       expect(await source.poems(), isNotEmpty);
       expect(await source.expertsFor('seosi'), isNotEmpty);
+    });
+  });
+
+  group('전문가 해석 언어 (KR / EN)', () {
+    setUp(() => Repositories.useFakes(signedInUserId: FakeData.myUserId));
+    tearDown(() => appLanguage.value = AppLanguage.ko);
+
+    // 전에는 EN으로 바꿔도 S07 전문가 해석이 한국어로만 나왔다 (태블릿 12/04)
+    test('EN이면 영어판, KR이면 한국어', () async {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      appLanguage.value = AppLanguage.ko;
+      final ko = await source.expertsFor('theroadnottaken');
+      appLanguage.value = AppLanguage.en;
+      final en = await source.expertsFor('theroadnottaken');
+
+      expect(ko.first.label, '전문가 해석 A');
+      expect(en.first.label, 'Expert reading A');
+      expect(en.first.stance, ko.first.english.stance);
+      expect(en.first.claims.first.point, isNot(ko.first.claims.first.point));
+      // 근거 행은 언어와 상관없다 — 관계 계산이 그대로
+      expect(en.first.claims.first.lines, ko.first.claims.first.lines);
     });
   });
 
