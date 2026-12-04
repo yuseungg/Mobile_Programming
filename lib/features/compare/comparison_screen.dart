@@ -376,9 +376,10 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                           child: HighlighterButton(
                             label: AppStrings.comparisonGoCommunity,
                             height: 48,
+                            // 방금 대조한 시가 골라진 채로 (전엔 늘 오늘의 시가 떴다)
                             onPressed: () => AppRouter.goToTab(
                               context,
-                              AppRoutes.community,
+                              AppRoutes.communityOf(widget.poemId),
                             ),
                           ),
                         ),

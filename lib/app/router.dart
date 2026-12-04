@@ -32,6 +32,8 @@ class AppRoutes {
   static String save(String poemId) => '/poems/$poemId/save'; // S06
   static String comparison(String poemId) => '/poems/$poemId/comparison'; // S07
   static const community = '/community'; // S08 (탭: 모두의 대화)
+  /// S08을 그 시가 골라진 채로 연다 (S07 「다른 사람의 대화 보기」)
+  static String communityOf(String poemId) => '/community?poem=$poemId';
   static String communityDetail(String conversationId) =>
       '/community/$conversationId'; // S09
   static const settings = '/settings'; // S10 (탭: 설정)
@@ -48,7 +50,8 @@ class AppRouter {
       ];
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    final segments = Uri.parse(settings.name ?? AppRoutes.home).pathSegments;
+    final uri = Uri.parse(settings.name ?? AppRoutes.home);
+    final segments = uri.pathSegments;
 
     final Widget page = switch (segments) {
       [] => const TabShell(initialTab: AppTab.poems),
@@ -61,7 +64,10 @@ class AppRouter {
       ['poems', final poemId, 'save'] => SaveScreen(poemId: poemId),
       ['poems', final poemId, 'comparison'] =>
         ComparisonScreen(poemId: poemId),
-      ['community'] => const TabShell(initialTab: AppTab.community),
+      ['community'] => TabShell(
+          initialTab: AppTab.community,
+          communityPoemId: uri.queryParameters['poem'],
+        ),
       ['community', final conversationId] =>
         CommunityDetailScreen(conversationId: conversationId),
       ['settings'] => const TabShell(initialTab: AppTab.settings),

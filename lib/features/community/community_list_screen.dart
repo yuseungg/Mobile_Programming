@@ -48,8 +48,16 @@ class CommunityListScreen extends StatefulWidget {
   const CommunityListScreen({
     super.key,
     this.openCount = 0,
+    this.initialPoemId,
     this.source = const RepositoryReadingSource(),
   });
+
+  /// 처음 골라 둘 시. 없으면 오늘의 시.
+  ///
+  /// S07 「다른 사람의 대화 보기」가 방금 대조한 시를 넘긴다. 전에는 늘
+  /// 오늘의 시가 골라져 있어서, 「봄은 고양이로다」를 대조하고 눌러도
+  /// 「서시」의 대화가 떴다 (태블릿 12/04).
+  final String? initialPoemId;
 
   /// 이 탭을 누른 횟수. 바뀌면 자물쇠를 다시 읽는다.
   ///
@@ -70,7 +78,7 @@ class CommunityListScreen extends StatefulWidget {
 
 class _CommunityListScreenState extends State<CommunityListScreen> {
   late final ReadingSource _source = widget.source;
-  late String _selectedPoemId = _source.todayPoemId;
+  late String _selectedPoemId = widget.initialPoemId ?? _source.todayPoemId;
   late Future<_ShellData> _shell = _loadShell();
   late Future<_ListData> _list = _loadList(_selectedPoemId);
 
