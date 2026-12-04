@@ -556,9 +556,10 @@ class AppStrings {
   /// 이미 영어라 KR / EN 모두 같다. AppLoading의 const 기본값으로 쓰여서 const로 둔다.
   static const loadingLabel = 'LOADING......';
 
-  /// 글자 아래 한 줄. S06에서 저장을 누르고 S07 대조가 열리기까지가 이 앱에서
-  /// 가장 긴 기다림이라(저장소 쓰기 + 모델이 비교 문장을 쓰는 시간) 무엇을
-  /// 기다리는지 적어 둔다. 로딩 화면은 지금 이 한 자리에서만 쓴다.
+  /// 글자 아래 한 줄. S07 대조가 열리기까지가 이 앱에서 가장 긴 기다림이라
+  /// (모델이 비교 문장을 쓰는 시간) 무엇을 기다리는지 적어 둔다. 로딩 화면은 지금 이 한 자리에서만 쓴다.
+  /// 저장은 S06에서 이미 끝났고, 잠긴 해석을 다시 보러 올 때도 같은 화면이라
+  /// 「저장하고 있어요」라고 적으면 틀린다 (태블릿 12/04).
   static String get loadingSavingConversation =>
-      _t('대화를 저장소에 저장하고 있어요', 'Saving your conversation');
+      _t('내 해석과 다른 읽기를 나란히 놓고 있어요', 'Placing your reading beside the others');
 }
