@@ -1,0 +1,34 @@
+1
+00:00:07,000 --> 00:00:14,000
+Yeobaek
+A poetry app that asks, not tells
+
+2
+00:00:14,000 --> 00:00:20,000
+Read it alone first
+
+3
+00:00:20,000 --> 00:00:26,000
+The AI asks questions
+
+4
+00:00:26,000 --> 00:00:32,000
+Every quote is checked against the poem
+No one is marked wrong
+
+5
+00:00:32,000 --> 00:00:37,000
+Saving is the only unlock
+
+6
+00:00:37,000 --> 00:00:42,000
+Other readers, same poem
+
+7
+00:00:42,000 --> 00:00:52,000
+Expert readings A · B
+Even experts disagree
+
+8
+00:00:52,000 --> 00:00:57,000
+Keep reading · Reset
