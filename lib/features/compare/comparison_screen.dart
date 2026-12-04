@@ -47,6 +47,18 @@ class _ComparisonData {
   final bool isLocked;
 }
 
+/// S07 맨 위 「내 해석」 노트의 줄 수.
+///
+/// 높이 960dp 이상 태블릿은 화면의 38%(10줄)를 그대로 쓴다. 그보다 낮은 화면에서는
+/// 25%만 쓴다 — 실기기 태블릿(Lenovo TB301FU, 800×1280 @240dpi → 853dp)에서
+/// 38%면 노트가 9줄로 화면 절반을 차지해, 이 화면의 본론인 전문가 해석이 첫 화면 아래로 밀렸다
+/// (2026-12-03 실기기 확인). 짧은 해석이 대부분이라 5줄이면 충분하고, 넘치면 쪽을 넘긴다.
+@visibleForTesting
+int myNoteLinesFor(double screenHeight) {
+  final share = screenHeight < 900 ? 0.25 : 0.38;
+  return (screenHeight * share / AppText.noteLineHeight).floor().clamp(5, 10);
+}
+
 class ComparisonScreen extends StatefulWidget {
   const ComparisonScreen({
     super.key,
@@ -319,15 +331,12 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // 1. 내 해석 (가장 위) — 노트 위 손글씨
-                          // 노트 높이는 화면에 맞춰 고정 (태블릿 960이면 10줄) — 넘치면 쪽 넘기기
+                          // 노트 높이는 화면에 맞춰 고정 — 넘치면 쪽 넘기기 (myNoteLinesFor)
                           MyInterpretationNote(
                             interpretation: data.myInterpretation,
                             evidenceLines: myEvidenceLines,
-                            linesPerPage: (MediaQuery.sizeOf(context).height *
-                                    0.38 /
-                                    AppText.noteLineHeight)
-                                .floor()
-                                .clamp(5, 10),
+                            linesPerPage: myNoteLinesFor(
+                                MediaQuery.sizeOf(context).height),
                           ),
                           const SizedBox(height: 12),
 
