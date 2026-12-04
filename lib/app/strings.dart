@@ -282,6 +282,13 @@ class AppStrings {
         '지금은 저장하지 못해서 기기에 보관해 뒀어요. 다음에 앱을 열면 다시 저장할게요.',
         "Couldn't save right now, so it's kept on this device. We'll save it next time you open the app.",
       );
+  // 고친 해석을 저장 안 하고 뒤로 갈 때 묻는 창
+  static String get saveLeaveMessage => _t(
+        '고친 해석을 아직 저장하지 않았어요. 나가면 고친 글이 사라져요.',
+        "You haven't saved your changes. If you leave, your edits will be lost.",
+      );
+  static String get saveLeaveStay => _t('계속 쓰기', 'Keep writing');
+  static String get saveLeaveGo => _t('나가기', 'Leave');
   static String get homePendingSaved =>
       _t('보관해 둔 해석을 저장했어요.', 'Saved the interpretation kept on this device.');
 

@@ -46,6 +46,7 @@ class _SaveScreenState extends State<SaveScreen> {
   bool _isSaving = false;
   bool _isDrafting = false; // 모델이 초안 쓰는 중
   String? _modelDraft; // 모델이 쓴 초안. 이거 그대로는 저장 못 함 (명세서 3장 손댄 문장)
+  String _shownText = ''; // 처음 칸에 넣어 준 글 (불러온 해석 · 모은 말 · 모델 초안). 이거랑 다르면 내가 고친 것
   final TextEditingController _interpretationController = TextEditingController();
 
   @override
@@ -97,6 +98,7 @@ class _SaveScreenState extends State<SaveScreen> {
       _isPublic = pending != null ? pending.isPublic : loaded.isPublic;
       _wasPublic = loaded.isSaved && loaded.isPublic;
       _interpretationController.text = text;
+      _shownText = text;
     });
     if (needsDraft) {
       _writeDraft(loaded);
@@ -137,6 +139,7 @@ class _SaveScreenState extends State<SaveScreen> {
       if (draft.isNotEmpty && draft.length <= 500) {
         _modelDraft = draft;
         _interpretationController.text = draft;
+        _shownText = draft;
       }
     });
   }
@@ -243,6 +246,33 @@ class _SaveScreenState extends State<SaveScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // 고친 글을 저장 안 하고 뒤로 가면 한 번 물어봄
+  // 전엔 500자 고쳐 놓고 뒤로 누르니 아무 말 없이 다 날아갔음 (태블릿 12/04)
+  // 대조 연 뒤엔 못 고치니까 안 물음. 저장 중엔 나가도 저장은 끝까지 가니까 안 물음
+  bool get _hasUnsavedEdit => !_isLocked && !_isSaving && _interpretationController.text.trim() != _shownText.trim();
+
+  Future<void> _confirmLeave() async {
+    bool? leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(AppStrings.saveLeaveMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(AppStrings.saveLeaveStay),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(AppStrings.saveLeaveGo),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final poem = FakeData.poemById(widget.poemId);
@@ -259,7 +289,7 @@ class _SaveScreenState extends State<SaveScreen> {
             .clamp(4, 12);
 
     // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
-    return Scaffold(
+    Widget screen = Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -377,6 +407,17 @@ class _SaveScreenState extends State<SaveScreen> {
           ],
         ),
       ),
+    );
+
+    // 뒤로가기 (위 화살표 · 기기 뒤로) 둘 다 여기로 옴
+    return PopScope(
+      canPop: !_hasUnsavedEdit,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _confirmLeave();
+        }
+      },
+      child: screen,
     );
   }
 }
