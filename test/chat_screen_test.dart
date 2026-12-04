@@ -124,6 +124,29 @@ void main() {
     expect(find.text(fallbackQuestions['seosi']!.first), findsNothing);
   });
 
+  testWidgets('힌트가 와도 시트 폭 그대로 — 짧은 힌트에 좁아지면 안 됨', (tester) async {
+    // 글씨를 줄여 힌트가 한 줄에 들어가게 (실기기 모델 힌트는 짧았음)
+    await tester.pumpWidget(MaterialApp(
+      theme: buildAppTheme(),
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(textScaler: const TextScaler.linear(0.5)),
+        child: child!,
+      ),
+      home: const ChatScreen(poemId: 'seosi'),
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text(AppStrings.chatHintButton));
+    await tester.pump();
+    // BottomSheet는 늘 화면 폭이고, 그 안 카드(Material)가 내용 폭으로 줄어든다
+    final card = find.descendant(of: find.byType(BottomSheet), matching: find.byType(Material)).first;
+    final waitingWidth = tester.getSize(card).width;
+
+    await _waitForReply(tester);
+    expect(find.text(followUpHint), findsOneWidget);
+    expect(tester.getSize(card).width, waitingWidth);
+  });
+
   testWidgets('대화를 저장소에 저장하고, 다른 화면이 쓴 첫 낱말은 그대로 둔다', (tester) async {
     // S04가 첫 낱말을 저장하고 넘어온 상태
     await Repositories.reading.saveProgress(
