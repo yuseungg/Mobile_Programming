@@ -199,6 +199,8 @@ class _SaveScreenState extends State<SaveScreen> {
       // 네트워크 같은 문제면 기기에 보관해 두고 다음에 홈 열릴 때 다시 저장
       try {
         await keepPendingSave(_userId, toSave, summary);
+        // 보관한 글은 앱 다시 켜면 저장됨 — 나갈 때 「사라져요」라고 묻지 않게 (레노버 12/04)
+        _shownText = toSave.interpretation;
         _showMessage(AppStrings.saveKeptForLater);
       } catch (e2) {
         _showMessage(AppStrings.saveFailed);

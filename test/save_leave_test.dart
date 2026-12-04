@@ -4,6 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/data/fakes/fake_reading_repository.dart';
+import 'package:yeobaek/data/fakes/fake_store.dart';
+import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/writers/draft_writer.dart';
@@ -12,6 +15,16 @@ import 'package:yeobaek/writers/draft_writer.dart';
 class _NoDraft implements DraftWriter {
   @override
   Future<DraftText> write(DraftRequest request) async => const DraftText('', isFallback: true);
+}
+
+// 망이 끊긴 것처럼 — 저장이 실패해서 기기에 보관됨
+class _NetworkDown extends FakeReadingRepository {
+  _NetworkDown(super.store);
+
+  @override
+  Future<String?> saveInterpretation(String userId, Reading reading, {required ({String ko, String en})? summary}) async {
+    throw Exception('network');
+  }
 }
 
 void main() {
@@ -68,5 +81,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(SaveScreen), findsNothing);
     expect(find.text('앞 화면'), findsOneWidget);
+  });
+
+  // 레노버 12/04: 와이파이 끄고 저장 → 「기기에 보관」 떴는데 뒤로 가니 「고친 거 사라져요」라고 물음.
+  // 보관한 건 앱 다시 켜면 저장되니까 안 사라짐 — 묻지 말아야 함
+  testWidgets('기기에 보관한 뒤엔 안 묻고 나감', (tester) async {
+    Repositories.reading = _NetworkDown(FakeStore());
+    await openSave(tester);
+    await tester.enterText(find.byType(TextField), '떠나는 건 님이고 남는 건 나다');
+    await tester.pump();
+    await tester.tap(find.text(AppStrings.saveButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(AppStrings.saveKeptForLater), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.saveLeaveMessage), findsNothing);
+    expect(find.byType(SaveScreen), findsNothing);
   });
 }
