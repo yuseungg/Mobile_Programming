@@ -127,6 +127,14 @@ void main() {
       expect(lastQuestion.top, greaterThanOrEqualTo(chat.top - 0.5));
       expect(lastQuestion.bottom, lessThanOrEqualTo(chat.bottom + 0.5));
 
+      // 키보드 뜬 채로 긴 답을 쓰면 입력 칸이 세 줄로 늘며 대화 칸이 또 줄어듦 — 그때도 질문이 밑으로 가려졌음 (태블릿 12/04)
+      await tester.enterText(find.byType(TextField), '바람' * 90);
+      await tester.pumpAndSettle();
+      final shrunk = tester.getRect(find.descendant(of: find.byType(NoteSheet), matching: find.byType(Scrollable)));
+      expect(shrunk.height, lessThan(chat.height));
+      final stillLast = tester.getRect(find.byType(TapedMemo).last);
+      expect(stillLast.bottom, lessThanOrEqualTo(shrunk.bottom + 0.5));
+
       // 키보드 닫으면 쪽지 · 정리하기 그대로
       tester.view.viewInsets = FakeViewPadding.zero;
       await tester.pumpAndSettle();

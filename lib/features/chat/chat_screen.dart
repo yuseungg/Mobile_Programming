@@ -57,7 +57,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final Set<int> _evidenceLines = {};
   int? _pointingLine;
   CancelToken? _pendingReply; // 응답을 기다리는 동안만 있다
-  double _keyboard = 0; // 지난 build 때 키보드 높이
+  double _chatHeight = 0; // 지난번 대화 칸 높이
 
   bool get _isResponding => _pendingReply != null;
 
@@ -330,14 +330,6 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
     final keyboard = MediaQuery.viewInsetsOf(context).bottom;
-    // 키보드가 올라오는 동안 대화 칸이 줄어드는데 스크롤은 그대로라 맨 위 말만 남았음 (태블릿 12/04)
-    // 올라오는 프레임마다 맨 아래로 붙여서 마지막 질문 보면서 답하게
-    if (keyboard > _keyboard) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scrollController.hasClients) _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
-      });
-    }
-    _keyboard = keyboard;
     // 위 시 쪽지 높이 — 화면이 길면 조금 더 (태블릿), 짧으면 줄인다
     // 키보드 떠 있으면 두 줄만 — 레노버(533 × 853)에선 대화 칸이 한 줄 남짓이라 AI 질문이 잘렸음. 전체는 확대 단추로
     final slipHeight = keyboard > 0 ? 80.0 : (screen.height * 0.2).clamp(110.0, 220.0);
@@ -381,14 +373,24 @@ class _ChatScreenState extends State<ChatScreen> {
                   else ...[
                     // 노트 위 대화
                     Expanded(
-                      child: NoteSheet(
-                        child: ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
-                          itemCount: _conversation.length + (_isResponding ? 1 : 0),
-                          itemBuilder: (context, index) => _messageAt(index),
-                        ),
-                      ),
+                      child: LayoutBuilder(builder: (context, box) {
+                        // 대화 칸이 줄어도 스크롤은 그대로라 마지막 질문이 밑으로 가려졌음 (태블릿 12/04)
+                        // 키보드가 올라올 때도, 키보드 뜬 채 입력이 여러 줄로 늘 때도 — 줄 때마다 맨 아래로 붙임
+                        if (box.maxHeight < _chatHeight) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (_scrollController.hasClients) _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+                          });
+                        }
+                        _chatHeight = box.maxHeight;
+                        return NoteSheet(
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
+                            itemCount: _conversation.length + (_isResponding ? 1 : 0),
+                            itemBuilder: (context, index) => _messageAt(index),
+                          ),
+                        );
+                      }),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
