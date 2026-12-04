@@ -41,9 +41,10 @@ void main() {
     expect(options.length, modelOptions.length * 2);
     expect(options.where((o) => o.selected).length, 2);
 
+    // 모델이 셋이라 말투 칸은 아래에 있어서 아직 안 그려졌을 수 있음 — 내려서 찾음
     final gentle = find.text('부드럽게');
+    await tester.scrollUntilVisible(gentle, 200, scrollable: find.byType(Scrollable).first);
     expect(circled(gentle), isFalse);
-    await tester.ensureVisible(gentle);
     await tester.tap(gentle);
     await tester.pump();
     expect(circled(gentle), isTrue);

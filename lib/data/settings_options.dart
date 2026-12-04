@@ -1,10 +1,19 @@
 // 주인: C — 설정(S10 · S11) 선택지와 기본값을 모아두는 곳
 //
-// 모델은 요건 (a) 「무료 대형 멀티모달 모델」을 따른다. 2026-11-25 A가 실제 키로 확인했다.
-//   - nvidia/nemotron-3.5-super-vl:free — 글 · 이미지 · 영상. verify_quote · search_poem_lines ·
-//     compare_with_experts 모두 제대로 부름. 속으로 생각하게 두면 질문 하나에 17~35초라
-//     앱은 생각을 끄고 부른다 (OpenRouterClient.reasoningOff) — 끈 힌트 실측 1~4초
-//   - nvidia/nemotron-3.5-lightning:free — 글만. 툴 호출은 되지만 생각이 길어 힌트가 14~65초
+// 기본값은 요건 (a) 「무료 대형 멀티모달 모델」 — nvidia/nemotron-3.5-super-vl:free.
+//   2026-12-02 현재 :free는 이 계정에서 불리지 않는다 — OpenRouter 계정 개인정보 설정의 ZDR(데이터 보관
+//   안 함)이 켜져 있어 「0 endpoints … ZDR violation」(404). 교수님께 ZDR 해제를 부탁드린 상태.
+//   평가 요건대로 기본값은 무료로 두고, 그동안은 S11에서 아래 유료 모델을 고르면 된다.
+//   하루 한도 $10은 앱이 아니라 OpenRouter 키의 사용 한도로 건다.
+//   - nvidia/nemotron-3.5-super-vl:free — 기본값. 아래 유료판과 같은 모델 (120B MoE, 12B 활성)
+//   - nvidia/nemotron-3.5-super-vl — 글 · 이미지 · 영상. 입력 $0.15 · 출력 $0.47 / 1M 토큰.
+//     verify_quote · search_poem_lines · compare_with_experts 모두 제대로 부름 (11-25 무료판).
+//     유료판은 12-02에 verify_quote 한 번만 확인함
+//     속으로 생각하게 두면 질문 하나에 17~35초라 앱은 생각을 끄고 부른다 (OpenRouterClient.reasoningOff)
+//   - nvidia/nemotron-3.5-lightning — 글만. 입력 $0.05 · 출력 $0.16 / 1M 토큰. verify_quote 부름 (12-02)
+//   - anthropic/claude-sonnet-5.5 — 글 · 이미지. 입력 $2 · 출력 $10 / 1M 토큰 (super-vl의 약 13~20배).
+//     생각을 끌 수 없는 모델이다 (끄라고 하면 400 「Reasoning is mandatory」) → 클라이언트가 켠 채로
+//     한 번 더 보낸다. 짧은 툴 호출은 켠 채로도 1~2초, 생각 토큰 0 (12-02 실측)
 //   뺀 것: dots-studio/dots-3-note-preview(2026-11-25 내려감, 404),
 //          baidu/ernie-5.5-flash-preview(글만 받고, 저장 뒤 전문가 해석을 지어냄),
 //          google/gemma 계열(호출이 되지 않음, 429)
@@ -18,13 +27,23 @@ import 'models/settings.dart';
 const modelOptions = <({String model, String description, String descriptionEn})>[
   (
     model: 'nvidia/nemotron-3.5-super-vl:free',
-    description: '이미지도 읽음 · 신중함',
-    descriptionEn: 'Reads images too · careful',
+    description: '무료 · 이미지도 읽음 · 신중함',
+    descriptionEn: 'Free · reads images too · careful',
   ),
   (
-    model: 'nvidia/nemotron-3.5-lightning:free',
-    description: '글만 읽음 · 느림',
-    descriptionEn: 'Text only · slow',
+    model: 'nvidia/nemotron-3.5-super-vl',
+    description: '유료 · 무료판과 같은 모델',
+    descriptionEn: 'Paid · same model as the free one',
+  ),
+  (
+    model: 'nvidia/nemotron-3.5-lightning',
+    description: '유료 · 글만 읽음 · 쌈',
+    descriptionEn: 'Paid · text only · cheap',
+  ),
+  (
+    model: 'anthropic/claude-sonnet-5.5',
+    description: '유료 · 이미지도 읽음 · 비쌈',
+    descriptionEn: 'Paid · reads images too · pricey',
   ),
 ];
 
@@ -38,8 +57,7 @@ String modelDescriptionOf(String model) {
   return '';
 }
 
-/// 처음 설치했을 때의 설정. 질문 · 비교 모두 멀티모달 모델 (요건 a).
-/// 비교용으로 쓰던 빠른 모델(dots)이 내려갔고, 대신할 빠른 무료 멀티모달 모델이 아직 없다.
+/// 처음 설치했을 때의 설정. 질문 · 비교 모두 무료 대형 멀티모달 모델 (요건 a).
 const defaultSettings = Settings(
   questionModel: 'nvidia/nemotron-3.5-super-vl:free',
   comparisonModel: 'nvidia/nemotron-3.5-super-vl:free',
