@@ -125,6 +125,10 @@ void main() {
   });
 
   testWidgets('힌트가 와도 시트 폭 그대로 — 짧은 힌트에 좁아지면 안 됨', (tester) async {
+    // 모델 질문에서 멈춘 대화로 — 내 말로 끝나 있으면 열자마자 답을 기다려서 힌트 단추가 잠김
+    final seosi = FakeData.myReadings['seosi']!;
+    await Repositories.reading.saveProgress(FakeData.myUserId,
+        seosi.copyWith(conversation: seosi.conversation.sublist(0, seosi.conversation.length - 1)));
     // 글씨를 줄여 힌트가 한 줄에 들어가게 (실기기 모델 힌트는 짧았음)
     await tester.pumpWidget(MaterialApp(
       theme: buildAppTheme(),
