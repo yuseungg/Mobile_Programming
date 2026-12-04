@@ -122,6 +122,9 @@ void main() {
 
     expect(writer.got, isNull);
     expect(fieldText(tester), startsWith('부끄러움을 아는 사람이'));
+    // 모은 말이 아니라 전에 써 둔 해석 — 「대화에서 모았어요」면 틀림 (태블릿 12/04)
+    expect(find.text(AppStrings.saveEarlierNotice), findsOneWidget);
+    expect(find.text(AppStrings.saveDraftNotice), findsNothing);
   });
 
   testWidgets('초안 작성기 안 넘기면 createDraftWriter — 키 없으면 모은 말 그대로, AI 초안 안내 없고 바로 저장 가능', (tester) async {

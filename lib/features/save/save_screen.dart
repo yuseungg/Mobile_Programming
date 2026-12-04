@@ -43,6 +43,7 @@ class _SaveScreenState extends State<SaveScreen> {
   bool _isLocked = false; // 대조 연 뒤엔 해석 못 고침 (기획서 F4)
   bool _isPublic = false;
   bool _wasPublic = false; // 공개로 한 번 저장하면 못 되돌림
+  bool _isEarlierText = false; // 저장했거나 보관해 둔 내 해석을 불러옴 (대화에서 모은 말 아님)
   bool _isSaving = false;
   bool _isDrafting = false; // 모델이 초안 쓰는 중
   String? _modelDraft; // 모델이 쓴 초안. 이거 그대로는 저장 못 함 (명세서 3장 손댄 문장)
@@ -75,10 +76,12 @@ class _SaveScreenState extends State<SaveScreen> {
     if (pending != null) {
       // 저장 실패해서 보관해 둔 해석이 제일 최신
       text = pending.interpretation;
+      _isEarlierText = true;
     } else if (loaded.isSaved && loaded.interpretation.isNotEmpty) {
       // 이미 저장한 해석 있으면 그거 보여줌
       // (홈에서 초기화한 시는 저장은 돼 있어도 해석이 비어서 아래로 감)
       text = loaded.interpretation;
+      _isEarlierText = true;
     } else {
       // 없으면 대화에서 내가 한 말만 모아서 칸에 먼저 넣어 두고 모델이 다듬음
       List<String> myMessages = [];
@@ -297,7 +300,9 @@ class _SaveScreenState extends State<SaveScreen> {
                                   ? AppStrings.saveLockedNotice
                                   : _isDrafting
                                       ? AppStrings.saveDrafting
-                                      : _modelDraft != null ? AppStrings.saveDraftWrittenNotice : AppStrings.saveDraftNotice,
+                                      : _modelDraft != null ? AppStrings.saveDraftWrittenNotice
+                                      // 전에 써 둔 해석인데 「대화에서 모았어요」라고 떴음 (태블릿 12/04)
+                                      : _isEarlierText ? AppStrings.saveEarlierNotice : AppStrings.saveDraftNotice,
                               style: AppText.bodySub,
                             ),
                             if (_isDrafting) ...[
