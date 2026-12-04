@@ -267,7 +267,12 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                         // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
                         return UnavailableNotice(
                           compact: true, // 칩 줄 아래 글 흐름 안이다
-                          onRetry: () => _select(_selectedPoemId),
+                          // 칩 줄도 같이 못 읽었을 수 있다 (오프라인으로 켠 앱) — 목록만 다시 읽으면
+                          // 망이 돌아와도 칩 줄이 빈 채로 남았음 (태블릿 12/04). 실패하면 그대로 둔다
+                          onRetry: () {
+                            _refreshLocks();
+                            _select(_selectedPoemId);
+                          },
                         );
                       }
                       final list = snapshot.data!;
