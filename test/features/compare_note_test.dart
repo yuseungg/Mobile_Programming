@@ -1,6 +1,7 @@
 // S07 대조 노트 디자인 (11/29) — 내 해석은 노트 위 손글씨, 전문가 해석은 테이프로 붙인 종이
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
@@ -99,6 +100,18 @@ void main() {
     await tester.tap(find.text(AppStrings.comparisonCreationBackground));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.comparisonCreationBackgroundTitle), findsOneWidget);
+    expect(find.text(FakeData.poems.first.creationBackground), findsOneWidget);
+  });
+
+  // EN인데 창작 배경만 한국어로 떴음 (레노버 12/04)
+  testWidgets('EN이면 창작 배경도 영어', (tester) async {
+    appLanguage.value = AppLanguage.en;
+    await _open(tester);
+    await tester.tap(find.text(AppStrings.comparisonCreationBackground));
+    await tester.pumpAndSettle();
+    final seosi = FakeData.poems.firstWhere((p) => p.poemId == 'seosi');
+    expect(find.text(seosi.creationBackgroundEn!), findsOneWidget);
+    expect(find.text(seosi.creationBackground), findsNothing);
   });
 
   for (final size in const [Size(600, 960), Size(800, 1280), Size(390, 844), Size(320, 640)]) {

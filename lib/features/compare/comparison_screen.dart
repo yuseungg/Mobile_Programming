@@ -199,7 +199,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                poem.creationBackground,
+                isEnglish ? (poem.creationBackgroundEn ?? poem.creationBackground) : poem.creationBackground,
                 style: AppText.body.copyWith(color: AppColors.textSub),
               ),
               const SizedBox(height: 24),
