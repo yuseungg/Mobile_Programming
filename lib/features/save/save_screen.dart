@@ -347,7 +347,8 @@ class _SaveScreenState extends State<SaveScreen> {
                             // 형광펜 「저장하기」 (속은 FilledButton) — 가운데 한 토막
                             Center(
                               child: SizedBox(
-                                width: 280,
+                                // 280이면 EN 「See it beside other readings」가 두 줄로 꺾였음 (레노버 12/04)
+                                width: 360,
                                 child: onlyView
                                     ? HighlighterButton(label: AppStrings.saveGoComparison, onPressed: _goToComparison)
                                     : HighlighterButton(
