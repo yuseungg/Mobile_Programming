@@ -224,7 +224,10 @@ class FirestoreReadingRepository implements ReadingRepository {
 
   @override
   Future<void> clearConversations(String userId) async {
-    final snap = await _readings(userId).get();
+    // 서버에서만 읽는다 — 기기 캐시로 읽으면 오프라인에서도 지우기가 대기열에 쌓이고,
+    // commit은 연결될 때까지 끝나지 않아 S11 버튼이 아무 안내 없이 회색으로 멈춰 있었다.
+    // 오프라인이면 여기서 바로 던져 「지우지 못했어요」가 뜬다 (태블릿 12/04).
+    final snap = await _readings(userId).get(const GetOptions(source: Source.server));
     final batch = _db.batch();
     for (final doc in snap.docs) {
       batch.update(doc.reference, {'conversation': <Object>[]});
