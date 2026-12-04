@@ -211,6 +211,10 @@ class _ReadingScreenState extends State<ReadingScreen> {
     if (full >= 8) return (lines: full.clamp(8, 16), compact: false);
     final compact = linesPerPageFor(usable - restCompact, ReadingNote.lineHeightFor(compact: true));
     if (compact >= 7) return (lines: compact.clamp(7, 16), compact: true);
+    // 낮은 태블릿 — 동료 평가 기기 레노버 TB301FU가 600 × 960이 아니라 533 × 853dp라 7줄이 안 들어가서
+    // 아래로 내려갔고, 「대화 시작」 단추가 첫 화면 밖이었음 (D #98). 태블릿 폭이면 쪽을 5~6줄로 나눠서라도
+    // 포스트잇까지 한 화면에. 폰은 그대로 (노트 먼저, 포스트잇은 내려서)
+    if (compact >= 5 && size.width >= 480) return (lines: compact, compact: true);
     // 노트(병아리 · 머리말 · 쪽 넘기기 줄 포함)는 통째로 한 화면에 — 책 펼치기가 이 노트 자리로 커지므로
     // 노트가 화면 밖으로 잘리면 펼쳐지는 책도 잘려 보인다
     const noteChrome = 300.0;
