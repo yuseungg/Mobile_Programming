@@ -43,7 +43,9 @@ class MyInterpretationNote extends StatelessWidget {
               builder: (context, constraints) {
                 final lines = splitIntoVisualLines(
                   interpretation,
-                  AppText.myHand,
+                  // 그릴 때(Text)처럼 테마 본문 스타일에 얹어서 잰다 — 본문 글자 간격(0.25)을 빼고 재면
+                  // 줄 끝 글자가 잘렸음 (레노버 12/04 「feels lik」)
+                  DefaultTextStyle.of(context).style.merge(AppText.myHand),
                   constraints.maxWidth,
                   textScaler,
                 );

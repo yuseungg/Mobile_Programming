@@ -1,5 +1,6 @@
 // S07 대조 노트 디자인 (11/29) — 내 해석은 노트 위 손글씨, 전문가 해석은 테이프로 붙인 종이
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
@@ -75,6 +76,23 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('1번째 줄'), findsNothing);
     expect(tester.getSize(find.byType(MyInterpretationNote)).height, h);
+  });
+
+  // 줄 나눌 땐 글자 간격 없이 재고, 그릴 땐 테마 본문 간격(0.25)이 붙어서 줄 끝 글자가 잘렸음
+  // (레노버 12/04 진달래꽃 「... feels lik」)
+  testWidgets('내 해석 줄 끝 글자가 잘리지 않는다', (tester) async {
+    await _open(tester,
+        reading: Reading(poemId: 'seosi',
+            interpretation: 'Saying I will not cry even if I die feels like the opposite. ' * 3,
+            evidenceLines: const [6], isSaved: true));
+    var checked = 0;
+    for (final e in find.descendant(of: find.byType(MyInterpretationNote), matching: find.byType(RichText)).evaluate()) {
+      final p = e.renderObject! as RenderParagraph;
+      if (p.text.style?.fontFamily != AppFonts.handwriting) continue;
+      checked++;
+      expect(p.getMaxIntrinsicWidth(double.infinity), lessThanOrEqualTo(p.size.width + 0.01));
+    }
+    expect(checked, greaterThan(1));
   });
 
   testWidgets('전문가 해석은 종이 한 장씩, 테이프는 번갈아', (tester) async {
