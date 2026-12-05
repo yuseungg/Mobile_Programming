@@ -4,6 +4,7 @@
 // 전문가 해석은 에셋(assets/poems/*.json)을 먼저 보고, 없으면 가짜 데이터로
 // 되돌아간다 — 시를 에셋으로 옮기는 중이라 두 곳이 잠시 공존한다.
 
+import '../app/language.dart';
 import '../compare/expert_parser.dart';
 import '../data/fakes/fake_data.dart';
 import '../data/models/expert_interpretation.dart';
@@ -57,13 +58,17 @@ class FakeReadingSource implements ReadingSource {
   @override
   Future<List<ExpertInterpretation>> expertsFor(String poemId) async {
     final file = await loadExpertFile(poemId);
-    if (file != null) return file.readings;
-    return FakeData.expertInterpretations[poemId] ?? const [];
+    final experts =
+        file?.readings ?? FakeData.expertInterpretations[poemId] ?? const [];
+    // 지금 언어로 — comparisonTextsFor와 같다. S07 화면 · 비교 문장 · 인용 검사가 모두 이걸 본다
+    return isEnglish ? [for (final e in experts) e.english] : experts;
   }
 
   @override
-  Future<List<String>> comparisonTextsFor(String poemId) async =>
-      FakeData.comparisonTexts[poemId] ?? const [];
+  Future<List<String>> comparisonTextsFor(String poemId) async => [
+        for (final text in FakeData.comparisonTexts[poemId] ?? const [])
+          isEnglish ? text.en : text.ko,
+      ];
 
   /// FakeData는 const라 바꿀 수 없다 — 1단계에서는 잠금이 걸리지 않는다.
   @override

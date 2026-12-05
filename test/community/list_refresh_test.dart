@@ -5,6 +5,8 @@
 //
 // 목록 **전체**를 다시 불러오는 것으로 고치면 두 번째 묶음이 깨진다.
 // 깜빡임과 닉네임 재조회를 막기 위해, 들어갔던 카드 하나만 다시 읽는다.
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/app/router.dart';
@@ -19,6 +21,27 @@ import '../support/pump.dart';
 import '../support/stub_reading_source.dart';
 
 final _when = DateTime(2026, 11, 19);
+
+/// 한 시의 목록만 붙잡아 두는 저장소 — 느린 망 · 오프라인에서 Firestore가 한참 뒤에 답하는 것
+class _HoldingSource extends StubReadingSource {
+  _HoldingSource({
+    required this.hold,
+    super.todayPoemIdOverride,
+    super.readings,
+    super.conversations,
+  });
+
+  final String hold;
+  final _gate = Completer<void>();
+
+  void release() => _gate.complete();
+
+  @override
+  Future<List<PublicConversation>> conversationsFor(String poemId) async {
+    if (poemId == hold) await _gate.future;
+    return super.conversationsFor(poemId);
+  }
+}
 
 void main() {
   group('S09에서 공감하고 돌아오면 (화면 기본값 = RepositoryReadingSource)', () {
@@ -199,6 +222,106 @@ void main() {
 
       expect(find.text('7'), findsOneWidget);
       expect(find.byType(CircularProgressIndicator), findsNothing);
+    });
+  });
+
+  // 카드를 다시 읽는 동안 다른 시 칩을 누르면, 늦게 도착한 갱신이 **그 대화를
+  // 열 때의 목록**을 그대로 되돌려 놓았다. 진달래꽃 칩이 켜진 채 서시 카드가
+  // 보였다. 끝날 때 시가 그대로인지 보는 한 줄이 빠져 있었다.
+  group('다시 읽는 동안 다른 시를 고르면', () {
+    Route<dynamic> popOnTap(RouteSettings settings) => MaterialPageRoute<void>(
+          builder: (context) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('뒤로'),
+              ),
+            ),
+          ),
+        );
+
+    PublicConversation card(String id, String poemId, String firstWord) =>
+        PublicConversation(
+          conversationId: id,
+          userId: 'user_1',
+          poemId: poemId,
+          firstWord: firstWord,
+          summaryKo: '요약',
+          summaryEn: 'Summary',
+          interpretation: '해석',
+          empathyCount: 7,
+          createdAt: _when,
+        );
+
+    testWidgets('늦게 온 갱신이 앞 시의 목록으로 되돌리지 않는다', (tester) async {
+      final source = StubReadingSource(
+        todayPoemIdOverride: 'seosi',
+        readDelay: const Duration(milliseconds: 200),
+        readings: const {
+          'seosi': Reading(poemId: 'seosi', isSaved: true),
+          'jindallae': Reading(poemId: 'jindallae', isSaved: true),
+        },
+        conversations: [
+          card('c1', 'seosi', '서시낱말'),
+          card('c2', 'jindallae', '진달래낱말'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: popOnTap,
+          home: CommunityListScreen(source: source),
+        ),
+      );
+      await pumpUntilLoaded(tester);
+
+      await tester.tap(find.textContaining('서시낱말'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('뒤로'));
+
+      // 갱신이 아직 오지 않은 사이에 다른 시로 바꾼다
+      await tester.pump(const Duration(milliseconds: 20));
+      await tester.tap(find.text('진달래꽃'));
+      await tester.pumpAndSettle();
+
+      // 갱신이 도착한 뒤에도 고른 시의 목록이다
+      expect(find.textContaining('진달래낱말'), findsOneWidget);
+      expect(find.textContaining('서시낱말'), findsNothing);
+    });
+
+    // FutureBuilder는 future가 바뀌어도 앞 시 목록을 들고 있었다 — 오프라인에서
+    // 20초 가까이 「진달래꽃」 칩 밑에 서시 카드가 떠 있었음 (태블릿 12/04)
+    testWidgets('고른 시의 목록이 오기 전에는 앞 시 카드 대신 스피너', (tester) async {
+      final source = _HoldingSource(
+        hold: 'jindallae',
+        todayPoemIdOverride: 'seosi',
+        readings: const {
+          'seosi': Reading(poemId: 'seosi', isSaved: true),
+          'jindallae': Reading(poemId: 'jindallae', isSaved: true),
+        },
+        conversations: [
+          card('c1', 'seosi', '서시낱말'),
+          card('c2', 'jindallae', '진달래낱말'),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          onGenerateRoute: popOnTap,
+          home: CommunityListScreen(source: source),
+        ),
+      );
+      await pumpUntilLoaded(tester);
+      expect(find.textContaining('서시낱말'), findsOneWidget);
+
+      await tester.tap(find.text('진달래꽃'));
+      await tester.pump(const Duration(milliseconds: 20));
+      expect(find.textContaining('서시낱말'), findsNothing);
+      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+
+      source.release();
+      await pumpUntilLoaded(tester);
+      expect(find.textContaining('진달래낱말'), findsOneWidget);
     });
   });
 }

@@ -10,7 +10,9 @@ import '../../data/fakes/fake_data.dart';
 import '../../data/models/chat_message.dart';
 import '../../data/models/reading.dart';
 import '../../data/repositories.dart';
+import '../../writers/draft_writer.dart';
 import '../../writers/fake_summary_writer.dart';
+import '../../writers/openrouter_draft_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
 import '../../shared/widgets/app_loading.dart';
@@ -20,12 +22,14 @@ import 'pending_saves.dart';
 import 'save_note_widgets.dart';
 
 class SaveScreen extends StatefulWidget {
-  const SaveScreen({super.key, required this.poemId, this.summaryWriter});
+  const SaveScreen({super.key, required this.poemId, this.summaryWriter, this.draftWriter});
 
   final String poemId;
   // 공개 저장할 때 요약 쓰는 거 (D 담당). 비워 두면 키가 있을 때 모델이 쓰고,
   // 없거나 실패하면 사실 문장으로 채움 (createSummaryWriter)
   final SummaryWriter? summaryWriter;
+  // 내 말만 가지고 초안 다듬는 거 (D 담당, #64 · #92). 비워 두면 createDraftWriter()
+  final DraftWriter? draftWriter;
 
   @override
   State<SaveScreen> createState() => _SaveScreenState();
@@ -39,6 +43,8 @@ class _SaveScreenState extends State<SaveScreen> {
   bool _isPublic = false;
   bool _wasPublic = false; // 공개로 한 번 저장하면 못 되돌림
   bool _isSaving = false;
+  bool _isDrafting = false; // 모델이 초안 쓰는 중
+  String? _modelDraft; // 모델이 쓴 초안. 이거 그대로는 저장 못 함 (명세서 3장 손댄 문장)
   final TextEditingController _interpretationController = TextEditingController();
 
   @override
@@ -64,6 +70,7 @@ class _SaveScreenState extends State<SaveScreen> {
     Reading loaded = reading ?? pending!;
 
     String text;
+    bool needsDraft = false;
     if (pending != null) {
       // 저장 실패해서 보관해 둔 해석이 제일 최신
       text = pending.interpretation;
@@ -72,7 +79,7 @@ class _SaveScreenState extends State<SaveScreen> {
       // (홈에서 초기화한 시는 저장은 돼 있어도 해석이 비어서 아래로 감)
       text = loaded.interpretation;
     } else {
-      // 없으면 대화에서 내가 한 말만 모아서 초안
+      // 없으면 대화에서 내가 한 말만 모아서 칸에 먼저 넣어 두고 모델이 다듬음
       List<String> myMessages = [];
       for (ChatMessage message in loaded.conversation) {
         if (message.role == ChatRole.user) {
@@ -80,6 +87,7 @@ class _SaveScreenState extends State<SaveScreen> {
         }
       }
       text = myMessages.join('\n');
+      needsDraft = myMessages.isNotEmpty;
     }
 
     setState(() {
@@ -88,6 +96,47 @@ class _SaveScreenState extends State<SaveScreen> {
       _isPublic = pending != null ? pending.isPublic : loaded.isPublic;
       _wasPublic = loaded.isSaved && loaded.isPublic;
       _interpretationController.text = text;
+    });
+    if (needsDraft) {
+      _writeDraft(loaded);
+    }
+  }
+
+
+  //AI
+  // 모델이 내 말만 가지고 초안 다듬음 (#64). 새 말 지어내는 건 D 쪽 검사(draft_guard)가 막고 걸리면 isFallback
+  // 20초 넘거나 못 쓰면 모은 말 그대로 둠 (S06 열 때 기다리는 자리라 오래 못 끎)
+  // 10초였는데 Sonnet이 같은 대화로 6~13초(다시 쓰기 포함)라 4번 중 3번 잘렸음 (12/03 실측). 무료 모델은 1~2초
+  // 안 넘겨 주면 D의 createDraftWriter — 키 없으면 모은 말 그대로 잇는 FakeDraftWriter(isFallback)
+  Future<void> _writeDraft(Reading loaded) async {
+    setState(() {
+      _isDrafting = true;
+    });
+    DraftText? result;
+    try {
+      DraftWriter writer = widget.draftWriter ?? await createDraftWriter();
+      // 대화 통째로 넘김 (AI 질문은 맥락으로만 쓰임). 시 원문 · 근거 행도 같이 — 「4행」이 무슨 줄인지 알게
+      // 내 말 · 짚은 줄만 재료로 고르는 건 D 쪽이 함. 초안은 지금 보는 언어로
+      result = await writer.write(DraftRequest(poemId: widget.poemId, firstWord: loaded.firstWord,
+              conversation: loaded.conversation, language: appLanguage.value,
+              poemLines: FakeData.poemById(widget.poemId).lines, evidenceLines: loaded.evidenceLines))
+          .timeout(const Duration(seconds: 20));
+    } catch (e) {
+      // 시간 넘김도 여기로 옴 — 전엔 아무 기록이 없어서 태블릿에서 왜 모은 말 그대로인지 몰랐음
+      debugPrint('[S06] 초안 못 받아서 모은 말 그대로 (${widget.poemId}): $e');
+      result = null;
+    }
+    if (!mounted) {
+      return;
+    }
+    String draft = result == null || result.isFallback ? '' : result.text.trim();
+    setState(() {
+      _isDrafting = false;
+      // 500자 넘으면 칸 제한을 넘어서 저장되니까 안 씀
+      if (draft.isNotEmpty && draft.length <= 500) {
+        _modelDraft = draft;
+        _interpretationController.text = draft;
+      }
     });
   }
 
@@ -245,9 +294,15 @@ class _SaveScreenState extends State<SaveScreen> {
                             Text(
                               _isLocked
                                   ? AppStrings.saveLockedNotice
-                                  : AppStrings.saveDraftNotice,
+                                  : _isDrafting
+                                      ? AppStrings.saveDrafting
+                                      : _modelDraft != null ? AppStrings.saveDraftWrittenNotice : AppStrings.saveDraftNotice,
                               style: AppText.bodySub,
                             ),
+                            if (_isDrafting) ...[
+                              const SizedBox(height: 8),
+                              const LinearProgressIndicator(color: AppColors.poemInk, backgroundColor: AppColors.highlighter),
+                            ],
                             // 근거 행 없으면 쪽지를 통째로 숨김 (제목만 덩그러니 남았음)
                             if (evidenceLines.isNotEmpty) ...[
                               const SizedBox(height: 14),
@@ -256,7 +311,8 @@ class _SaveScreenState extends State<SaveScreen> {
                             const SizedBox(height: 18),
                             InterpretationNote(
                               controller: _interpretationController,
-                              readOnly: _isLocked || _isSaving,
+                              // 초안 쓰는 동안 고치면 초안 올 때 덮여서 막음
+                              readOnly: _isLocked || _isSaving || _isDrafting,
                               minLines: minLines,
                               onChanged: (_) => setState(() {}),
                             ),
@@ -286,8 +342,9 @@ class _SaveScreenState extends State<SaveScreen> {
                                 width: 280,
                                 child: HighlighterButton(
                                   label: AppStrings.saveButton,
-                                  onPressed: (_interpretationController.text.trim().isEmpty ||
-                                          _isSaving)
+                                  // 모델 초안 그대로면 못 누름. 한 글자라도 고쳐야 내 문장
+                                  onPressed: (_interpretationController.text.trim().isEmpty || _isSaving || _isDrafting
+                                          || _interpretationController.text.trim() == _modelDraft)
                                       ? null
                                       : _save,
                                 ),

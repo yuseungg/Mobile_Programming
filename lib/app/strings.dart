@@ -244,6 +244,14 @@ class AppStrings {
         '대화에서 내가 한 말만 모았어요. 내 문장이 되도록 고쳐 쓰고 저장하세요.',
         'We gathered your own words from the conversation. Edit them and save — the sentences you save should be yours.',
       );
+  static String get saveDrafting => _t(
+        '내가 한 말로 초안을 다듬고 있어요. 잠깐만 기다려 주세요.',
+        'Tidying your own words into a draft. Just a moment.',
+      );
+  static String get saveDraftWrittenNotice => _t(
+        'AI가 내가 한 말만 모아 다듬은 초안이에요. 내 문장으로 고쳐야 저장할 수 있어요.',
+        'AI tidied only your own words into this draft. Edit it into your own sentences to save.',
+      );
   static String get saveEvidenceLabel =>
       _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
@@ -491,7 +499,8 @@ class AppStrings {
       _t('이메일 계정으로 연결됨', 'Linked to an email account');
   /// 노트 디자인 (11/30) 표지 위 한 줄
   static String profileReadDays(int days) =>
-      _t('지금까지 $days일 시를 읽었어요', 'Read poems on $days days so far');
+      _t('지금까지 $days일 시를 읽었어요',
+          'Read poems on $days ${days == 1 ? 'day' : 'days'} so far');
   static String get profileTotalDaysLabel => _t('시를 읽은 날', 'Days reading poems');
   static String get profileBadges => _t('모은 시 뱃지', 'Poem badges');
   static String profileBadgeCount(int count) => _t('$count개', '$count');
@@ -513,8 +522,8 @@ class AppStrings {
   static String get introSkip => _t('건너뛰기', 'Skip');
   static String get introLinesTitle => _t('마음에 남은 줄', 'Lines that stayed with you');
   static String get introLinesEmpty => _t(
-        '시를 한 편 읽고 나면, 가장 마음에 남은 줄이 여기에 남습니다.',
-        'After you read a poem, the line that stayed with you most will appear here.',
+        '시를 한 편 읽고 나면, 처음 멈춘 줄이 여기에 남습니다.',
+        'After you read a poem, the first line where your mind paused will appear here.',
       );
   static String get introStatusTitle => _t('지금까지', 'So far');
   static String introDays(int count) => _t(
@@ -548,9 +557,10 @@ class AppStrings {
   /// 이미 영어라 KR / EN 모두 같다. AppLoading의 const 기본값으로 쓰여서 const로 둔다.
   static const loadingLabel = 'LOADING......';
 
-  /// 글자 아래 한 줄. S06에서 저장을 누르고 S07 대조가 열리기까지가 이 앱에서
-  /// 가장 긴 기다림이라(저장소 쓰기 + 모델이 비교 문장을 쓰는 시간) 무엇을
-  /// 기다리는지 적어 둔다. 로딩 화면은 지금 이 한 자리에서만 쓴다.
+  /// 글자 아래 한 줄. S07 대조가 열리기까지가 이 앱에서 가장 긴 기다림이라
+  /// (모델이 비교 문장을 쓰는 시간) 무엇을 기다리는지 적어 둔다. 로딩 화면은 지금 이 한 자리에서만 쓴다.
+  /// 저장은 S06에서 이미 끝났고, 잠긴 해석을 다시 보러 올 때도 같은 화면이라
+  /// 「저장하고 있어요」라고 적으면 틀린다 (태블릿 12/04).
   static String get loadingSavingConversation =>
-      _t('대화를 저장소에 저장하고 있어요', 'Saving your conversation');
+      _t('내 해석과 다른 읽기를 나란히 놓고 있어요', 'Placing your reading beside the others');
 }

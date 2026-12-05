@@ -4,6 +4,8 @@
 // - 닉네임 탭 → S12 남의 프로필
 // - 공감 버튼 (정렬·순위에 쓰지 않음). C의 저장소에 쓰고, 다시 열면 그대로 남는다
 // - 그 시의 해석을 저장하지 않았으면 내용 대신 잠금 안내 (기획서 5장)
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../app/language.dart';
@@ -70,7 +72,7 @@ class CommunityDetailScreen extends StatefulWidget {
 }
 
 class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
-  late final Future<_DetailData> _data = _load();
+  late Future<_DetailData> _data = _load();
   bool _hasEmpathized = false;
   int? _empathyCount; // 읽어 온 뒤에 정해진다
   bool _isSavingEmpathy = false;
@@ -135,6 +137,27 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
     try {
       await widget.source
           .setEmpathy(widget.conversationId, hasEmpathized: next);
+    } on TimeoutException {
+      // 제한 시간은 **기다리기를 포기한 것**이지 쓰기를 취소한 것이 아니다
+      // (RepositoryReadingSource.readTimeout). 트랜잭션이 서버에서 커밋됐는데
+      // 응답만 늦게 오는 경우가 있어, 되돌리면 화면과 서버가 어긋난다.
+      // 그래서 짐작하지 않고 저장소에 다시 묻는다.
+      bool? stored;
+      try {
+        stored = await widget.source.hasEmpathized(widget.conversationId);
+      } catch (_) {
+        stored = null; // 다시 읽기도 안 되면 되돌린다 (아래)
+      }
+      if (!mounted) return;
+      if (stored == next) return; // 들어갔다 — 화면이 이미 맞다
+      setState(() {
+        _hasEmpathized = !next;
+        _empathyCount = previousCount;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppStrings.communityDetailEmpathyFailed)),
+      );
+      return;
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -166,10 +189,22 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         final data = snapshot.data;
         if (snapshot.hasError) {
           // C의 저장소는 저장하지 않은 시의 대화를 읽으면 예외를 던진다.
-          return const Scaffold(
+          // 네트워크 실패도 같은 자리로 오므로 다시 시도할 길을 둔다 (S08과 같다).
+          return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: LanguageToggleAppBar(),
-            body: Center(child: UnavailableNotice()),
+            appBar: const LanguageToggleAppBar(),
+            body: Center(
+              child: UnavailableNotice(
+                onRetry: () {
+                  // 또 실패해도 받지 않은 에러를 안 남긴다 (FutureBuilder는 그대로 받는다)
+                  final data = _load()..ignore();
+                  // 중괄호로 쓴다 — 화살표면 대입식 값(Future)이 돌아가 setState가 막는다
+                  setState(() {
+                    _data = data;
+                  });
+                },
+              ),
+            ),
           );
         }
         if (data == null) {
@@ -218,8 +253,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         child: SafeArea(
           child: data.isLocked
               ? LockedNotice(poemId: conversation.poemId)
-              : Center(
-                  // 태블릿에서는 가운데 한 폭으로
+              : Align(
+                  // 태블릿에서는 가운데 한 폭으로. 위로 붙임 — Center면 짧은 대화가 세로로도
+                  // 가운데로 가서 제목 위가 비었음 (태블릿 12/04)
+                  alignment: Alignment.topCenter,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                         maxWidth: AppLayout.maxContentWidth),

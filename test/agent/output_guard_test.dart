@@ -2,6 +2,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:yeobaek/agent/output_guard.dart';
 import 'package:yeobaek/agent/prompts/fallback_questions.dart';
+import 'package:yeobaek/data/fakes/fake_data.dart';
 
 void main() {
   test('PoC에서 무료 모델이 실제로 낸 응답은 걸린다', () {
@@ -95,5 +96,57 @@ void main() {
     for (final question in questions) {
       expect(OutputGuard.check(question).isPassed, isTrue, reason: question);
     }
+  });
+
+  group('EN인데 한국어로 답하면 걸린다 — KR로 시작한 대화를 EN에서 이어 갈 때', () {
+    test('따옴표 밖 한글은 notEnglish', () {
+      expect(
+        OutputGuard.check('어느 행에서 그렇게 느꼈나요?', english: true).violations,
+        contains(GuardViolation.notEnglish),
+      );
+    });
+    test('시 구절은 따옴표 안이면 한글이어도 통과', () {
+      expect(
+        OutputGuard.check(
+          "What do you notice about '별을 노래하는 마음으로' in line 5?",
+          english: true,
+        ).isPassed,
+        isTrue,
+      );
+    });
+    test('KR이면 한글 답은 그대로 통과', () {
+      expect(OutputGuard.check('어느 행에서 그렇게 느꼈나요?').isPassed, isTrue);
+    });
+  });
+
+  group('시에 없는 행 번호를 부르면 걸린다 — #71 전 「10행」(서시는 9행까지)', () {
+    final seosi = FakeData.poemById('seosi');
+    test('10행은 unknownLine', () {
+      expect(
+        OutputGuard.check("10행에서 '바람'은 어떻게 놓여 있나요?", poem: seosi).violations,
+        contains(GuardViolation.unknownLine),
+      );
+      expect(
+        OutputGuard.check('What stays with you in line 10?', english: true, poem: seosi)
+            .violations,
+        contains(GuardViolation.unknownLine),
+      );
+    });
+    test('9행은 통과', () {
+      expect(
+        OutputGuard.check("9행에서 '바람'은 어떻게 놓여 있나요?", poem: seosi).isPassed,
+        isTrue,
+      );
+    });
+    test('사용자가 먼저 부른 번호면 「그 행은 없다」고 되받을 수 있다', () {
+      expect(
+        OutputGuard.check(
+          '이 시는 9행까지라 10행은 없어요. 마지막 9행에서는 무엇이 보였나요?',
+          poem: seosi,
+          userLineNos: const [10],
+        ).isPassed,
+        isTrue,
+      );
+    });
   });
 }
