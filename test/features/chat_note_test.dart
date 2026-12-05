@@ -77,6 +77,15 @@ void main() {
     expect(find.byType(TapedMemo), findsWidgets);
   });
 
+  // 답이 1분 안 와도 「질문을 고르는 중…」만 떠 있어서 멈춘 줄 알았음 (삼성 12/05)
+  testWidgets('답이 6초 넘게 안 오면 늦어지고 있다고 알린다', (tester) async {
+    await tester.pumpWidget(MaterialApp(theme: buildAppTheme(), home: const Scaffold(body: NoteChatPending())));
+    expect(find.text(AppStrings.chatResponding), findsOneWidget);
+    await tester.pump(NoteChatPending.slowAfter);
+    expect(find.text(AppStrings.chatResponding), findsNothing);
+    expect(find.text(AppStrings.chatRespondingLong), findsOneWidget);
+  });
+
   testWidgets('정리하기는 형광펜(속은 FilledButton), 힌트는 글씨 단추', (tester) async {
     await _open(tester, 'seosi');
     expect(
