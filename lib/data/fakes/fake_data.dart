@@ -145,8 +145,9 @@ class FakeData {
       creationBackgroundEn:
           'First published in "The Atlantic Monthly" in August 1915, and placed at the front of the '
           'collection "Mountain Interval" (1916) the next year. From 1912 to 1915 Frost lived in '
-          'England and walked the woods with the poet Edward Thomas. At a fork, Thomas could not '
-          'decide which way to go, and after the walk he would regret the way they had not taken. '
+          'England and walked the woods with the poet Edward Thomas. At a fork, Thomas is said to have '
+          'been unable to decide which way to go, and to have regretted afterwards the way they had '
+          'not taken. '
           'After going back to America, Frost sent this poem to Thomas first. His biographer '
           'Lawrance Thompson wrote that Frost called it "a tricky poem". The text follows the '
           '"Mountain Interval" edition.',
