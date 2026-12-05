@@ -20,7 +20,6 @@ import '../../shared/widgets/app_loading.dart';
 import '../../writers/comparison_writer.dart';
 import '../../writers/fake_comparison_writer.dart';
 import '../../writers/openrouter_comparison_writer.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'compare_note_widgets.dart';
@@ -46,6 +45,18 @@ class _ComparisonData {
   final List<int> myEvidenceLines;
   final List<ExpertInterpretation> experts;
   final bool isLocked;
+}
+
+/// S07 맨 위 「내 해석」 노트의 줄 수.
+///
+/// 높이 960dp 이상 태블릿은 화면의 38%(10줄)를 그대로 쓴다. 그보다 낮은 화면에서는
+/// 25%만 쓴다 — 실기기 태블릿(Lenovo TB301FU, 800×1280 @240dpi → 853dp)에서
+/// 38%면 노트가 9줄로 화면 절반을 차지해, 이 화면의 본론인 전문가 해석이 첫 화면 아래로 밀렸다
+/// (2026-12-03 실기기 확인). 짧은 해석이 대부분이라 5줄이면 충분하고, 넘치면 쪽을 넘긴다.
+@visibleForTesting
+int myNoteLinesFor(double screenHeight) {
+  final share = screenHeight < 900 ? 0.25 : 0.38;
+  return (screenHeight * share / AppText.noteLineHeight).floor().clamp(5, 10);
 }
 
 class ComparisonScreen extends StatefulWidget {
@@ -188,7 +199,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                poem.creationBackground,
+                isEnglish ? (poem.creationBackgroundEn ?? poem.creationBackground) : poem.creationBackground,
                 style: AppText.body.copyWith(color: AppColors.textSub),
               ),
               const SizedBox(height: 24),
@@ -223,7 +234,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         if (snapshot.hasError) {
           return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: const LanguageToggleAppBar(),
+            appBar: AppBar(), // KR / EN 없음 — AI 화면 (language_toggle.dart)
             body: Center(child: UnavailableNotice(onRetry: _reload)),
           );
         }
@@ -231,16 +242,18 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
           // 저장을 누르고 여기가 열리기까지가 이 앱에서 가장 긴 기다림이다 —
           // 저장소 쓰기(markComparisonOpened)가 끝나고, 그 위에 모델이 비교
           // 문장을 쓴다. 스피너로는 멈춘 것과 구분이 되지 않아 로딩 화면을 쓴다.
-          // 시 제목은 아직 읽히지 않았으므로 제목 없이 띄운다 — 그래도 오른쪽
-          // 위 KR / EN 토글은 LoadingPage가 붙여 준다.
+          // 시 제목은 아직 읽히지 않았으므로 제목 없이 띄운다. 모델이 비교 문장을
+          // 쓰는 중이라 KR / EN은 숨긴다 (language_toggle.dart 머리 주석)
           return LoadingPage(
             message: AppStrings.loadingSavingConversation,
+            languageToggle: false,
           );
         }
         if (data.isLocked) {
+          // 잠긴 시 안내도 S07 안이라 KR / EN을 두지 않는다 — S07 전체에서 숨긴다 (#95)
           return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: const LanguageToggleAppBar(),
+            appBar: AppBar(),
             body: Center(child: LockedNotice(poemId: widget.poemId)),
           );
         }
@@ -250,13 +263,17 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
             if (written.hasError) {
               return Scaffold(
                 backgroundColor: AppColors.background,
-                appBar: const LanguageToggleAppBar(),
+                appBar: AppBar(), // KR / EN 없음 — AI 화면 (language_toggle.dart)
                 body: Center(child: UnavailableNotice(onRetry: _reload)),
               );
             }
             final comparisons = written.data;
             if (comparisons == null) {
-              return LoadingPage(message: AppStrings.loadingSavingConversation);
+              // 모델이 비교 문장을 쓰는 중 — 여기서 언어를 바꾸면 쓰던 문장이 버려진다
+              return LoadingPage(
+                message: AppStrings.loadingSavingConversation,
+                languageToggle: false,
+              );
             }
             return _content(context, data, comparisons);
           },
@@ -296,7 +313,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
           ),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: SafeArea(
@@ -314,15 +331,12 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // 1. 내 해석 (가장 위) — 노트 위 손글씨
-                          // 노트 높이는 화면에 맞춰 고정 (태블릿 960이면 10줄) — 넘치면 쪽 넘기기
+                          // 노트 높이는 화면에 맞춰 고정 — 넘치면 쪽 넘기기 (myNoteLinesFor)
                           MyInterpretationNote(
                             interpretation: data.myInterpretation,
                             evidenceLines: myEvidenceLines,
-                            linesPerPage: (MediaQuery.sizeOf(context).height *
-                                    0.38 /
-                                    AppText.noteLineHeight)
-                                .floor()
-                                .clamp(5, 10),
+                            linesPerPage: myNoteLinesFor(
+                                MediaQuery.sizeOf(context).height),
                           ),
                           const SizedBox(height: 12),
 
@@ -376,9 +390,10 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                           child: HighlighterButton(
                             label: AppStrings.comparisonGoCommunity,
                             height: 48,
+                            // 방금 대조한 시가 골라진 채로 (전엔 늘 오늘의 시가 떴다)
                             onPressed: () => AppRouter.goToTab(
                               context,
-                              AppRoutes.community,
+                              AppRoutes.communityOf(widget.poemId),
                             ),
                           ),
                         ),

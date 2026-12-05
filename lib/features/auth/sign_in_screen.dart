@@ -103,9 +103,14 @@ class _SignInScreenState extends State<SignInScreen> {
                           controller: _emailController,
                           label: AppStrings.signInEmailLabel,
                           hintText: AppStrings.signInEmailHint,
+                          // 가입 화면과 같은 안내 — gmail 아니면 버튼만 잠기고 이유가 안 보였음 (12/05)
+                          helperText: AppStrings.signUpEmailHelper,
                           keyboardType: TextInputType.emailAddress,
                           inputFormatters: emailInputFormatters,
                           onChanged: (_) => setState(() {}),
+                          below: _emailController.text.isNotEmpty && !isValidGmail(_emailController.text)
+                              ? Text(AppStrings.signUpEmailInvalid, style: AppText.warningNotice)
+                              : null,
                         ),
                         const SizedBox(height: 24),
                         NoteInputField(

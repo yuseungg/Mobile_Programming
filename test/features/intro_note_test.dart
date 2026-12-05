@@ -50,6 +50,17 @@ void main() {
         AppImages.brushWhite);
   });
 
+  // 첫 칸 「⌄」가 화면 맨 밑에 반쯤 잘렸음 — 상태 표시줄 · 위 여백까지 칸 높이에 들어가서
+  // (갤럭시 탭 600×957 · 레노버 533×805, 위 24 · 아래는 버튼 막대라 0)
+  for (final size in const [Size(600, 957), Size(533, 805)]) {
+    testWidgets('${size.width.toInt()} × ${size.height.toInt()} 첫 화면에 「⌄」가 다 보인다', (tester) async {
+      tester.view.padding = const FakeViewPadding(top: 24 * 3);
+      await _open(tester, size: size);
+      final next = tester.getRect(find.byIcon(Icons.keyboard_arrow_down_rounded).first);
+      expect(next.bottom, lessThanOrEqualTo(size.height - 48));
+    });
+  }
+
   for (final size in const [Size(600, 960), Size(390, 844), Size(320, 640)]) {
     testWidgets('${size.width.toInt()} × ${size.height.toInt()}에서 넘치지 않는다', (tester) async {
       await _open(tester, size: size);

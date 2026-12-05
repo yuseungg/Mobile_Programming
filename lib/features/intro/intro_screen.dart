@@ -129,7 +129,9 @@ class _IntroScreenState extends State<IntroScreen> {
   Widget build(BuildContext context) {
     // 한 칸 = 한 화면. 기기가 달라져도 스크롤 횟수가 같다 — 세 칸이니
     // 아래로 두어 번 넘기면 버튼에 닿는다.
-    final blockHeight = MediaQuery.sizeOf(context).height;
+    // 화면 높이는 SafeArea 안쪽으로 잰다 — 상태 표시줄까지 넣고 재면 첫 칸 「⌄」가
+    // 화면 밑으로 밀려 반쯤 잘렸음 (갤럭시 탭 · 레노버 12/05)
+    final blockHeight = MediaQuery.sizeOf(context).height - MediaQuery.paddingOf(context).vertical;
 
     // 노트 디자인 (11/30): 종이 위에 바로 — 세로 「여백」 · 마음에 남은 줄 · 지금까지
     return Scaffold(
@@ -153,7 +155,8 @@ class _IntroScreenState extends State<IntroScreen> {
                           children: [
                             // 1) 앱 이름 — S01과 같은 세로쓰기 (언어와 상관없이 「여백」)
                             _Block(
-                              height: blockHeight,
+                              // 위 여백(56)만큼 빼야 첫 화면에 꼭 맞는다
+                              height: blockHeight - 56,
                               alignment: Alignment.center,
                               showNext: true,
                               child: const VerticalTitle(),

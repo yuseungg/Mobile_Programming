@@ -21,7 +21,6 @@ import '../../data/models/settings.dart';
 import '../../data/repositories.dart';
 import '../../data/settings_options.dart';
 import '../../ports/repository_reading_source.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_sheet.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
@@ -340,7 +339,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodyStrong),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: SafeArea(
@@ -494,7 +493,8 @@ class _HintSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // 시트는 내용 폭만큼만 넓어진다 — 진행 막대일 땐 꽉 찼다가 짧은 힌트가 오면 좁아져 가운데로 몰렸음 (태블릿 12/04)
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(AppStrings.chatHintTitle, style: AppText.label),
             const SizedBox(height: 10),

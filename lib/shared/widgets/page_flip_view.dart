@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../app/sounds.dart';
 import '../../app/strings.dart';
 import '../../app/theme.dart';
 
@@ -75,6 +76,7 @@ class PageFlipViewState extends State<PageFlipView>
     if (direction < 0 && !canGoPrevious) return;
 
     setState(() => _direction = direction);
+    appSounds.pageTurn(); // 쪽이 돌기 시작하는 순간 「샤락」 (lib/app/sounds.dart)
     // 모션 줄이기면 돌리지 않고 짧게 페이드 (AnimatedSwitcher가 맡는다)
     if (!MediaQuery.disableAnimationsOf(context)) {
       await _controller.forward(from: 0);

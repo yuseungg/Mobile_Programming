@@ -131,16 +131,19 @@ void main() {
     });
   }
 
-  // 동료 평가 기기: 레노버 · 삼성 8인치 1280 × 800 → 앱 기준 약 600 × 960 (상태바 · 내비게이션 바 포함)
-  for (final poemId in ['seosi', 'jindallae', 'bomgoyangi', 'theroadnottaken']) {
-    testWidgets('8인치 태블릿(600 × 960)에서도 포스트잇까지 한 화면에 — $poemId', (tester) async {
-      await _open(tester, poemId, size: const Size(600, 960), systemBars: true);
-      final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
-      expect(tester.getRect(end).bottom, lessThanOrEqualTo(960 - 48));
-      expect(tester.takeException(), isNull);
-      // 작게 줄인 노트 — 줄 높이 30
-      expect(tester.getSize(find.byType(NotePoemLine).first).height, 30);
-    });
+  // 동료 평가 기기: 삼성 8인치 1280 × 800 → 앱 기준 약 600 × 960 (상태바 · 내비게이션 바 포함)
+  // 레노버 TB301FU는 800 × 1280 @240dpi → 533 × 853dp로 더 낮음 (D #98에서 실기기로 봄)
+  for (final size in const [Size(600, 960), Size(533, 853)]) {
+    for (final poemId in ['seosi', 'jindallae', 'bomgoyangi', 'theroadnottaken']) {
+      testWidgets('8인치 태블릿(${size.width.toInt()} × ${size.height.toInt()})에서도 포스트잇까지 한 화면에 — $poemId', (tester) async {
+        await _open(tester, poemId, size: size, systemBars: true);
+        final end = find.widgetWithText(OutlinedButton, AppStrings.readingEndWithWord);
+        expect(tester.getRect(end).bottom, lessThanOrEqualTo(size.height - 48));
+        expect(tester.takeException(), isNull);
+        // 작게 줄인 노트 — 줄 높이 30
+        expect(tester.getSize(find.byType(NotePoemLine).first).height, 30);
+      });
+    }
   }
   // Image(centerSlice:)로 그린 노트는 작은 태블릿(SM-T220 600 × 1005)에서 칸보다 아래로 넘쳐 그려져
   // 밑의 안내 문구를 가렸음. 테스트에선 그림이 안 그려지니 「NineSliceImage로 그린다」를 봄

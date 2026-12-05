@@ -11,6 +11,7 @@ class Poem {
     required this.year,
     required this.lines,
     required this.creationBackground,
+    this.creationBackgroundEn,
     this.stanzaBreakAfter = const [],
   });
 
@@ -26,6 +27,9 @@ class Poem {
 
   /// 창작 배경 (사실만). `context`라는 이름은 쓰지 않는다.
   final String creationBackground;
+
+  /// 창작 배경 영어판 — EN 화면에서 씀. 없으면 한국어 그대로
+  final String? creationBackgroundEn;
 
   /// 1부터 세는 행 번호로 한 줄을 꺼낸다.
   String lineAt(int lineNo) => lines[lineNo - 1];

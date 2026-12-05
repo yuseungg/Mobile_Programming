@@ -4,6 +4,7 @@
 // - 위에 테이프로 붙인 시 쪽지: 행 번호, 근거 행 = 노란 형광펜, AI가 가리키는 행 = 연필 점선
 // - 노트 위 대화: AI 질문 = 테이프로 붙인 메모지(좌우 번갈아), 내 답 = 파란 잉크 손글씨(노트 줄 위)
 // - 아래 노란 포스트잇에 입력칸 · 글자 수 · 보내기
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -18,7 +19,7 @@ import '../../shared/widgets/lined_note.dart';
 import '../../shared/widgets/sticky_note.dart';
 
 /// 위에 테이프로 붙인 시 쪽지 — 스크롤만 되고 줄은 누를 수 없다 (확대 단추만)
-class PinnedPoemSlip extends StatelessWidget {
+class PinnedPoemSlip extends StatefulWidget {
   const PinnedPoemSlip({
     super.key,
     required this.poem,
@@ -45,12 +46,45 @@ class PinnedPoemSlip extends StatelessWidget {
   final double maxHeight;
 
   @override
+  State<PinnedPoemSlip> createState() => _PinnedPoemSlipState();
+}
+
+class _PinnedPoemSlipState extends State<PinnedPoemSlip> {
+  final _pointingKey = GlobalKey();
+
+  @override
+  void initState() {
+    super.initState();
+    _showPointing();
+  }
+
+  @override
+  void didUpdateWidget(PinnedPoemSlip oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.pointingLine != oldWidget.pointingLine) _showPointing();
+  }
+
+  // 가리키는 행이 쪽지 밖이면 연필 점선이 안 보였음 — The Road Not Taken 첫 질문이 20행을 짚는데
+  // 쪽지는 1~5행에 머물러 있었음 (태블릿 12/04). 바뀔 때만 내려가서 손으로 올려 보는 건 안 막음
+  void _showPointing() {
+    if (widget.pointingLine == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final line = _pointingKey.currentContext;
+      if (line == null) return;
+      Scrollable.ensureVisible(line, alignment: 0.5, duration: const Duration(milliseconds: 300));
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final poem = widget.poem;
+    final large = widget.large;
+    final onExpand = widget.onExpand;
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Container(
-          constraints: BoxConstraints(maxHeight: maxHeight),
+          constraints: BoxConstraints(maxHeight: widget.maxHeight),
           decoration: BoxDecoration(
             color: AppColors.paper,
             image: const DecorationImage(
@@ -75,10 +109,11 @@ class PinnedPoemSlip extends StatelessWidget {
                   // 연 구분은 행이 아니다 (#71) — 행을 그린 뒤 연이 갈리면 빈 자리
                   for (var i = 0; i < poem.lines.length; i++) ...[
                     PoemSlipLine(
+                      key: widget.pointingLine == i + 1 ? _pointingKey : null,
                       lineNo: i + 1,
                       text: poem.lines[i],
-                      isEvidence: evidenceLines.contains(i + 1),
-                      isPointing: pointingLine == i + 1,
+                      isEvidence: widget.evidenceLines.contains(i + 1),
+                      isPointing: widget.pointingLine == i + 1,
                       large: large,
                     ),
                     if (poem.breaksAfter(i + 1) && i < poem.lines.length - 1)
@@ -283,9 +318,33 @@ class TapedMemo extends StatelessWidget {
   }
 }
 
-/// AI가 답을 고르는 동안 — 노트 오른쪽 아래 작은 글씨
-class NoteChatPending extends StatelessWidget {
+/// AI가 답을 고르는 동안 — 노트 오른쪽 아래 작은 글씨.
+/// 오래 걸리면 늦어지고 있다고 바꿔 씀 (답은 60초까지 기다리고, 넘으면 준비한 질문으로)
+class NoteChatPending extends StatefulWidget {
   const NoteChatPending({super.key});
+
+  /// 힌트 기다릴 때와 같은 6초
+  static const slowAfter = Duration(seconds: 6);
+
+  @override
+  State<NoteChatPending> createState() => _NoteChatPendingState();
+}
+
+class _NoteChatPendingState extends State<NoteChatPending> {
+  Timer? _timer;
+  bool _isSlow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(NoteChatPending.slowAfter, () => setState(() => _isSlow = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +352,11 @@ class NoteChatPending extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
       child: Align(
         alignment: Alignment.centerRight,
-        child: Text(AppStrings.chatResponding, style: AppText.caption),
+        child: Text(
+          _isSlow ? AppStrings.chatRespondingLong : AppStrings.chatResponding,
+          style: AppText.caption,
+          textAlign: TextAlign.right,
+        ),
       ),
     );
   }

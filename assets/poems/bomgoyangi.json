@@ -4,17 +4,33 @@
   "readings": [
     {
       "label": "전문가 해석 A",
+      "labelEn": "Expert reading A",
       "stance": "포근하고 나른한 감각으로 읽는 입장",
+      "stanceEn": "Reading it through warm, drowsy senses",
       "claims": [
-        { "lines": [1, 2], "point": "부드러운 털의 촉각을 고운 향기로 옮겨 놓아 봄을 나른하게 만든다" },
-        { "lines": [5, 6], "point": "고요히 다물은 입술에 떠도는 포근한 졸음이 봄날의 평온함을 보여 준다" }
+        {
+          "lines": [1, 2],
+          "point": "부드러운 털의 촉각을 고운 향기로 옮겨 놓아 봄을 나른하게 만든다",
+          "pointEn": "It turns the soft touch of fur into a fine scent and makes spring feel drowsy"
+        },
+        {
+          "lines": [5, 6],
+          "point": "고요히 다물은 입술에 떠도는 포근한 졸음이 봄날의 평온함을 보여 준다",
+          "pointEn": "The warm drowsiness drifting on the quietly closed lips shows the calm of a spring day"
+        }
       ]
     },
     {
       "label": "전문가 해석 B",
+      "labelEn": "Expert reading B",
       "stance": "역동적인 생명력으로 읽는 입장",
+      "stanceEn": "Reading it as lively vitality",
       "claims": [
-        { "lines": [8], "point": "마지막 행에서 푸른 생기가 뛰노는 것으로 끝맺어 봄의 약동을 남긴다" }
+        {
+          "lines": [8],
+          "point": "마지막 행에서 푸른 생기가 뛰노는 것으로 끝맺어 봄의 약동을 남긴다",
+          "pointEn": "Ending on the green life that leaps in the last line, it leaves the pulse of spring behind"
+        }
       ]
     }
   ]

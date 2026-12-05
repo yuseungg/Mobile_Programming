@@ -16,7 +16,6 @@ import '../../writers/openrouter_draft_writer.dart';
 import '../../writers/openrouter_summary_writer.dart';
 import '../../writers/summary_writer.dart';
 import '../../shared/widgets/app_loading.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'pending_saves.dart';
@@ -43,9 +42,11 @@ class _SaveScreenState extends State<SaveScreen> {
   bool _isLocked = false; // 대조 연 뒤엔 해석 못 고침 (기획서 F4)
   bool _isPublic = false;
   bool _wasPublic = false; // 공개로 한 번 저장하면 못 되돌림
+  bool _isEarlierText = false; // 저장했거나 보관해 둔 내 해석을 불러옴 (대화에서 모은 말 아님)
   bool _isSaving = false;
   bool _isDrafting = false; // 모델이 초안 쓰는 중
   String? _modelDraft; // 모델이 쓴 초안. 이거 그대로는 저장 못 함 (명세서 3장 손댄 문장)
+  String _shownText = ''; // 처음 칸에 넣어 준 글 (불러온 해석 · 모은 말 · 모델 초안). 이거랑 다르면 내가 고친 것
   final TextEditingController _interpretationController = TextEditingController();
 
   @override
@@ -75,10 +76,12 @@ class _SaveScreenState extends State<SaveScreen> {
     if (pending != null) {
       // 저장 실패해서 보관해 둔 해석이 제일 최신
       text = pending.interpretation;
+      _isEarlierText = true;
     } else if (loaded.isSaved && loaded.interpretation.isNotEmpty) {
       // 이미 저장한 해석 있으면 그거 보여줌
       // (홈에서 초기화한 시는 저장은 돼 있어도 해석이 비어서 아래로 감)
       text = loaded.interpretation;
+      _isEarlierText = true;
     } else {
       // 없으면 대화에서 내가 한 말만 모아서 칸에 먼저 넣어 두고 모델이 다듬음
       List<String> myMessages = [];
@@ -97,6 +100,7 @@ class _SaveScreenState extends State<SaveScreen> {
       _isPublic = pending != null ? pending.isPublic : loaded.isPublic;
       _wasPublic = loaded.isSaved && loaded.isPublic;
       _interpretationController.text = text;
+      _shownText = text;
     });
     if (needsDraft) {
       _writeDraft(loaded);
@@ -137,6 +141,7 @@ class _SaveScreenState extends State<SaveScreen> {
       if (draft.isNotEmpty && draft.length <= 500) {
         _modelDraft = draft;
         _interpretationController.text = draft;
+        _shownText = draft;
       }
     });
   }
@@ -196,6 +201,8 @@ class _SaveScreenState extends State<SaveScreen> {
       // 네트워크 같은 문제면 기기에 보관해 두고 다음에 홈 열릴 때 다시 저장
       try {
         await keepPendingSave(_userId, toSave, summary);
+        // 보관한 글은 앱 다시 켜면 저장됨 — 나갈 때 「사라져요」라고 묻지 않게 (레노버 12/04)
+        _shownText = toSave.interpretation;
         _showMessage(AppStrings.saveKeptForLater);
       } catch (e2) {
         _showMessage(AppStrings.saveFailed);
@@ -243,6 +250,33 @@ class _SaveScreenState extends State<SaveScreen> {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
+  // 고친 글을 저장 안 하고 뒤로 가면 한 번 물어봄
+  // 전엔 500자 고쳐 놓고 뒤로 누르니 아무 말 없이 다 날아갔음 (태블릿 12/04)
+  // 대조 연 뒤엔 못 고치니까 안 물음. 저장 중엔 나가도 저장은 끝까지 가니까 안 물음
+  bool get _hasUnsavedEdit => !_isLocked && !_isSaving && _interpretationController.text.trim() != _shownText.trim();
+
+  Future<void> _confirmLeave() async {
+    bool? leave = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(AppStrings.saveLeaveMessage),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: Text(AppStrings.saveLeaveStay),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: Text(AppStrings.saveLeaveGo),
+          ),
+        ],
+      ),
+    );
+    if (leave == true && mounted) {
+      Navigator.of(context).pop();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final poem = FakeData.poemById(widget.poemId);
@@ -259,7 +293,7 @@ class _SaveScreenState extends State<SaveScreen> {
             .clamp(4, 12);
 
     // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
-    return Scaffold(
+    Widget screen = Scaffold(
       extendBodyBehindAppBar: true,
       backgroundColor: Colors.transparent,
       appBar: AppBar(
@@ -276,7 +310,7 @@ class _SaveScreenState extends State<SaveScreen> {
           ),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: Stack(
@@ -297,7 +331,9 @@ class _SaveScreenState extends State<SaveScreen> {
                                   ? AppStrings.saveLockedNotice
                                   : _isDrafting
                                       ? AppStrings.saveDrafting
-                                      : _modelDraft != null ? AppStrings.saveDraftWrittenNotice : AppStrings.saveDraftNotice,
+                                      : _modelDraft != null ? AppStrings.saveDraftWrittenNotice
+                                      // 전에 써 둔 해석인데 「대화에서 모았어요」라고 떴음 (태블릿 12/04)
+                                      : _isEarlierText ? AppStrings.saveEarlierNotice : AppStrings.saveDraftNotice,
                               style: AppText.bodySub,
                             ),
                             if (_isDrafting) ...[
@@ -377,6 +413,17 @@ class _SaveScreenState extends State<SaveScreen> {
           ],
         ),
       ),
+    );
+
+    // 뒤로가기 (위 화살표 · 기기 뒤로) 둘 다 여기로 옴
+    return PopScope(
+      canPop: !_hasUnsavedEdit,
+      onPopInvokedWithResult: (didPop, result) {
+        if (!didPop) {
+          _confirmLeave();
+        }
+      },
+      child: screen,
     );
   }
 }
