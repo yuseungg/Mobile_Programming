@@ -280,6 +280,8 @@ class AppStrings {
         "Expert interpretations and others' conversations open only after you save.",
       );
   static String get saveButton => _t('저장하기', 'Save');
+  // 대조 연 뒤 S06 — 고칠 것도 저장할 것도 없을 때 단추
+  static String get saveGoComparison => _t('다른 읽기와 나란히 보기', 'See it beside other readings');
   static String get saveLockedNotice => _t(
         '대조를 연 뒤라 해석은 더 고칠 수 없어요.',
         "You've opened the comparison, so the interpretation can no longer be edited.",
