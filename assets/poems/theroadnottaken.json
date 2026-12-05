@@ -4,17 +4,33 @@
   "readings": [
     {
       "label": "전문가 해석 A",
+      "labelEn": "Expert reading A",
       "stance": "아이러니로 읽는 입장",
+      "stanceEn": "Reading it as irony",
       "claims": [
-        { "lines": [8, 9, 10], "point": "덜 다닌 길이라고 말해 놓고 곧 두 길이 실은 거의 같았다고 적어 둔다" },
-        { "lines": [16, 17, 18], "point": "먼 훗날 한숨과 함께 이야기하게 될 것이라고 미리 말한다" }
+        {
+          "lines": [8, 9, 10],
+          "point": "덜 다닌 길이라고 말해 놓고 곧 두 길이 실은 거의 같았다고 적어 둔다",
+          "pointEn": "Right after calling it the less traveled road, the speaker notes that the two roads were really about the same"
+        },
+        {
+          "lines": [16, 17, 18],
+          "point": "먼 훗날 한숨과 함께 이야기하게 될 것이라고 미리 말한다",
+          "pointEn": "The speaker says in advance that this will be told with a sigh, ages from now"
+        }
       ]
     },
     {
       "label": "전문가 해석 B",
+      "labelEn": "Expert reading B",
       "stance": "돌이킬 수 없음으로 읽는 입장",
+      "stanceEn": "Reading it as no turning back",
       "claims": [
-        { "lines": [14], "point": "길이 또 길로 이어지는 것을 알기에 돌아올 수 없다고 본다" }
+        {
+          "lines": [14],
+          "point": "길이 또 길로 이어지는 것을 알기에 돌아올 수 없다고 본다",
+          "pointEn": "Knowing that one road leads on to another, the speaker sees there is no coming back"
+        }
       ]
     }
   ]
