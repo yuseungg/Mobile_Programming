@@ -85,7 +85,6 @@ lib/
 │  └─ fakes/fake_data.dart       1단계 가짜 데이터
 ├─ compare/relation.dart         D   내 해석 ↔ 전문가 해석 관계 계산
 ├─ shared/widgets/
-│  ├─ poem_view.dart             B   시 본문 (S04 · S05 · S07 공용)
 │  ├─ badge_image.dart           D   뱃지 (지금은 아이콘 자리)
 │  └─ 버튼 · 입력칸 · 카드 · 말풍선  A
 └─ features/                     화면 (위 표의 담당)

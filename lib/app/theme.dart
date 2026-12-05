@@ -40,8 +40,8 @@ class AppColors {
 
   /// 책 표지 — 책장의 시 4편 (olive · red · slate · burgundy 순)
   static const bookOlive = Color(0xFF6E6A43);
-  static const chipSelected = bookOlive;
-  static const coverInk = Color(0xFF5E4027); // S12 천 표지에 눌러 찍은 글씨 (표지 위 대비 7:1 이상) // S08 시 고르기 — 고른 칩 (글씨는 bookTitle, 7:1 이상)
+  static const chipSelected = bookOlive; // S08 시 고르기 — 고른 칩 (글씨는 bookTitle, 대비 5.0:1 · AA)
+  static const coverInk = Color(0xFF5E4027); // S12 천 표지에 눌러 찍은 글씨 (표지 위 대비 7:1 이상)
   static const bookRed = Color(0xFFAD6145);
   static const bookSlate = Color(0xFF5F6F78);
   static const bookBurgundy = Color(0xFF6B4A5E);
@@ -90,6 +90,10 @@ class AppImages {
   static const brushWhite = '$_dir/brush_white.png'; // 흰 붓 자국 — S01 · S02 주 버튼 (1185×234)
   static const cardPaper = '$_dir/card_paper.png'; // 그림자 진 종이 카드 — S08 대화 카드 (9조각)
   static const cardPaperShort = '$_dir/card_paper_short.png'; // 낮은 종이 카드 — S09 대화의 흐름 (9조각)
+
+  // 마스코트 (C #57, assets/images/) — 안내 위젯에서 아이콘 대신
+  static const mascotError = 'assets/images/mascot_error.png'; // 갸웃하는 병아리 — 못 불러왔을 때
+  static const mascotLocked = 'assets/images/mascot_locked.png'; // 자물쇠 든 병아리 — 저장 전 잠금
 }
 
 /// 디자인 토큰 — 글꼴

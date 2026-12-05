@@ -212,6 +212,7 @@ class AppStrings {
   static String chatTitle(String title) =>
       _t('$title — 읽는 중', '$title — reading');
   static String get chatHintButton => _t('힌트 더 주세요', 'Give me a hint');
+  static String get chatFullPoem => _t('시 전체', 'Full poem');
   static String get chatHintTitle => _t('시에서 찾아볼 것', 'Look for this in the poem');
   static String get chatSummarizeButton =>
       _t('내 해석 정리하기', 'Gather my interpretation');
@@ -220,6 +221,11 @@ class AppStrings {
   static String get chatStopButton => _t('중단', 'Stop');
   static String get chatResponding =>
       _t('질문을 고르는 중…', 'Choosing a question…');
+  // 답이 늦을 때 — 「고르는 중…」만 1분 떠 있으면 멈춘 줄 앎 (삼성 12/05)
+  static String get chatRespondingLong => _t(
+        'AI의 답변이 늦어지고 있어요. 조금만 기다려 주세요.',
+        'The AI is taking longer than usual. Please wait a moment.',
+      );
   // 힌트를 기다리는 동안 — 멈춘 게 아니라는 것을 보인다. 늦어지면 준비한 힌트로 대신한다
   static String get chatHintWaiting =>
       _t('시에서 실마리를 찾고 있어요…', 'Looking for a clue in the poem…');
@@ -243,6 +249,19 @@ class AppStrings {
         '대화에서 내가 한 말만 모았어요. 내 문장이 되도록 고쳐 쓰고 저장하세요.',
         'We gathered your own words from the conversation. Edit them and save — the sentences you save should be yours.',
       );
+  // 저장했거나 기기에 보관해 둔 해석을 불러왔을 때 (모은 말이 아니라서 위 문구가 틀림)
+  static String get saveEarlierNotice => _t(
+        '전에 써 둔 해석이에요. 고쳐서 다시 저장할 수 있어요.',
+        "This is the interpretation you wrote before. You can edit it and save again.",
+      );
+  static String get saveDrafting => _t(
+        '내가 한 말로 초안을 다듬고 있어요. 잠깐만 기다려 주세요.',
+        'Tidying your own words into a draft. Just a moment.',
+      );
+  static String get saveDraftWrittenNotice => _t(
+        'AI가 내가 한 말만 모아 다듬은 초안이에요. 내 문장으로 고쳐야 저장할 수 있어요.',
+        'AI tidied only your own words into this draft. Edit it into your own sentences to save.',
+      );
   static String get saveEvidenceLabel =>
       _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
@@ -261,16 +280,27 @@ class AppStrings {
         "Expert interpretations and others' conversations open only after you save.",
       );
   static String get saveButton => _t('저장하기', 'Save');
+  // 대조 연 뒤 S06 — 고칠 것도 저장할 것도 없을 때 단추
+  static String get saveGoComparison => _t('다른 읽기와 나란히 보기', 'See it beside other readings');
   static String get saveLockedNotice => _t(
         '대조를 연 뒤라 해석은 더 고칠 수 없어요.',
         "You've opened the comparison, so the interpretation can no longer be edited.",
       );
   static String get saveFailed =>
       _t('저장하지 못했어요. 다시 눌러 주세요.', "Couldn't save. Please tap again.");
+  // 저장 누르고 S07 열리기 전까지 S06을 덮는 마스코트 아래 한 줄
+  static String get saveSaving => _t('해석을 저장하고 있어요', 'Saving your interpretation');
   static String get saveKeptForLater => _t(
         '지금은 저장하지 못해서 기기에 보관해 뒀어요. 다음에 앱을 열면 다시 저장할게요.',
         "Couldn't save right now, so it's kept on this device. We'll save it next time you open the app.",
       );
+  // 고친 해석을 저장 안 하고 뒤로 갈 때 묻는 창
+  static String get saveLeaveMessage => _t(
+        '고친 해석을 아직 저장하지 않았어요. 나가면 고친 글이 사라져요.',
+        "You haven't saved your changes. If you leave, your edits will be lost.",
+      );
+  static String get saveLeaveStay => _t('계속 쓰기', 'Keep writing');
+  static String get saveLeaveGo => _t('나가기', 'Leave');
   static String get homePendingSaved =>
       _t('보관해 둔 해석을 저장했어요.', 'Saved the interpretation kept on this device.');
 
@@ -488,7 +518,8 @@ class AppStrings {
       _t('이메일 계정으로 연결됨', 'Linked to an email account');
   /// 노트 디자인 (11/30) 표지 위 한 줄
   static String profileReadDays(int days) =>
-      _t('지금까지 $days일 시를 읽었어요', 'Read poems on $days days so far');
+      _t('지금까지 $days일 시를 읽었어요',
+          'Read poems on $days ${days == 1 ? 'day' : 'days'} so far');
   static String get profileTotalDaysLabel => _t('시를 읽은 날', 'Days reading poems');
   static String get profileBadges => _t('모은 시 뱃지', 'Poem badges');
   static String profileBadgeCount(int count) => _t('$count개', '$count');
@@ -510,8 +541,8 @@ class AppStrings {
   static String get introSkip => _t('건너뛰기', 'Skip');
   static String get introLinesTitle => _t('마음에 남은 줄', 'Lines that stayed with you');
   static String get introLinesEmpty => _t(
-        '시를 한 편 읽고 나면, 가장 마음에 남은 줄이 여기에 남습니다.',
-        'After you read a poem, the line that stayed with you most will appear here.',
+        '시를 한 편 읽고 나면, 처음 멈춘 줄이 여기에 남습니다.',
+        'After you read a poem, the first line where your mind paused will appear here.',
       );
   static String get introStatusTitle => _t('지금까지', 'So far');
   static String introDays(int count) => _t(
@@ -545,9 +576,10 @@ class AppStrings {
   /// 이미 영어라 KR / EN 모두 같다. AppLoading의 const 기본값으로 쓰여서 const로 둔다.
   static const loadingLabel = 'LOADING......';
 
-  /// 글자 아래 한 줄. S06에서 저장을 누르고 S07 대조가 열리기까지가 이 앱에서
-  /// 가장 긴 기다림이라(저장소 쓰기 + 모델이 비교 문장을 쓰는 시간) 무엇을
-  /// 기다리는지 적어 둔다. 로딩 화면은 지금 이 한 자리에서만 쓴다.
+  /// 글자 아래 한 줄. S07 대조가 열리기까지가 이 앱에서 가장 긴 기다림이라
+  /// (모델이 비교 문장을 쓰는 시간) 무엇을 기다리는지 적어 둔다. 로딩 화면은 지금 이 한 자리에서만 쓴다.
+  /// 저장은 S06에서 이미 끝났고, 잠긴 해석을 다시 보러 올 때도 같은 화면이라
+  /// 「저장하고 있어요」라고 적으면 틀린다 (태블릿 12/04).
   static String get loadingSavingConversation =>
-      _t('대화를 저장소에 저장하고 있어요', 'Saving your conversation');
+      _t('내 해석과 다른 읽기를 나란히 놓고 있어요', 'Placing your reading beside the others');
 }

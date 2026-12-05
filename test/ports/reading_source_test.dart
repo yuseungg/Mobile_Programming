@@ -1,6 +1,7 @@
 // 주인: D — 읽기 포트 (lib/ports/)
 // 화면은 이 인터페이스만 본다. C의 저장소가 나오면 구현체를 하나 더 끼운다.
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/ports/fake_reading_source.dart';
 
 void main() {
@@ -47,5 +48,20 @@ void main() {
     final texts = await source.comparisonTextsFor('seosi');
     final experts = await source.expertsFor('seosi');
     expect(texts, hasLength(experts.length));
+  });
+
+  // 앱은 처음 켜면 영어다. 키가 없거나 무료 한도에 걸리면 이 미리 쓴 문장이
+  // 그대로 화면에 나오므로, 영어 화면에 한국어가 섞이면 안 된다.
+  test('미리 쓴 비교 문장은 보는 언어로 나온다', () async {
+    final korean = await source.comparisonTextsFor('seosi');
+    expect(korean, isNotEmpty);
+    expect(korean.every((t) => RegExp('[가-힣]').hasMatch(t)), isTrue);
+
+    appLanguage.value = AppLanguage.en;
+    final english = await source.comparisonTextsFor('seosi');
+
+    expect(english, hasLength(korean.length));
+    expect(english.any((t) => RegExp('[가-힣]').hasMatch(t)), isFalse);
+    expect(english, isNot(korean));
   });
 }

@@ -109,6 +109,16 @@ void main() {
       expect(conversation.conversation, isEmpty);
       expect(conversation.summaryKo, isEmpty);
     });
+
+    test('#67 전 문서는 요약 한 벌(summary)을 두 언어 모두에 쓴다', () {
+      final conversation = publicConversationFromDoc('u1_seosi', {
+        'userId': 'u1',
+        'poemId': 'seosi',
+        'summary': '옛 요약',
+      });
+      expect(conversation.summaryKo, '옛 요약');
+      expect(conversation.summaryEn, '옛 요약');
+    });
   });
 
   group('멈춤 집계 변환', () {

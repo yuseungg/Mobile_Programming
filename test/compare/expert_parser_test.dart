@@ -116,6 +116,67 @@ void main() {
     });
   });
 
+  group('영어판 (화면 EN)', () {
+    const withEnglish = '''
+{
+  "poem": "seosi",
+  "badge": "badges/seosi.png",
+  "readings": [
+    {
+      "label": "전문가 해석 A",
+      "labelEn": "Expert reading A",
+      "stance": "부끄러움과 다짐으로 읽는 입장",
+      "stanceEn": "Reading it as shame and resolve",
+      "claims": [
+        { "lines": [2], "point": "도달할 수 없는 기준이다", "pointEn": "A standard no one can reach" },
+        { "lines": [6, 7, 8], "point": "괴로움을 통과한 뒤의 다짐이다" }
+      ]
+    }
+  ]
+}
+''';
+
+    test('영어 칸을 읽고 english가 영어판을 준다 — 근거 행은 그대로', () {
+      final expert = parseExpertFile(withEnglish).readings.single;
+      expect(expert.label, '전문가 해석 A'); // 한국어는 그대로
+      final english = expert.english;
+      expect(english.label, 'Expert reading A');
+      expect(english.stance, 'Reading it as shame and resolve');
+      expect(english.claims[0].point, 'A standard no one can reach');
+      expect(english.claims[1].lines, [6, 7, 8]);
+    });
+
+    test('영어 칸이 없으면 한국어 그대로 — 오류가 아니다', () {
+      final english = parseExpertFile(withEnglish).readings.single.english;
+      expect(english.claims[1].point, '괴로움을 통과한 뒤의 다짐이다');
+      expect(parseExpertFile(_valid).readings[1].english.stance,
+          '시대 앞의 무력감으로 읽는 입장');
+    });
+
+    test('영어 칸이 있는데 비어 있으면 던진다', () {
+      expect(
+        () => parseExpertFile(
+            withEnglish.replaceFirst('"Expert reading A"', '""')),
+        throwsFormatException,
+      );
+    });
+
+    // 시를 더 넣을 때 영어판을 빠뜨리면 EN 화면에 한국어가 섞인다
+    for (final poemId in ['seosi', 'jindallae', 'bomgoyangi', 'theroadnottaken']) {
+      test('수록된 $poemId 파일은 모든 칸에 영어판이 있다', () async {
+        TestWidgetsFlutterBinding.ensureInitialized();
+        final file = await loadExpertFile(poemId);
+        for (final expert in file!.readings) {
+          expect(expert.labelEn, isNotNull);
+          expect(expert.stanceEn, isNotNull);
+          for (final claim in expert.claims) {
+            expect(claim.pointEn, isNotNull);
+          }
+        }
+      });
+    }
+  });
+
   group('loadExpertFile — 에셋에서 읽기', () {
     test('수록된 서시 파일을 읽는다', () async {
       TestWidgetsFlutterBinding.ensureInitialized();

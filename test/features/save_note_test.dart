@@ -8,6 +8,7 @@ import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/save/save_note_widgets.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
+import 'package:yeobaek/shared/widgets/language_toggle.dart';
 import 'package:yeobaek/shared/widgets/lined_note.dart';
 import 'package:yeobaek/shared/widgets/note_buttons.dart';
 import 'package:yeobaek/shared/widgets/note_sheet.dart';
@@ -54,6 +55,19 @@ void main() {
     expect(field.controller!.text, FakeData.myReadings['seosi']!.interpretation);
   });
 
+  testWidgets('#71 전 기록의 시 밖 행 번호는 빼고 그린다 — 멈추지 않는다', (tester) async {
+    final old = FakeData.myReadings['seosi']!;
+    await Repositories.reading.saveProgress(
+      FakeData.myUserId,
+      old.copyWith(evidenceLines: [6, 10]), // 서시는 이제 9행까지
+    );
+    await _open(tester, 'seosi');
+    expect(tester.takeException(), isNull);
+    expect(find.byType(EvidenceSlip), findsOneWidget);
+    final slip = tester.widget<EvidenceSlip>(find.byType(EvidenceSlip));
+    expect(slip.lines, [6]);
+  });
+
   testWidgets('근거 행이 없으면 쪽지 없이 내 말로 초안', (tester) async {
     await _open(tester, 'jindallae');
     expect(find.byType(EvidenceSlip), findsNothing);
@@ -83,4 +97,9 @@ void main() {
           lessThanOrEqualTo(AppLayout.maxContentWidth));
     });
   }
+
+  testWidgets('KR / EN 버튼이 없다 — 저장하며 AI가 요약을 쓰는 화면', (tester) async {
+    await _open(tester, 'seosi');
+    expect(find.byType(LanguageToggle), findsNothing);
+  });
 }

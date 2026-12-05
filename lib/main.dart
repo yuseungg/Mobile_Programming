@@ -4,8 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'app/audio_sounds.dart';
 import 'app/language.dart';
 import 'app/router.dart';
+import 'app/sounds.dart';
 import 'app/strings.dart';
 import 'app/theme.dart';
 import 'data/repositories.dart';
@@ -35,6 +37,9 @@ Future<void> main() async {
     Repositories.useFakes(signedOut: true); // S01부터 — 실제 앱처럼 로그인해서 들어간다
   }
   await loadAppLanguage();
+  // 책 펼치기 · 쪽 넘기기 소리 (lib/app/audio_sounds.dart). 파일은 뒤에서 올리므로 시작을 늦추지 않는다.
+  // 테스트는 main을 거치지 않아 SilentSounds 그대로
+  appSounds = AudioSounds();
   runApp(const YeobaekApp());
 }
 

@@ -33,6 +33,12 @@ class FirestorePublicConversationRepository
           .where('poemId', isEqualTo: poemId)
           .orderBy('createdAt', descending: true)
           .get();
+      // 망이 없으면 get()이 에러 대신 기기 캐시만 읽어 온다. 한 번도 안 열어 본 시는
+      // 캐시가 비어서 「아직 공개된 대화가 없어요」가 떴음 — 대화가 있는데도 (레노버 12/04).
+      // 비어 있는데 캐시에서 온 거면 진짜 없는지 모르니 못 읽은 걸로 넘긴다 (S08 다시 시도)
+      if (snap.docs.isEmpty && snap.metadata.isFromCache) {
+        throw FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
+      }
       return snap.docs
           .map((d) => publicConversationFromDoc(d.id, d.data()))
           .toList();

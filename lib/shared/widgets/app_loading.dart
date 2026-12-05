@@ -1,7 +1,8 @@
 // 주인: D — 로딩 (기다리는 동안 「멈춘 게 아니다」를 보여 준다)
 //
-// ── 쓰는 자리는 한 곳이다 ──
-// S06에서 저장을 누르고 S07 대조가 열리기까지, 그 사이에만 쓴다
+// ── 쓰는 자리 ──
+// S06에서 저장을 누르고 S07 대조가 열리기까지, 그 사이에만 쓴다 — S06 저장 중
+// (lib/features/save/save_screen.dart, 요약 두 벌 + 저장소 쓰기)과 S07이 읽는 동안
 // (lib/features/compare/comparison_screen.dart). 이 앱에서 가장 긴 기다림이라
 // 그렇다 — 저장소 쓰기가 끝나고, 그 위에 모델이 비교 문장을 쓴다(모델에 따라
 // 한 턴 16~25초). 그 자리를 메우려고 만든 것이다.
@@ -296,7 +297,11 @@ class LoadingPage extends StatelessWidget {
     this.label,
     this.message,
     this.mascot,
+    this.languageToggle = true,
   });
+
+  /// 오른쪽 위 KR / EN. AI가 쓰는 중인 화면(S07)은 false — 도중에 바꾸면 말이 섞인다
+  final bool languageToggle;
 
   /// 앱바에 넣을 제목. 비우면 제목 없이 KR / EN 토글만 있는 앱바를 둔다 (가는 중인 화면의 제목을 모를 때).
   final String? title;
@@ -316,10 +321,10 @@ class LoadingPage extends StatelessWidget {
     // 오른쪽 위 KR / EN은 모든 화면에 있다 — 제목이 없어도 토글만 있는 앱바를 둔다.
     return Scaffold(
       appBar: heading == null
-          ? const LanguageToggleAppBar()
+          ? (languageToggle ? const LanguageToggleAppBar() : AppBar())
           : AppBar(
               title: Text(heading, style: AppText.screenTitle),
-              actions: const [LanguageToggle()],
+              actions: [if (languageToggle) const LanguageToggle()],
             ),
       body: Center(
         child: AppLoading(

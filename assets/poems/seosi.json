@@ -4,17 +4,33 @@
   "readings": [
     {
       "label": "전문가 해석 A",
+      "labelEn": "Expert reading A",
       "stance": "부끄러움과 다짐으로 읽는 입장",
+      "stanceEn": "Reading it as shame and resolve",
       "claims": [
-        { "lines": [2], "point": "부끄럼 없기를 바라는 건 도달할 수 없는 기준이다" },
-        { "lines": [6, 7, 8], "point": "괴로움을 통과한 뒤에 나온 다짐이다" }
+        {
+          "lines": [2],
+          "point": "부끄럼 없기를 바라는 건 도달할 수 없는 기준이다",
+          "pointEn": "Hoping to have no shame at all is a standard no one can reach"
+        },
+        {
+          "lines": [6, 7, 8],
+          "point": "괴로움을 통과한 뒤에 나온 다짐이다",
+          "pointEn": "The resolve comes only after passing through the suffering"
+        }
       ]
     },
     {
       "label": "전문가 해석 B",
+      "labelEn": "Expert reading B",
       "stance": "시대 앞의 무력감으로 읽는 입장",
+      "stanceEn": "Reading it as helplessness before the times",
       "claims": [
-        { "lines": [9], "point": "다짐 뒤에도 밤은 그대로 온다" }
+        {
+          "lines": [9],
+          "point": "다짐 뒤에도 밤은 그대로 온다",
+          "pointEn": "Even after the resolve, the night still comes"
+        }
       ]
     }
   ]

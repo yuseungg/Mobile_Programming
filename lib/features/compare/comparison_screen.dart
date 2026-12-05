@@ -6,6 +6,7 @@
 // - 해석 본문은 주장(claims)으로 그린다. part-d의 fullText는 용어 사전에 없어 뺐다
 import 'package:flutter/material.dart';
 
+import '../../app/language.dart';
 import '../../app/router.dart';
 import '../../app/strings.dart';
 import '../community/locked_notice.dart';
@@ -19,7 +20,6 @@ import '../../shared/widgets/app_loading.dart';
 import '../../writers/comparison_writer.dart';
 import '../../writers/fake_comparison_writer.dart';
 import '../../writers/openrouter_comparison_writer.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
 import 'compare_note_widgets.dart';
@@ -31,16 +31,32 @@ class _ComparisonData {
     required this.myInterpretation,
     required this.myEvidenceLines,
     required this.experts,
-    required this.comparisons,
-  });
+  }) : isLocked = false;
+
+  /// 저장하지 않은 시 — 대조는 열리지 않는다 (기획서 5장 「잠금 한 곳」).
+  const _ComparisonData.locked(this.poem)
+      : myInterpretation = '',
+        myEvidenceLines = const [],
+        experts = const [],
+        isLocked = true;
 
   final Poem poem;
   final String myInterpretation;
   final List<int> myEvidenceLines;
   final List<ExpertInterpretation> experts;
+  final bool isLocked;
+}
 
-  /// 전문가 해석과 같은 순서. 모델이 못 썼으면 isFallback이 참이다.
-  final List<ComparisonText> comparisons;
+/// S07 맨 위 「내 해석」 노트의 줄 수.
+///
+/// 높이 960dp 이상 태블릿은 화면의 38%(10줄)를 그대로 쓴다. 그보다 낮은 화면에서는
+/// 25%만 쓴다 — 실기기 태블릿(Lenovo TB301FU, 800×1280 @240dpi → 853dp)에서
+/// 38%면 노트가 9줄로 화면 절반을 차지해, 이 화면의 본론인 전문가 해석이 첫 화면 아래로 밀렸다
+/// (2026-12-03 실기기 확인). 짧은 해석이 대부분이라 5줄이면 충분하고, 넘치면 쪽을 넘긴다.
+@visibleForTesting
+int myNoteLinesFor(double screenHeight) {
+  final share = screenHeight < 900 ? 0.25 : 0.38;
+  return (screenHeight * share / AppText.noteLineHeight).floor().clamp(5, 10);
 }
 
 class ComparisonScreen extends StatefulWidget {
@@ -64,21 +80,61 @@ class ComparisonScreen extends StatefulWidget {
 }
 
 class _ComparisonScreenState extends State<ComparisonScreen> {
-  late final Future<_ComparisonData> _data = _load();
+  late Future<_ComparisonData> _data = _load();
+
+  /// 비교 문장은 **보는 언어로** 쓴다. 전에는 화면을 열 때의 언어로 한 번만
+  /// 써서, KR로 열고 EN으로 바꾸면 제목과 단추만 영어가 되고 비교 문장은
+  /// 한국어로 남았다. S09는 요약을 두 언어로 준비해 두고 그릴 때 고르는데
+  /// (community_detail_screen.dart), 여기는 모델이 쓰는 문장이라 미리 두 벌을
+  /// 쓰면 모델 호출이 두 배가 된다. 그래서 **쓴 언어를 기억**해 두고, 바뀐
+  /// 언어를 처음 볼 때만 다시 쓴다. 폴백(미리 쓴 문장 · 관계 한 줄)은 모델을
+  /// 부르지 않으므로 그 자리에서 바뀐다.
+  final Map<AppLanguage, Future<List<ComparisonText>>> _written = {};
+
+  Future<List<ComparisonText>> _writtenFor(_ComparisonData data) =>
+      _written.putIfAbsent(appLanguage.value, () => _write(data));
+
+  void _reload() {
+    // 또 실패해도 받지 않은 에러를 남기지 않는다 (FutureBuilder는 그대로 받는다)
+    final data = _load()..ignore();
+    setState(() {
+      _written.clear();
+      _data = data;
+    });
+  }
 
   Future<_ComparisonData> _load() async {
     final source = widget.source;
     final poemId = widget.poemId;
+    // 시 원문은 비교 문장을 쓰는 쪽도 쓰고(인용이 원문에 있는지 확인한다),
+    // 잠긴 화면의 제목에도 쓴다 — 그래서 가장 먼저 읽는다.
+    final poem = await source.poemById(poemId);
     final reading = await source.readingFor(poemId);
+
+    // 기획서 5장 「잠금 한 곳」: 저장해야 S07·S08·S09가 열린다. S09는 이 검사를
+    // 이미 한다(community_detail_screen.dart의 isLocked). S07만 없어서, 저장 전에
+    // 이 경로로 들어오면 전문가 해석이 그대로 보였다 — 전문가 해석은 Firestore가
+    // 아니라 앱 번들에 있어서 C의 보안 규칙이 막아 주지 못한다.
+    if (!(reading?.isSaved ?? false)) return _ComparisonData.locked(poem);
+
     // 대조를 본 뒤에는 해석을 고칠 수 없다 (기획서 4장) — 그 잠금을 여기서 건다
     await source.markComparisonOpened(poemId);
-    final myInterpretation = reading?.interpretation ?? '';
-    final myEvidenceLines = reading?.evidenceLines ?? const <int>[];
-    final experts = await source.expertsFor(poemId);
-    // 시 원문은 비교 문장을 쓰는 쪽도 쓴다 (인용이 원문에 있는지 확인한다)
-    final poem = await source.poemById(poemId);
+
+    return _ComparisonData(
+      poem: poem,
+      myInterpretation: reading?.interpretation ?? '',
+      myEvidenceLines: reading?.evidenceLines ?? const <int>[],
+      experts: await source.expertsFor(poemId),
+    );
+  }
+
+  /// 전문가 해석과 같은 순서로 비교 문장을 쓴다. 지금 언어로 쓴다.
+  Future<List<ComparisonText>> _write(_ComparisonData data) async {
+    final source = widget.source;
+    final poemId = widget.poemId;
 
     // 미리 쓴 문장은 폴백의 재료다. 모델이 쓰면 그것이 이긴다.
+    // comparisonTextsFor가 보는 언어로 골라 준다.
     final prewritten = FakeComparisonWriter(
       prewritten: {poemId: await source.comparisonTextsFor(poemId)},
     );
@@ -86,28 +142,21 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         widget.writer ?? await createComparisonWriter(fallback: prewritten);
 
     final comparisons = <ComparisonText>[];
-    for (var i = 0; i < experts.length; i++) {
+    for (var i = 0; i < data.experts.length; i++) {
       comparisons.add(
         await writer.write(
           ComparisonRequest(
-            poem: poem,
-            myInterpretation: myInterpretation,
-            myEvidenceLines: myEvidenceLines,
-            expert: experts[i],
-            relation: computeRelation(myEvidenceLines, experts[i]),
+            poem: data.poem,
+            myInterpretation: data.myInterpretation,
+            myEvidenceLines: data.myEvidenceLines,
+            expert: data.experts[i],
+            relation: computeRelation(data.myEvidenceLines, data.experts[i]),
             expertIndex: i,
           ),
         ),
       );
     }
-
-    return _ComparisonData(
-      poem: poem,
-      myInterpretation: myInterpretation,
-      myEvidenceLines: myEvidenceLines,
-      experts: experts,
-      comparisons: comparisons,
-    );
+    return comparisons;
   }
 
   String _relationText(Relation relation, ExpertInterpretation expert) =>
@@ -150,7 +199,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                poem.creationBackground,
+                isEnglish ? (poem.creationBackgroundEn ?? poem.creationBackground) : poem.creationBackground,
                 style: AppText.body.copyWith(color: AppColors.textSub),
               ),
               const SizedBox(height: 24),
@@ -183,32 +232,64 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       builder: (context, snapshot) {
         final data = snapshot.data;
         if (snapshot.hasError) {
-          return const Scaffold(
+          return Scaffold(
             backgroundColor: AppColors.background,
-            appBar: LanguageToggleAppBar(),
-            body: Center(child: UnavailableNotice()),
+            appBar: AppBar(), // KR / EN 없음 — AI 화면 (language_toggle.dart)
+            body: Center(child: UnavailableNotice(onRetry: _reload)),
           );
         }
         if (data == null) {
           // 저장을 누르고 여기가 열리기까지가 이 앱에서 가장 긴 기다림이다 —
           // 저장소 쓰기(markComparisonOpened)가 끝나고, 그 위에 모델이 비교
           // 문장을 쓴다. 스피너로는 멈춘 것과 구분이 되지 않아 로딩 화면을 쓴다.
-          // 시 제목은 아직 읽히지 않았으므로 제목 없이 띄운다 — 그래도 오른쪽
-          // 위 KR / EN 토글은 LoadingPage가 붙여 준다.
+          // 시 제목은 아직 읽히지 않았으므로 제목 없이 띄운다. 모델이 비교 문장을
+          // 쓰는 중이라 KR / EN은 숨긴다 (language_toggle.dart 머리 주석)
           return LoadingPage(
             message: AppStrings.loadingSavingConversation,
+            languageToggle: false,
           );
         }
-        return _content(context, data);
+        if (data.isLocked) {
+          // 잠긴 시 안내도 S07 안이라 KR / EN을 두지 않는다 — S07 전체에서 숨긴다 (#95)
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            appBar: AppBar(),
+            body: Center(child: LockedNotice(poemId: widget.poemId)),
+          );
+        }
+        return FutureBuilder<List<ComparisonText>>(
+          future: _writtenFor(data),
+          builder: (context, written) {
+            if (written.hasError) {
+              return Scaffold(
+                backgroundColor: AppColors.background,
+                appBar: AppBar(), // KR / EN 없음 — AI 화면 (language_toggle.dart)
+                body: Center(child: UnavailableNotice(onRetry: _reload)),
+              );
+            }
+            final comparisons = written.data;
+            if (comparisons == null) {
+              // 모델이 비교 문장을 쓰는 중 — 여기서 언어를 바꾸면 쓰던 문장이 버려진다
+              return LoadingPage(
+                message: AppStrings.loadingSavingConversation,
+                languageToggle: false,
+              );
+            }
+            return _content(context, data, comparisons);
+          },
+        );
       },
     );
   }
 
-  Widget _content(BuildContext context, _ComparisonData data) {
+  Widget _content(
+    BuildContext context,
+    _ComparisonData data,
+    List<ComparisonText> comparisons,
+  ) {
     final poem = data.poem;
     final myEvidenceLines = data.myEvidenceLines;
     final experts = data.experts;
-    final comparisons = data.comparisons;
 
     // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 다른 화면과 같은 자리에
     return Scaffold(
@@ -232,7 +313,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
           ),
           overflow: TextOverflow.ellipsis,
         ),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: SafeArea(
@@ -250,15 +331,12 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           // 1. 내 해석 (가장 위) — 노트 위 손글씨
-                          // 노트 높이는 화면에 맞춰 고정 (태블릿 960이면 10줄) — 넘치면 쪽 넘기기
+                          // 노트 높이는 화면에 맞춰 고정 — 넘치면 쪽 넘기기 (myNoteLinesFor)
                           MyInterpretationNote(
                             interpretation: data.myInterpretation,
                             evidenceLines: myEvidenceLines,
-                            linesPerPage: (MediaQuery.sizeOf(context).height *
-                                    0.38 /
-                                    AppText.noteLineHeight)
-                                .floor()
-                                .clamp(5, 10),
+                            linesPerPage: myNoteLinesFor(
+                                MediaQuery.sizeOf(context).height),
                           ),
                           const SizedBox(height: 12),
 
@@ -312,9 +390,10 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                           child: HighlighterButton(
                             label: AppStrings.comparisonGoCommunity,
                             height: 48,
+                            // 방금 대조한 시가 골라진 채로 (전엔 늘 오늘의 시가 떴다)
                             onPressed: () => AppRouter.goToTab(
                               context,
-                              AppRoutes.community,
+                              AppRoutes.communityOf(widget.poemId),
                             ),
                           ),
                         ),

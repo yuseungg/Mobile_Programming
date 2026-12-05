@@ -48,8 +48,16 @@ class CommunityListScreen extends StatefulWidget {
   const CommunityListScreen({
     super.key,
     this.openCount = 0,
+    this.initialPoemId,
     this.source = const RepositoryReadingSource(),
   });
+
+  /// 처음 골라 둘 시. 없으면 오늘의 시.
+  ///
+  /// S07 「다른 사람의 대화 보기」가 방금 대조한 시를 넘긴다. 전에는 늘
+  /// 오늘의 시가 골라져 있어서, 「봄은 고양이로다」를 대조하고 눌러도
+  /// 「서시」의 대화가 떴다 (태블릿 12/04).
+  final String? initialPoemId;
 
   /// 이 탭을 누른 횟수. 바뀌면 자물쇠를 다시 읽는다.
   ///
@@ -70,7 +78,7 @@ class CommunityListScreen extends StatefulWidget {
 
 class _CommunityListScreenState extends State<CommunityListScreen> {
   late final ReadingSource _source = widget.source;
-  late String _selectedPoemId = _source.todayPoemId;
+  late String _selectedPoemId = widget.initialPoemId ?? _source.todayPoemId;
   late Future<_ShellData> _shell = _loadShell();
   late Future<_ListData> _list = _loadList(_selectedPoemId);
 
@@ -143,9 +151,13 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
   }
 
   void _select(String poemId) {
+    final list = _loadList(poemId);
+    // 저장소가 그 자리에서 던지면 FutureBuilder가 붙기 전에 에러로 끝난다 —
+    // 받았다고 표시해 둔다 (FutureBuilder는 그대로 에러를 받아 안내를 띄운다).
+    list.ignore();
     setState(() {
       _selectedPoemId = poemId;
-      _list = _loadList(poemId);
+      _list = list;
     });
   }
 
@@ -160,7 +172,11 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
   ///
   /// 다시 읽기가 실패하면 **아무것도 하지 않는다.** 공감 수가 잠시 낡은 것은
   /// 목록이 사라지는 것보다 낫다.
-  Future<void> _refreshCard(_ListData current, String conversationId) async {
+  Future<void> _refreshCard(
+    String poemId,
+    _ListData current,
+    String conversationId,
+  ) async {
     final PublicConversation updated;
     try {
       updated = await _source.conversationById(conversationId);
@@ -168,6 +184,9 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
       return;
     }
     if (!mounted) return;
+    // 읽어 오는 동안 다른 시 칩을 눌렀으면 버린다. [current]는 그 대화를 열 때의
+    // 목록이라, 그대로 쓰면 지금 고른 시의 목록이 앞 시의 카드로 되돌아간다.
+    if (poemId != _selectedPoemId) return;
     setState(() {
       // SynchronousFuture라 FutureBuilder가 한 프레임도 비우지 않는다.
       _list = SynchronousFuture(
@@ -233,20 +252,33 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                   FutureBuilder<_ListData>(
                     future: _list,
                     builder: (context, snapshot) {
-                      final list = snapshot.data;
-                      if (snapshot.hasError) {
-                        // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
-                        return UnavailableNotice(
-                            onRetry: () => _select(_selectedPoemId));
-                      }
-                      if (list == null) {
+                      // future를 바꿔도 FutureBuilder는 앞 시의 목록(또는 에러)을 들고 있다.
+                      // 다 올 때까지 스피너 — 오프라인에서 「진달래꽃」을 눌렀는데 20초 가까이
+                      // 서시 카드가 그대로 떠 있었음 (태블릿 12/04). 그 사이 카드를 누르고 오면
+                      // _refreshCard가 앞 시 목록을 새 칩 자리에 박아 넣었다.
+                      // _refreshCard · _refreshLocks는 SynchronousFuture라 바로 done — 깜빡이지 않는다.
+                      if (snapshot.connectionState != ConnectionState.done) {
                         return const Padding(
                           padding: EdgeInsets.symmetric(vertical: 48),
                           child: Center(child: CircularProgressIndicator()),
                         );
                       }
+                      if (snapshot.hasError) {
+                        // C의 저장소는 저장하지 않은 시의 목록을 읽으면 예외를 던진다.
+                        return UnavailableNotice(
+                          compact: true, // 칩 줄 아래 글 흐름 안이다
+                          // 칩 줄도 같이 못 읽었을 수 있다 (오프라인으로 켠 앱) — 목록만 다시 읽으면
+                          // 망이 돌아와도 칩 줄이 빈 채로 남았음 (태블릿 12/04). 실패하면 그대로 둔다
+                          onRetry: () {
+                            _refreshLocks();
+                            _select(_selectedPoemId);
+                          },
+                        );
+                      }
+                      final list = snapshot.data!;
                       if (!list.isUnlocked) {
-                        return LockedNotice(poemId: _selectedPoemId);
+                        return LockedNotice(
+                            poemId: _selectedPoemId, compact: true);
                       }
                       if (list.conversations.isEmpty) {
                         return Padding(
@@ -271,8 +303,8 @@ class _CommunityListScreenState extends State<CommunityListScreen> {
                                   AppRoutes.communityDetail(
                                       conversation.conversationId),
                                 );
-                                await _refreshCard(
-                                    list, conversation.conversationId);
+                                await _refreshCard(_selectedPoemId, list,
+                                    conversation.conversationId);
                               },
                             ),
                         ],

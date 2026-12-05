@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:yeobaek/features/intro/intro_screen.dart';
 import 'package:yeobaek/app/router.dart';
 import 'package:yeobaek/app/strings.dart';
+import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/fakes/fake_reading_repository.dart';
 import 'package:yeobaek/data/fakes/fake_store.dart';
@@ -27,6 +28,7 @@ import 'package:yeobaek/features/reading/reading_screen.dart';
 import 'package:yeobaek/features/save/pending_saves.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/main.dart';
+import 'package:yeobaek/shared/widgets/app_loading.dart';
 import 'package:yeobaek/writers/summary_writer.dart';
 
 // 테스트용: S04 멈춤 표시 저장만 실패하는 저장소
@@ -310,6 +312,8 @@ void main() {
         home: SaveScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.saveLockedNotice), findsOneWidget);
+    // 비공개라 공개로 바꾸기 전엔 저장할 게 없음 — 바꾸면 「저장하기」
+    expect(find.text(AppStrings.saveGoComparison), findsOneWidget);
 
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
@@ -319,6 +323,33 @@ void main() {
 
     List<PublicConversation> list = await Repositories.publicConversation.fetchForPoem('jindallae');
     expect(list.where((c) => c.userId == FakeData.myUserId && c.interpretation == '이별'), isNotEmpty);
+  });
+
+  // 대조 연 뒤 바꿀 게 없으면 저장 대신 S07로 바로. 전엔 「저장하기」가 켜져 있어서 같은 걸 또 저장했고,
+  // 이미 열린 시에도 「저장해야 열려요」가 떠 있었음 (태블릿 12/04)
+  testWidgets('대조 연 뒤 공개까지 한 시는 「다른 읽기와 나란히 보기」로 바로 S07, 「저장해야 열려요」 안 뜸', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SaveScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.saveLockNotice), findsOneWidget); // 저장 전엔 뜸
+
+    Reading reading = (await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!;
+    await Repositories.reading.saveInterpretation(FakeData.myUserId,
+        reading.copyWith(interpretation: '이별', isPublic: true), summary: (ko: '요약', en: 'Summary'));
+    await Repositories.reading.openComparison(FakeData.myUserId, 'jindallae');
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(const MaterialApp(
+        onGenerateRoute: AppRouter.onGenerateRoute,
+        home: SaveScreen(poemId: 'jindallae')));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.saveButton), findsNothing);
+    expect(find.text(AppStrings.saveLockNotice), findsNothing);
+
+    await tester.tap(find.text(AppStrings.saveGoComparison));
+    await tester.pump();
+    expect(find.text(AppStrings.saveSaving), findsNothing); // 다시 저장 안 함
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.byType(ComparisonScreen), findsOneWidget);
   });
 
   testWidgets('이미 공개한 시는 공개 못 되돌리고 이유 보여줌', (tester) async {
@@ -362,6 +393,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(ChatScreen), findsOneWidget);
+    // 내 말로 끝난 대화라 S05가 바로 이어 물음 — 가짜 에이전트 답(0.7초)까지 기다림
+    await tester.pump(const Duration(seconds: 1));
   });
 
   testWidgets('S04 버튼은 하던 대화 있으면 대화 이어 하기', (tester) async {
@@ -525,6 +558,9 @@ void main() {
     expect(toggle.onChanged, isNull);
     TextField field = tester.widget(find.byType(TextField));
     expect(field.readOnly, true);
+    // 저장 중이라는 게 보여야 함 (단추만 꺼져 있으면 멈춘 줄 앎)
+    expect(find.byType(AppLoading), findsOneWidget);
+    expect(find.text(AppStrings.saveSaving), findsOneWidget);
 
     gate.complete();
     await tester.pump(const Duration(milliseconds: 500));
@@ -557,6 +593,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: ReadingScreen(poemId: 'jindallae')));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.noticeUnavailable), findsOneWidget);
+    expect(find.image(const AssetImage(AppImages.mascotError)), findsOneWidget); // 갸웃하는 병아리
 
     // 진달래꽃은 하던 대화가 있는데 못 불러옴. 처음 읽는 시처럼 「대화 시작하기」가 뜨면 안 됨
     expect(find.byType(TextField), findsNothing);

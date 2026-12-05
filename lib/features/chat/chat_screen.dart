@@ -21,10 +21,10 @@ import '../../data/models/settings.dart';
 import '../../data/repositories.dart';
 import '../../data/settings_options.dart';
 import '../../ports/repository_reading_source.dart';
-import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/note_sheet.dart';
 import '../../shared/widgets/note_buttons.dart';
 import '../../shared/widgets/paper_background.dart';
+import '../community/locked_notice.dart';
 import 'chat_note_widgets.dart';
 
 class ChatScreen extends StatefulWidget {
@@ -56,6 +56,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final Set<int> _evidenceLines = {};
   int? _pointingLine;
   CancelToken? _pendingReply; // 응답을 기다리는 동안만 있다
+  double _chatHeight = 0; // 지난번 대화 칸 높이
 
   bool get _isResponding => _pendingReply != null;
 
@@ -116,6 +117,15 @@ class _ChatScreenState extends State<ChatScreen> {
       _requestReply((cancelToken) => _agent.open(
             poem: _poem,
             firstWord: firstWord,
+            cancelToken: cancelToken,
+          ));
+    } else if (_conversation.last.role == ChatRole.user) {
+      // 내 말로 끝나 있으면 (답을 기다리다 나갔거나 앱이 꺼졌거나 중단했으면) 그 말에 이어 묻는다.
+      // 전엔 다시 들어와도 물어보는 게 없이 내 말만 남아 있었음 (태블릿 12/04)
+      final conversation = List<ChatMessage>.unmodifiable(_conversation);
+      _requestReply((cancelToken) => _agent.reply(
+            poem: _poem,
+            conversation: conversation,
             cancelToken: cancelToken,
           ));
     }
@@ -251,6 +261,57 @@ class _ChatScreenState extends State<ChatScreen> {
     cancelToken.cancel(); // 힌트가 오기 전에 닫았으면 요청을 멈춘다
   }
 
+  // 시 크게 보기 — 위 쪽지 오른쪽 아래 확대 단추. 팝업으로 큰 글씨 시 전체
+  // 근거 행 · 가리키는 행 표시는 위 쪽지와 같음. 닫으면 대화 그대로
+  void _showFullPoem() {
+    final height = MediaQuery.sizeOf(context).height;
+    showDialog<void>(
+      context: context,
+      builder: (context) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.maxContentWidth),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 8, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_poem.title, style: AppText.poemTitleHand.copyWith(fontSize: 28)),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.close),
+                      tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ],
+                ),
+                Text(_poem.author, style: AppText.bodySub),
+                const SizedBox(height: 18),
+                Flexible(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: PinnedPoemSlip(
+                      poem: _poem,
+                      evidenceLines: _evidenceLines,
+                      pointingLine: _pointingLine,
+                      maxHeight: height * 0.7,
+                      large: true,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
@@ -276,8 +337,10 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   Widget build(BuildContext context) {
     final screen = MediaQuery.sizeOf(context);
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
     // 위 시 쪽지 높이 — 화면이 길면 조금 더 (태블릿), 짧으면 줄인다
-    final slipHeight = (screen.height * 0.2).clamp(110.0, 220.0);
+    // 키보드 떠 있으면 두 줄만 — 레노버(533 × 853)에선 대화 칸이 한 줄 남짓이라 AI 질문이 잘렸음. 전체는 확대 단추로
+    final slipHeight = keyboard > 0 ? 80.0 : (screen.height * 0.2).clamp(110.0, 220.0);
 
     // 노트 디자인 (11/29): 종이 배경을 AppBar 뒤까지 — 햇빛이 홈 · 읽기와 같은 자리에
     return Scaffold(
@@ -285,7 +348,7 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         title: Text(AppStrings.chatTitle(_poem.title), style: AppText.bodyStrong),
-        actions: const [LanguageToggle()],
+        // KR / EN 없음 — AI를 부르는 화면이라 도중에 바꾸면 말이 섞인다 (language_toggle.dart 머리 주석)
       ),
       body: PaperBackground(
         child: SafeArea(
@@ -303,35 +366,39 @@ class _ChatScreenState extends State<ChatScreen> {
                       evidenceLines: _evidenceLines,
                       pointingLine: _pointingLine,
                       maxHeight: slipHeight,
+                      onExpand: _showFullPoem,
                     ),
                   ),
-                  // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04와 같은 문구)
+                  // 읽기 기록을 못 불러왔으면 대화 대신 안내 + 다시 시도 (S04 · D 화면들과 같은 위젯)
                   if (_loadFailed)
                     Expanded(
                       child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(AppStrings.noticeUnavailable, style: AppText.bodySub),
-                            TextButton(
-                              onPressed: _retryLoad,
-                              child: Text(AppStrings.noticeUnavailableAction),
-                            ),
-                          ],
+                        child: SingleChildScrollView(
+                          child: UnavailableNotice(onRetry: _retryLoad),
                         ),
                       ),
                     )
                   else ...[
                     // 노트 위 대화
                     Expanded(
-                      child: NoteSheet(
-                        child: ListView.builder(
-                          controller: _scrollController,
-                          padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
-                          itemCount: _conversation.length + (_isResponding ? 1 : 0),
-                          itemBuilder: (context, index) => _messageAt(index),
-                        ),
-                      ),
+                      child: LayoutBuilder(builder: (context, box) {
+                        // 대화 칸이 줄어도 스크롤은 그대로라 마지막 질문이 밑으로 가려졌음 (태블릿 12/04)
+                        // 키보드가 올라올 때도, 키보드 뜬 채 입력이 여러 줄로 늘 때도 — 줄 때마다 맨 아래로 붙임
+                        if (box.maxHeight < _chatHeight) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (_scrollController.hasClients) _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+                          });
+                        }
+                        _chatHeight = box.maxHeight;
+                        return NoteSheet(
+                          child: ListView.builder(
+                            controller: _scrollController,
+                            padding: const EdgeInsets.fromLTRB(8, 18, 8, 12),
+                            itemCount: _conversation.length + (_isResponding ? 1 : 0),
+                            itemBuilder: (context, index) => _messageAt(index),
+                          ),
+                        );
+                      }),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
@@ -351,6 +418,8 @@ class _ChatScreenState extends State<ChatScreen> {
                             onSend: _send,
                             onStop: _stop,
                           ),
+                          // 키보드 떠 있는 동안은 힌트 · 정리하기 줄을 접음 — 그만큼 대화 칸이 커짐. 키보드 닫으면 다시 나옴
+                          if (keyboard == 0) ...[
                           const SizedBox(height: 8),
                           Row(
                             children: [
@@ -378,6 +447,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ],
                           ),
+                          ],
                         ],
                       ),
                     ),
@@ -432,7 +502,8 @@ class _HintSheet extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          // 시트는 내용 폭만큼만 넓어진다 — 진행 막대일 땐 꽉 찼다가 짧은 힌트가 오면 좁아져 가운데로 몰렸음 (태블릿 12/04)
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(AppStrings.chatHintTitle, style: AppText.label),
             const SizedBox(height: 10),
