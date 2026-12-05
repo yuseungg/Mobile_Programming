@@ -10,6 +10,7 @@ import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/features/compare/comparison_screen.dart';
 import 'package:yeobaek/features/community/community_detail_screen.dart';
 import 'package:yeobaek/features/community/community_list_screen.dart';
+import 'package:yeobaek/features/community/community_note_widgets.dart';
 import 'package:yeobaek/features/community/locked_notice.dart';
 import 'package:yeobaek/features/profile/profile_screen.dart';
 
@@ -107,6 +108,27 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(find.byType(UnavailableNotice), findsOneWidget);
+  });
+
+  // 오프라인으로 켠 앱은 칩 줄도 못 읽는다. 다시 시도가 목록만 다시 읽어서
+  // 망이 돌아와도 칩 줄이 빈 채로 남았음 — 다른 시로 못 넘어감 (태블릿 12/04)
+  testWidgets('S08 — 다시 시도하면 칩 줄도 다시 읽는다', (tester) async {
+    final source = StubReadingSource(
+      throwOnRead: true,
+      readings: const {'seosi': Reading(poemId: 'seosi', isSaved: true)},
+    );
+    await tester.pumpWidget(
+      MaterialApp(home: CommunityListScreen(source: source)),
+    );
+    await pumpUntilLoaded(tester);
+    expect(find.byType(PoemChip), findsNothing);
+
+    source.throwOnRead = false;
+    await tester.tap(find.text(AppStrings.noticeUnavailableAction));
+    await tester.pump();
+    await pumpUntilLoaded(tester);
+    expect(find.byType(UnavailableNotice), findsNothing);
+    expect(find.byType(PoemChip), findsWidgets);
   });
 
   testWidgets('S12도 「다시 시도」가 있다', (tester) async {
