@@ -39,6 +39,7 @@ dependencies:
   cloud_firestore: ^7.1.0
   google_sign_in: ^7.2.0
   shared_preferences: ^2.5.6
+  audioplayers: ^6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -74,6 +75,8 @@ flutter:
     # 노트 디자인 이미지 — 종이 · 햇빛 · 노트 · 포스트잇 · 책 · 리본 · 선반 · 마스코트
     # (claude/여백-노트-디자인.md). 하위 폴더는 위 줄에 포함되지 않아 따로 적는다
     - assets/images/note/
+    # 효과음 — 책 펼치기 · 쪽 넘기기 (lib/app/audio_sounds.dart)
+    - assets/sounds/
 
   # 글꼴 — 노트 디자인: 시는 교보 손글씨(박도연), 내 글은 온글잎 범준필기체.
   # 명조는 아직 노트 디자인으로 옮기지 않은 화면의 시, 고딕은 앱 UI.

@@ -6,14 +6,11 @@
 //   - [AppSounds.pageTurn]  노트 쪽을 넘길 때 — S04 시 쪽 · S07 대조 쪽 (단추 · 밀기 둘 다)
 //                           (lib/shared/widgets/page_flip_view.dart — 쪽이 돌기 시작하는 순간)
 //
-// 지금은 [SilentSounds]라 소리가 나지 않는다. 소리를 넣는 사람이 할 일:
-//   1. 소리 파일을 assets/sounds/에 두고 pubspec.yaml assets에 등록한다
-//      (book_open: 표지 「샤락」 0.3~0.5초, page_turn: 종이 「샤락」 0.3초 안팎 권장)
-//   2. 재생 패키지(예: audioplayers)를 pubspec에 더하고, [AppSounds]를 구현한 클래스를 만든다
-//   3. main.dart에서 runApp 전에 `appSounds = 만든클래스();` 한 줄
-//   부르는 자리(위 두 파일)는 고치지 않아도 된다. 재생이 실패해도 화면은 멈추면 안 되므로
-//   구현 안에서 예외를 먹는다.
-//   테스트는 기본값(SilentSounds)으로 돌아서 소리 패키지 없이도 통과한다.
+// 실제 소리는 [AudioSounds](lib/app/audio_sounds.dart, audioplayers)가 낸다 — main.dart에서
+// runApp 전에 `appSounds = AudioSounds();`로 끼운다. 파일은 assets/sounds/.
+// 부르는 자리(위 두 파일)는 소리 구현과 상관없다. 재생이 실패해도 화면은 멈추면 안 되므로
+// 구현 안에서 예외를 먹는다.
+// 테스트는 기본값(SilentSounds)으로 돌아서 소리 패키지 없이도 통과한다.
 
 /// 효과음 — 소리를 내는 쪽이 구현한다. 둘 다 기다리지 않고 바로 돌아와야 한다.
 abstract interface class AppSounds {
