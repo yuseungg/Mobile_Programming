@@ -83,6 +83,16 @@ void main() {
       await tester.enterText(_field(1), 'yeobaek1');
       await tester.pump();
       expect(_primaryButton(tester, AppStrings.signInButton).onPressed, isNull);
+      // 왜 안 눌리는지 보여야 함
+      expect(find.text(AppStrings.signUpEmailInvalid), findsOneWidget);
+    });
+
+    testWidgets('gmail 안내는 처음부터 있고, 맞는 주소면 경고가 없다', (tester) async {
+      await tester.pumpWidget(_app(const SignInScreen()));
+      expect(find.text(AppStrings.signUpEmailHelper), findsOneWidget);
+      await tester.enterText(_field(0), 'demo@gmail.com');
+      await tester.pump();
+      expect(find.text(AppStrings.signUpEmailInvalid), findsNothing);
     });
 
     testWidgets('데모 계정으로 로그인하면 S13 안내로 간다', (tester) async {
