@@ -244,6 +244,11 @@ class AppStrings {
         '대화에서 내가 한 말만 모았어요. 내 문장이 되도록 고쳐 쓰고 저장하세요.',
         'We gathered your own words from the conversation. Edit them and save — the sentences you save should be yours.',
       );
+  // 저장했거나 기기에 보관해 둔 해석을 불러왔을 때 (모은 말이 아니라서 위 문구가 틀림)
+  static String get saveEarlierNotice => _t(
+        '전에 써 둔 해석이에요. 고쳐서 다시 저장할 수 있어요.',
+        "This is the interpretation you wrote before. You can edit it and save again.",
+      );
   static String get saveDrafting => _t(
         '내가 한 말로 초안을 다듬고 있어요. 잠깐만 기다려 주세요.',
         'Tidying your own words into a draft. Just a moment.',
