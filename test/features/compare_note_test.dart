@@ -9,6 +9,7 @@ import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/features/compare/compare_note_widgets.dart';
 import 'package:yeobaek/features/compare/comparison_screen.dart';
+import 'package:yeobaek/shared/widgets/language_toggle.dart';
 import 'package:yeobaek/shared/widgets/note_buttons.dart';
 import 'package:yeobaek/shared/widgets/note_sheet.dart';
 
@@ -142,4 +143,26 @@ void main() {
           lessThanOrEqualTo(AppLayout.maxContentWidth));
     });
   }
+
+  testWidgets('KR / EN 버튼이 없다 — AI가 비교 문장을 쓰는 화면 (불러오는 중에도)', (tester) async {
+    tester.view.physicalSize = const Size(600, 960) * 3;
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildAppTheme(),
+        home: ComparisonScreen(
+          poemId: 'seosi',
+          source: StubReadingSource(
+            readings: {'seosi': FakeData.myReadings['seosi']!},
+            experts: {'seosi': FakeData.expertInterpretations['seosi']!},
+          ),
+        ),
+      ),
+    );
+    await tester.pump(); // 아직 불러오는 중
+    expect(find.byType(LanguageToggle), findsNothing);
+    await pumpUntilLoaded(tester);
+    expect(find.byType(LanguageToggle), findsNothing);
+  });
 }

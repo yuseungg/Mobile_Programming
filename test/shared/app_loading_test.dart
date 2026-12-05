@@ -236,6 +236,13 @@ void main() {
       expect(find.text(AppStrings.loadingSavingConversation), findsOneWidget);
     });
 
+    testWidgets('languageToggle: false면 KR / EN이 없다 (S07 — AI가 쓰는 중)', (tester) async {
+      await tester.pumpWidget(
+          const MaterialApp(home: LoadingPage(languageToggle: false)));
+      expect(find.byType(LanguageToggle), findsNothing);
+      expect(find.byType(AppLoading), findsOneWidget);
+    });
+
     testWidgets('제목이 없으면 제목 없이 KR / EN 토글만 있는 앱바', (tester) async {
       await tester.pumpWidget(const MaterialApp(home: LoadingPage()));
 

@@ -8,6 +8,7 @@ import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/chat/chat_note_widgets.dart';
 import 'package:yeobaek/features/chat/chat_screen.dart';
+import 'package:yeobaek/shared/widgets/language_toggle.dart';
 import 'package:yeobaek/shared/widgets/note_buttons.dart';
 
 Future<void> _open(WidgetTester tester, String poemId,
@@ -105,4 +106,9 @@ void main() {
       expect(summarize.bottom, lessThanOrEqualTo(size.height - 48 + 0.5));
     });
   }
+
+  testWidgets('KR / EN 버튼이 없다 — 대화 도중 바꾸면 말이 섞여서', (tester) async {
+    await _open(tester, 'seosi');
+    expect(find.byType(LanguageToggle), findsNothing);
+  });
 }
