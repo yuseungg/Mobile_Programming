@@ -46,6 +46,11 @@ class FakeData {
           '1941년 11월 20일에 썼다. 윤동주가 연희전문학교 졸업을 앞두고 엮은 '
           '자필 시고집의 맨 앞에 놓인 시다. 시인은 1945년 2월 후쿠오카 형무소에서 '
           '세상을 떠났고, 이 시는 1948년 유고 시집 『하늘과 바람과 별과 시』에 실렸다.',
+      creationBackgroundEn:
+          'Written on November 20, 1941. It opens the handwritten collection Yun Dong-ju put together '
+          'as he was about to graduate from Yonhi College. The poet died in Fukuoka Prison in '
+          'February 1945, and the poem was published in 1948 in his posthumous collection '
+          '"Sky, Wind, Stars, and Poetry".',
     ),
     Poem(
       poemId: 'jindallae',
@@ -71,6 +76,10 @@ class FakeData {
           '1922년 잡지 『개벽』에 처음 실렸다. 1925년 김소월이 생전에 낸 단 하나의 '
           '시집의 표제작이 되었다. 영변의 약산은 평안북도에 있는 산으로, '
           '봄이면 진달래로 이름난 곳이다.',
+      creationBackgroundEn:
+          'First published in 1922 in the magazine "Gaebyeok". In 1925 it became the title poem of '
+          'the only collection Kim Sowol published in his lifetime. Yaksan in Yeongbyeon is a '
+          'mountain in North Pyeongan Province, known for its azaleas in spring.',
     ),
     Poem(
       poemId: 'bomgoyangi',
@@ -91,6 +100,10 @@ class FakeData {
       creationBackground:
           '1924년 동인지 『금성』에 발표했다. 이장희는 생전에 시집을 내지 못했고, '
           '1929년 세상을 떠났다. 그의 시는 사후에 엮인 유고집으로 전한다.',
+      creationBackgroundEn:
+          'Published in 1924 in the literary magazine "Geumseong". Yi Jang-hui never published a '
+          'collection in his lifetime and died in 1929. His poems survive in a collection put '
+          'together after his death.',
     ),
     Poem(
       poemId: 'theroadnottaken',
@@ -129,6 +142,15 @@ class FakeData {
           '토머스에게 먼저 보냈다. 전기 작가 로런스 톰프슨은 프로스트가 이 시를 '
           '두고 "a tricky poem"이라고 말했다고 적었다. 본문은 『Mountain Interval』 '
           '판을 따랐다.',
+      creationBackgroundEn:
+          'First published in "The Atlantic Monthly" in August 1915, and placed at the front of the '
+          'collection "Mountain Interval" (1916) the next year. From 1912 to 1915 Frost lived in '
+          'England and walked the woods with the poet Edward Thomas. At a fork, Thomas is said to have '
+          'been unable to decide which way to go, and to have regretted afterwards the way they had '
+          'not taken. '
+          'After going back to America, Frost sent this poem to Thomas first. His biographer '
+          'Lawrance Thompson wrote that Frost called it "a tricky poem". The text follows the '
+          '"Mountain Interval" edition.',
     ),
   ];
 
