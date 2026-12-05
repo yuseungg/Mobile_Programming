@@ -253,8 +253,10 @@ class _CommunityDetailScreenState extends State<CommunityDetailScreen> {
         child: SafeArea(
           child: data.isLocked
               ? LockedNotice(poemId: conversation.poemId)
-              : Center(
-                  // 태블릿에서는 가운데 한 폭으로
+              : Align(
+                  // 태블릿에서는 가운데 한 폭으로. 위로 붙임 — Center면 짧은 대화가 세로로도
+                  // 가운데로 가서 제목 위가 비었음 (태블릿 12/04)
+                  alignment: Alignment.topCenter,
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(
                         maxWidth: AppLayout.maxContentWidth),
