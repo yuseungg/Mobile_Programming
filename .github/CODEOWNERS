@@ -19,9 +19,8 @@
 # ── 에이전트
 /lib/agent/                         @kangminlee20235615
 
-# ── 공용 위젯 (poem_view만 B)
+# ── 공용 위젯
 /lib/shared/widgets/                @kangminlee20235615
-/lib/shared/widgets/poem_view.dart  @jaehyeok-roh
 
 # ── 화면
 /lib/features/auth/                 @yuseungg

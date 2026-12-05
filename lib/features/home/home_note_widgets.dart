@@ -603,11 +603,14 @@ class _Book extends StatelessWidget {
                         const SizedBox.shrink(),
                   ),
                 ),
+              // 도장은 표지 안 왼쪽 아래에 — 가운데 높이에 찍었더니 두 줄 제목을 가렸음
+              // (「봄은 [읽음]양이로다」 「[읽음]ot Taken」, 태블릿 12/04). 시인 이름 밑은 비어 있음
+              // 책 밑으로 삐져나오게 두면 레노버(533 × 853)에서 탭바에 잘림
               if (state == BookState.saved)
                 Positioned(
-                  left: -width * 0.1,
-                  top: ribbonOver + height * 0.3,
-                  child: _ReadStamp(size: width * 0.42),
+                  left: -width * 0.08,
+                  top: ribbonOver + height - width * 0.4,
+                  child: _ReadStamp(size: width * 0.38),
                 ),
             ],
           ),

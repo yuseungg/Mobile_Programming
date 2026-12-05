@@ -13,6 +13,7 @@ import '../../app/theme.dart';
 import '../../data/models/poem.dart';
 import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/lined_note.dart';
+import '../../shared/widgets/nine_slice_image.dart';
 import '../../shared/widgets/page_flip_view.dart';
 import 'poem_pages.dart';
 
@@ -97,14 +98,14 @@ class ReadingNote extends StatelessWidget {
                 width: noteW,
                 height: noteH,
                 // 책장에서 책을 눌러 왔으면 책이 이 노트 자리로 커져서 열린다
+                // Image(centerSlice:)로 그리면 작은 태블릿(SM-T220)에서 그림이 칸보다 아래로
+                // 넘쳐 그려져서 밑의 「마음이 멈춘 줄」 안내를 가렸음 (테스트 화면에선 안 보임).
+                // S08 카드처럼 NineSliceImage(C)로 그리면 칸에 딱 맞음. 못 읽으면 종이 색
                 child: BookOpenTarget(
-                  child: Image.asset(
-                    AppImages.noteHome,
-                    scale: scale,
+                  child: NineSliceImage(
+                    asset: AppImages.noteHome,
+                    imageWidth: _imageWidth,
                     centerSlice: _slice,
-                    fit: BoxFit.fill,
-                    errorBuilder: (context, error, stack) =>
-                        const ColoredBox(color: AppColors.paper),
                   ),
                 ),
               ),
@@ -211,7 +212,7 @@ class _NotePage extends StatelessWidget {
 }
 
 /// 시 한 줄 — 누르면 멈춘 줄(주황 밑줄). 멈춘 줄에만 그 줄에 멈춘 사람 수를 보여 준다
-/// (누르기 전에 남의 선택을 보여 주지 않는다 — 예전 PoemView와 같은 규칙).
+/// (누르기 전에 남의 선택을 보여 주지 않는다).
 /// 빈 줄(연 사이 빈 자리)은 행이 아니라 누를 수 없다.
 class NotePoemLine extends StatelessWidget {
   const NotePoemLine({

@@ -7,6 +7,7 @@ import 'package:yeobaek/app/tab_shell.dart';
 import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/app/theme.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
+import 'package:yeobaek/data/models/reading.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/home/home_note_widgets.dart';
 import 'package:yeobaek/features/home/home_screen.dart';
@@ -57,6 +58,34 @@ void main() {
     expect(tester.getSemantics(_book('bomgoyangi')).label,
         isNot(contains('읽음')));
   });
+
+  // 도장이 표지 가운데 높이에 있어서 두 줄 제목을 가렸음 — 「봄은 [읽음]양이로다」 (태블릿 12/04)
+  for (final size in const [Size(600, 1006), Size(533, 853)]) {
+    testWidgets('읽음 도장이 표지 제목 · 시인을 가리지 않는다 — ${size.width.toInt()} × ${size.height.toInt()}', (tester) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      tester.view.padding = const FakeViewPadding(top: 24 * 3, bottom: 48 * 3);
+      addTearDown(tester.view.reset);
+      for (final poem in FakeData.poems) {
+        await Repositories.reading.saveInterpretation(FakeData.myUserId,
+            Reading(poemId: poem.poemId, firstWord: '봄', interpretation: '저장한 해석'), summary: null);
+      }
+      await tester.pumpWidget(_homeApp());
+      await tester.pumpAndSettle();
+
+      for (final poem in FakeData.poems) {
+        await _scrollTo(tester, _book(poem.poemId));
+        // 글씨가 아니라 둥근 도장 전체로 잰다
+        final stamp = tester.getRect(find.ancestor(of: find.descendant(of: _book(poem.poemId), matching: find.text('읽음')), matching: find.byType(Container)).first);
+        final title = tester.getRect(find.descendant(of: _book(poem.poemId), matching: find.text(bookTitleLines(poem.title))));
+        final author = tester.getRect(find.descendant(of: _book(poem.poemId), matching: find.text(poem.author)));
+        expect(stamp.overlaps(title), isFalse, reason: poem.poemId);
+        expect(stamp.overlaps(author), isFalse, reason: poem.poemId);
+        // 책 밑으로 안 삐져나감 — 레노버에선 책장 바로 밑이 탭바라 잘렸음
+        expect(stamp.bottom, lessThanOrEqualTo(tester.getRect(_book(poem.poemId)).bottom + 0.5), reason: poem.poemId);
+      }
+    });
+  }
 
   // B 리뷰 (#75): 책 표시는 openReading(누르면 창이 뜨는지)과 같은 기준이어야 한다
   testWidgets('초기화한 시는 「읽음」 도장이 지워진다 (isSaved는 남아도)', (tester) async {

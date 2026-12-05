@@ -12,9 +12,16 @@ import 'strings.dart';
 enum AppTab { poems, community, settings }
 
 class TabShell extends StatefulWidget {
-  const TabShell({super.key, this.initialTab = AppTab.poems});
+  const TabShell({
+    super.key,
+    this.initialTab = AppTab.poems,
+    this.communityPoemId,
+  });
 
   final AppTab initialTab;
+
+  /// 모두의 대화 탭에서 처음 골라 둘 시. 없으면 오늘의 시
+  final String? communityPoemId;
 
   @override
   State<TabShell> createState() => _TabShellState();
@@ -42,7 +49,10 @@ class _TabShellState extends State<TabShell> {
         index: _index,
         children: [
           const HomeScreen(),
-          CommunityListScreen(openCount: _communityOpenCount),
+          CommunityListScreen(
+            openCount: _communityOpenCount,
+            initialPoemId: widget.communityPoemId,
+          ),
           SettingsScreen(key: ValueKey(_settingsOpenCount)),
         ],
       ),

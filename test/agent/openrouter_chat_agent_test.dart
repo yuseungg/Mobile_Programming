@@ -10,6 +10,7 @@ import 'package:yeobaek/agent/openrouter_chat_agent.dart';
 import 'package:yeobaek/agent/openrouter_client.dart';
 import 'package:yeobaek/agent/prompts/fallback_questions.dart';
 import 'package:yeobaek/agent/transport/http_types.dart';
+import 'package:yeobaek/app/language.dart';
 import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/models/chat_message.dart';
 import 'package:yeobaek/data/models/settings.dart';
@@ -496,5 +497,58 @@ void main() {
 
     expect(reply.text, goodQuestion);
     expect(reply.isFallback, isFalse);
+  });
+
+  group('앞 대화가 지금과 어긋날 때', () {
+    tearDown(() => appLanguage.value = AppLanguage.ko);
+
+    String lastUserContent(Map<String, Object?> request) =>
+        ((request['messages'] as List)
+                .lastWhere((m) => (m as Map)['role'] == 'user') as Map)['content']
+            as String;
+
+    test('KR로 시작한 대화를 EN에서 이어 가면 영어로 답하라고 알리고, 한국어 답은 다시 쓰게 한다', () async {
+      appLanguage.value = AppLanguage.en;
+      const englishQuestion = "Which word in '별을 노래하는 마음으로' stays with you?";
+      final transport = _ScriptedTransport([
+        _text('어느 낱말이 마음에 남았나요?'),
+        _text(englishQuestion),
+      ]);
+      final reply = await agentWith(transport).reply(poem: seosi, conversation: const [
+        ChatMessage(role: ChatRole.assistant, text: "'별'이라는 낱말이 남았군요. 어느 행에서 떠올랐나요?"),
+        ChatMessage(role: ChatRole.user, text: 'Line 5, I think.'),
+      ]);
+
+      expect(reply.text, englishQuestion);
+      expect(reply.isFallback, isFalse);
+      expect(lastUserContent(transport.requests.first), contains('reply in English'));
+      expect(lastUserContent(transport.requests.last), contains('not in English'));
+    });
+
+    test('EN으로만 오간 대화에는 언어 안내를 붙이지 않는다', () async {
+      appLanguage.value = AppLanguage.en;
+      final transport = _ScriptedTransport([_text('Which line made you pause?')]);
+      await agentWith(transport).reply(poem: seosi, conversation: const [
+        ChatMessage(role: ChatRole.user, text: 'I keep thinking about the stars.'),
+      ]);
+      expect(lastUserContent(transport.requests.first), 'I keep thinking about the stars.');
+    });
+
+    test('옛 대화의 「10행」을 따라 말하면 다시 쓰게 하고, 시가 9행까지라고 알린다', () async {
+      final transport = _ScriptedTransport([
+        _text("10행에서 '별'과 '바람'은 어떻게 함께 놓여 있나요?"),
+        _text("9행에서 '별'과 '바람'은 어떻게 함께 놓여 있나요?"),
+      ]);
+      final reply = await agentWith(transport).reply(poem: seosi, conversation: const [
+        ChatMessage(role: ChatRole.assistant, text: '어느 행을 읽을 때 그 낱말이 떠올랐나요?'),
+        ChatMessage(role: ChatRole.user, text: '마지막 10행이요. 다짐을 했는데도 여전히 밤이에요.'),
+        ChatMessage(role: ChatRole.assistant, text: "10행에서 '바람'은 무엇처럼 느껴졌나요?"),
+        ChatMessage(role: ChatRole.user, text: '그치지 않는 것 같아요.'),
+      ]);
+
+      expect(reply.text, "9행에서 '별'과 '바람'은 어떻게 함께 놓여 있나요?");
+      expect(lastUserContent(transport.requests.first), contains('1행부터 9행까지'));
+      expect(lastUserContent(transport.requests.last), contains('시에 없는 행 번호'));
+    });
   });
 }

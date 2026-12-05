@@ -56,11 +56,42 @@ class CardPaper extends StatelessWidget {
 }
 
 /// 손으로 동그라미 친 낱말 — 첫 낱말
+///
+/// ── 영어 낱말을 조금 올려 그리는 이유 ──
+/// 손글씨 글꼴(OwnglyphBeomjun)의 수치를 그대로 적는다 (1000 units/em).
+///   글꼴: ascent 801, descent 404 → height 1.2로 그리면 줄 상자의 가운데는
+///         기준선 위 **0.198em**에 온다.
+///   한글 「부끄러움」의 잉크: y −125 ~ 730 → 가운데가 기준선 위 **0.303em**
+///   영어 「sorrow」의 잉크:   y −150 ~ 299 → 가운데가 기준선 위 **0.075em**
+///   영어 「shame」의 잉크:    y −150 ~ 573 → 가운데가 기준선 위 **0.212em**
+/// 라틴 소문자의 x-높이가 0.275em뿐인데 한글은 0.73em을 채우기 때문이다.
+/// 타원은 **글자 상자**를 둘러 그리므로, 같은 상자에 넣으면 영어 낱말의 잉크가
+/// 한글보다 0.1~0.23em 아래에 앉는다. 17px에서 2~4px — 「살짝 내려간」 그 양이다.
+///
+/// 그래서 한글이 없는 낱말만 0.12em 올려 그린다. 그 값이면 소문자 낱말
+/// (sorrow)의 잉크 가운데가 타원 가운데에 오고, 위로 뻗는 글자가 있는 낱말
+/// (shame)은 한글이 앉는 자리와 비슷해진다. 한글은 건드리지 않는다 —
+/// 지금 자리가 맞게 보인다는 피드백이었다.
+///
+/// [Transform.translate]로 옮기므로 타원 크기는 그대로다 (칸이 밀리지 않는다).
 class CircledWord extends StatelessWidget {
   const CircledWord({super.key, required this.word, this.large = false});
 
   final String word;
   final bool large;
+
+  /// 한글이 없는 낱말을 올리는 양 (글자 크기에 대한 비율). 위 주석 참고.
+  static const latinLiftEm = 0.12;
+
+  /// 한글(완성형 · 낱자)이 들어 있나. 없으면 라틴·숫자 낱말로 본다.
+  static bool hasHangul(String word) =>
+      RegExp(r'[가-힣ㄱ-ㅎㅏ-ㅣ]').hasMatch(word);
+
+  /// 이 낱말을 몇 픽셀 올려 그릴지.
+  static double liftOf(String word, {required bool large}) =>
+      hasHangul(word) ? 0 : fontSizeOf(large: large) * latinLiftEm;
+
+  static double fontSizeOf({required bool large}) => large ? 26 : 17;
 
   @override
   Widget build(BuildContext context) {
@@ -73,12 +104,15 @@ class CircledWord extends StatelessWidget {
         border: Border.all(color: AppColors.poemInk, width: 1.2),
         borderRadius: const BorderRadius.all(Radius.elliptical(40, 30)),
       ),
-      child: Text(
-        word,
-        style: AppText.myHand.copyWith(
-          color: AppColors.poemInk,
-          fontSize: large ? 26 : 17,
-          height: 1.2,
+      child: Transform.translate(
+        offset: Offset(0, -liftOf(word, large: large)),
+        child: Text(
+          word,
+          style: AppText.myHand.copyWith(
+            color: AppColors.poemInk,
+            fontSize: fontSizeOf(large: large),
+            height: 1.2,
+          ),
         ),
       ),
     );
@@ -155,16 +189,24 @@ class ConversationCard extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            authorNickname,
-                            style: AppText.poemTitleSmall.copyWith(fontSize: 21),
-                            overflow: TextOverflow.ellipsis,
+                        // 닉네임 · 낱말을 한 덩어리로 남는 폭을 다 가져야 공감 수가 오른쪽 끝에 붙음
+                        // (전엔 닉네임 Flexible이랑 Spacer가 남는 폭을 반씩 나눠서 공감 수가 가운데쯤 떴음)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  authorNickname,
+                                  style: AppText.poemTitleSmall.copyWith(fontSize: 21),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              CircledWord(word: conversation.firstWord),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        CircledWord(word: conversation.firstWord),
-                        const Spacer(),
+                        const SizedBox(width: 8),
                         // 공감 수 — 순위에 쓰지 않는다 (정렬은 최신순)
                         const Icon(
                           Icons.favorite_border,
