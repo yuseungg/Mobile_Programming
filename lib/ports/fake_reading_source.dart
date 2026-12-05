@@ -58,8 +58,10 @@ class FakeReadingSource implements ReadingSource {
   @override
   Future<List<ExpertInterpretation>> expertsFor(String poemId) async {
     final file = await loadExpertFile(poemId);
-    if (file != null) return file.readings;
-    return FakeData.expertInterpretations[poemId] ?? const [];
+    final experts =
+        file?.readings ?? FakeData.expertInterpretations[poemId] ?? const [];
+    // 지금 언어로 — comparisonTextsFor와 같다. S07 화면 · 비교 문장 · 인용 검사가 모두 이걸 본다
+    return isEnglish ? [for (final e in experts) e.english] : experts;
   }
 
   @override

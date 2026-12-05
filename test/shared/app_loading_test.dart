@@ -193,8 +193,8 @@ void main() {
       loading: AppLoading(message: AppStrings.loadingSavingConversation),
     );
 
-    expect(find.text('Saving your conversation'), findsOneWidget);
-    expect(find.text('대화를 저장소에 저장하고 있어요'), findsNothing);
+    expect(find.text('Placing your reading beside the others'), findsOneWidget);
+    expect(find.text('내 해석과 다른 읽기를 나란히 놓고 있어요'), findsNothing);
     // LOADING......은 이미 영어라 양쪽에서 같다
     expect(find.text('L'), findsOneWidget);
   });

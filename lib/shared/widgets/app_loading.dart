@@ -297,7 +297,11 @@ class LoadingPage extends StatelessWidget {
     this.label,
     this.message,
     this.mascot,
+    this.languageToggle = true,
   });
+
+  /// 오른쪽 위 KR / EN. AI가 쓰는 중인 화면(S07)은 false — 도중에 바꾸면 말이 섞인다
+  final bool languageToggle;
 
   /// 앱바에 넣을 제목. 비우면 제목 없이 KR / EN 토글만 있는 앱바를 둔다 (가는 중인 화면의 제목을 모를 때).
   final String? title;
@@ -317,10 +321,10 @@ class LoadingPage extends StatelessWidget {
     // 오른쪽 위 KR / EN은 모든 화면에 있다 — 제목이 없어도 토글만 있는 앱바를 둔다.
     return Scaffold(
       appBar: heading == null
-          ? const LanguageToggleAppBar()
+          ? (languageToggle ? const LanguageToggleAppBar() : AppBar())
           : AppBar(
               title: Text(heading, style: AppText.screenTitle),
-              actions: const [LanguageToggle()],
+              actions: [if (languageToggle) const LanguageToggle()],
             ),
       body: Center(
         child: AppLoading(

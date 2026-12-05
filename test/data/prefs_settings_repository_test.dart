@@ -47,6 +47,14 @@ void main() {
     expect(settings.tone, defaultSettings.tone);
   });
 
+  test('목록에서 뺀 lightning:free를 골라 뒀으면 기본값(무료 super-vl)으로', () async {
+    final repo = await repoWith({
+      'settings.questionModel': 'nvidia/nemotron-3.5-lightning:free',
+    });
+    final settings = await repo.load();
+    expect(settings.questionModel, defaultSettings.questionModel);
+  });
+
   test('호출 횟수는 달마다 따로 센다 (한국 시간 기준)', () async {
     var now = DateTime.utc(2026, 11, 30, 14); // 한국 11/30 23시
     final repo = await repoWith({}, now: () => now);

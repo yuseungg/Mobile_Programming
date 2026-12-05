@@ -77,6 +77,8 @@ ExpertInterpretation _parseReading(Object? raw) {
     label: _requireText(raw, 'label'),
     stance: _requireText(raw, 'stance'),
     claims: [for (final claim in rawClaims) _parseClaim(claim)],
+    labelEn: _optionalText(raw, 'labelEn'),
+    stanceEn: _optionalText(raw, 'stanceEn'),
   );
 }
 
@@ -98,7 +100,11 @@ Claim _parseClaim(Object? raw) {
     lines.add(line);
   }
 
-  return Claim(lines: lines, point: _requireText(raw, 'point'));
+  return Claim(
+    lines: lines,
+    point: _requireText(raw, 'point'),
+    pointEn: _optionalText(raw, 'pointEn'),
+  );
 }
 
 String _requireText(Map<String, Object?> map, String key) {
@@ -107,6 +113,13 @@ String _requireText(Map<String, Object?> map, String key) {
     throw FormatException('$key는 비어 있지 않은 문자열이어야 한다');
   }
   return value;
+}
+
+/// 영어판 칸(labelEn · stanceEn · pointEn)은 없어도 된다 — 없으면 EN에서도 한국어.
+/// 있는데 비어 있거나 문자열이 아니면 형식 오류다.
+String? _optionalText(Map<String, Object?> map, String key) {
+  if (!map.containsKey(key)) return null;
+  return _requireText(map, key);
 }
 
 /// 에셋에서 시 한 편의 전문가 해석을 읽는다.
