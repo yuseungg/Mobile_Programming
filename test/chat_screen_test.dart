@@ -55,6 +55,18 @@ Future<void> _waitForReply(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+/// 가짜 서시 대화는 내 말로 끝나 있어서 열자마자 다음 질문을 받는다 (내 말로 끝나면 이어 묻기).
+/// 그 질문이 끼면 안 되는 테스트는 모델이 쓴 질문에서 멈춘 대화로 시작한다
+Future<void> _seosiEndingWithQuestion() {
+  final seosi = FakeData.myReadings['seosi']!;
+  return Repositories.reading.saveProgress(
+    FakeData.myUserId,
+    seosi.copyWith(
+        conversation:
+            seosi.conversation.sublist(0, seosi.conversation.length - 1)),
+  );
+}
+
 Future<void> _send(WidgetTester tester, String text) async {
   await tester.enterText(find.byType(TextField), text);
   await tester.pump();
@@ -89,6 +101,7 @@ void main() {
   });
 
   testWidgets('중단하면 답을 기다리지 않고 다시 입력할 수 있다', (tester) async {
+    await _seosiEndingWithQuestion();
     await tester.pumpWidget(_app('seosi'));
     await tester.pumpAndSettle();
 
@@ -111,6 +124,7 @@ void main() {
   });
 
   testWidgets('힌트를 누르면 관찰 질문이 시트로 뜬다', (tester) async {
+    await _seosiEndingWithQuestion();
     await tester.pumpWidget(_app('seosi'));
     await tester.pumpAndSettle();
 
@@ -182,6 +196,7 @@ void main() {
         conversation: [
           ChatMessage(role: ChatRole.assistant, text: '어느 행에서 멈췄나요?'),
           ChatMessage(role: ChatRole.user, text: '고양이 털 부분이요'),
+          ChatMessage(role: ChatRole.assistant, text: '털은 어떤 말과 함께 나오나요?'),
         ],
         evidenceLines: [1],
       ),
@@ -190,7 +205,33 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('고양이 털 부분이요'), findsOneWidget);
-    expect(find.text(AppStrings.chatResponding), findsNothing); // 첫 질문을 다시 받지 않는다
+    expect(find.text(AppStrings.chatResponding), findsNothing); // 질문에서 멈췄으면 다시 묻지 않는다
+  });
+
+  // 답을 기다리다 나가면 내 말만 저장되고 다음 질문이 안 왔다 — 다시 들어와도
+  // 물어보는 게 없이 내 말만 남아 있었음 (태블릿 12/04)
+  testWidgets('내 말로 끝난 대화를 불러오면 그 말에 이어 묻는다', (tester) async {
+    await Repositories.reading.saveProgress(
+      FakeData.myUserId,
+      const Reading(
+        poemId: 'bomgoyangi',
+        firstWord: '봄',
+        conversation: [
+          ChatMessage(role: ChatRole.assistant, text: '어느 행에서 멈췄나요?'),
+          ChatMessage(role: ChatRole.user, text: '고양이 털 부분이요'),
+        ],
+      ),
+    );
+    await tester.pumpWidget(_app('bomgoyangi'));
+    await tester.pump();
+    expect(find.text(AppStrings.chatResponding), findsOneWidget);
+
+    await _waitForReply(tester);
+    expect(find.text(AppStrings.chatResponding), findsNothing);
+    final saved = await _savedReading('bomgoyangi');
+    expect(saved!.conversation, hasLength(3));
+    expect(saved.conversation.last.role, ChatRole.assistant);
+    expect(find.text(openingFallbackQuestion('봄')), findsNothing); // 첫 질문부터 다시 하지 않는다
   });
   testWidgets('힌트를 기다리는 동안 무엇을 하는지 보인다 — 진행 막대만 있으면 멈춘 것 같았다', (tester) async {
     await tester.pumpWidget(_app('seosi'));
