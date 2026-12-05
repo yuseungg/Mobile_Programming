@@ -221,6 +221,11 @@ class AppStrings {
   static String get chatStopButton => _t('중단', 'Stop');
   static String get chatResponding =>
       _t('질문을 고르는 중…', 'Choosing a question…');
+  // 답이 늦을 때 — 「고르는 중…」만 1분 떠 있으면 멈춘 줄 앎 (삼성 12/05)
+  static String get chatRespondingLong => _t(
+        'AI의 답변이 늦어지고 있어요. 조금만 기다려 주세요.',
+        'The AI is taking longer than usual. Please wait a moment.',
+      );
   // 힌트를 기다리는 동안 — 멈춘 게 아니라는 것을 보인다. 늦어지면 준비한 힌트로 대신한다
   static String get chatHintWaiting =>
       _t('시에서 실마리를 찾고 있어요…', 'Looking for a clue in the poem…');

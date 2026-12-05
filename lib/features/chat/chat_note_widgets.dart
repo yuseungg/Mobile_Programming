@@ -4,6 +4,7 @@
 // - 위에 테이프로 붙인 시 쪽지: 행 번호, 근거 행 = 노란 형광펜, AI가 가리키는 행 = 연필 점선
 // - 노트 위 대화: AI 질문 = 테이프로 붙인 메모지(좌우 번갈아), 내 답 = 파란 잉크 손글씨(노트 줄 위)
 // - 아래 노란 포스트잇에 입력칸 · 글자 수 · 보내기
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -283,9 +284,33 @@ class TapedMemo extends StatelessWidget {
   }
 }
 
-/// AI가 답을 고르는 동안 — 노트 오른쪽 아래 작은 글씨
-class NoteChatPending extends StatelessWidget {
+/// AI가 답을 고르는 동안 — 노트 오른쪽 아래 작은 글씨.
+/// 오래 걸리면 늦어지고 있다고 바꿔 씀 (답은 60초까지 기다리고, 넘으면 준비한 질문으로)
+class NoteChatPending extends StatefulWidget {
   const NoteChatPending({super.key});
+
+  /// 힌트 기다릴 때와 같은 6초
+  static const slowAfter = Duration(seconds: 6);
+
+  @override
+  State<NoteChatPending> createState() => _NoteChatPendingState();
+}
+
+class _NoteChatPendingState extends State<NoteChatPending> {
+  Timer? _timer;
+  bool _isSlow = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer(NoteChatPending.slowAfter, () => setState(() => _isSlow = true));
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -293,7 +318,11 @@ class NoteChatPending extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(8, 10, 16, 10),
       child: Align(
         alignment: Alignment.centerRight,
-        child: Text(AppStrings.chatResponding, style: AppText.caption),
+        child: Text(
+          _isSlow ? AppStrings.chatRespondingLong : AppStrings.chatResponding,
+          style: AppText.caption,
+          textAlign: TextAlign.right,
+        ),
       ),
     );
   }
