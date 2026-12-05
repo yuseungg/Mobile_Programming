@@ -111,23 +111,90 @@ class DraftGuard {
 
   static final _sentenceEnd = RegExp(r'(?<=[.!?。])\s+');
 
-  /// 재료에 기댄 글인가 — 전체 비율과, 긴 문장 하나하나의 비율을 둘 다 본다.
-  /// 문장 검사에서 이보다 짧은 문장(따옴표 뺀 길이)은 건너뛴다. 20이면 짧게 지어낸 문장이 빠졌고 (#96 D 리뷰),
-  /// 10이면 「4행의 "미친 봄"이 떠올라요」처럼 인용이 대부분인 문장이 글자가 적어 걸렸다
+  /// 이보다 긴 문장(따옴표 뺀 길이)은 [minSentenceRatio]로 잰다. 20이면 짧게 지어낸 문장이 빠졌고 (#96 D 리뷰),
+  /// 10이면 「4행의 "미친 봄"이 떠올라요」처럼 인용이 대부분인 문장이 글자가 적어 걸렸다.
+  /// 더 짧은 문장은 [minShortSentenceGrams]와 [connectives]로 따로 본다.
   static const minSentenceLength = 15;
+
+  /// 짧은 문장도 글자 묶음이 이만큼 있으면 잰다.
+  ///
+  /// 따옴표를 빼면 짧아지는 단정 — 「「미친 봄」은 생명이다.」 「「미친 봄」 means rebirth.」 — 이
+  /// 문장 검사를 건너뛰고 통과했다 (#96 리뷰 후속). 이런 짧은 정의가 AI가 해석을 대신 써 주는
+  /// 가장 흔한 모양이다. 묶음이 3개 이하인 문장(「다 좋다.」 「4행. 미친 봄.」)은 흔들려서 보지 않는다.
+  static const minShortSentenceGrams = 4;
+
+  /// 짧은 문장이 넘어야 하는 비율 ([connectives]를 재료에 더해서 잰다).
+  ///
+  /// 긴 문장의 0.2보다 높다 — 짧은 단정은 사용자 말 한 낱말만 빌려도 0.2를 넘는다.
+  /// 실측 (봄은 고양이로다, test/writers/draft_guard_test.dart 「짧은 단정」):
+  ///   통과해야 — 「4행의 "미친 봄"이 떠올라요」 0.57 · 「나는 고양이가 좋아요」 0.38 ·
+  ///             「지옥 같은 느낌이 든다」 0.38 · 「좀 다르긴 하다」 0.80
+  ///   걸려야  — 「「미친 봄」은 생명이다」 0.00 · 「「미친 봄」 means rebirth」 0.00 ·
+  ///             「고양이는 봄의 화신이다」 0.22 · 「봄은 고양이의 본성이다」 0.22 · 「불길은 열정을 뜻한다」 0.13
+  /// 그래서 0.3 — 양쪽에 0.08씩 여유.
+  static const minShortSentenceRatio = 0.3;
+
+  /// 짧은 문장을 잴 때만 재료로 쳐 주는 이음말 — 사용자 말을 문장으로 이으려면 쓸 수밖에 없고,
+  /// 해석을 담지 않는 말이다. 없으면 「4행의 "미친 봄"이 떠올라요.」가 0.14로 걸린다.
+  /// 긴 문장과 전체 비율에는 넣지 않는다 (그쪽 기준은 실측으로 맞춰 둔 그대로).
+  static const connectives = [
+    '떠올라요',
+    '떠올랐다',
+    '떠오른다',
+    '떠올랐어요',
+    '느껴져요',
+    '느껴진다',
+    '느껴졌다',
+    '느껴졌어요',
+    '걸렸다',
+    '걸려요',
+    '걸렸어요',
+    '남았다',
+    '남아요',
+    '남았어요',
+    '들어요',
+    '든다',
+    '같아요',
+    '같다',
+    '싶어요',
+    '싶다',
+    'comes to mind',
+    'came to mind',
+    'feels',
+    'felt',
+    'stands out',
+    'stood out',
+    'seems',
+    'seemed',
+  ];
+
+  /// 짧은 문장 하나가 재료 없이 지어낸 단정인가
+  static bool _isShortClaim(String sentence, Iterable<String> sources) {
+    if (gramsOf(sentence, gramSizeOf(sentence)).length <
+        minShortSentenceGrams) {
+      return false;
+    }
+    return groundedRatio(sentence, [...sources, ...connectives]) <
+        minShortSentenceRatio;
+  }
 
   /// 재료에 기댄 글인가 — **따옴표 밖의 글만** 재료([DraftRequest.mySources])와 대조한다.
   /// 인용(시 구절 · 사용자 말)이 맞는지는 [quotesAreGrounded]가 따로 본다.
-  /// 전체 비율과, 긴 문장 하나하나의 비율을 둘 다 본다.
+  /// 전체 비율, 긴 문장 하나하나의 비율, 짧은 문장의 단정 여부([_isShortClaim])를 본다.
   static bool isGrounded(String draft, Iterable<String> sources) {
     final unquoted = withoutQuotes(draft, replacement: '');
-    if (unquoted.trim().length >= minLengthToCheck &&
-        groundedRatio(unquoted, sources) < minGroundedRatio) {
+    final longEnough = unquoted.trim().length >= minLengthToCheck;
+    if (longEnough && groundedRatio(unquoted, sources) < minGroundedRatio) {
       return false;
     }
     for (final sentence in unquoted.split(_sentenceEnd)) {
-      if (sentence.trim().length < minSentenceLength) continue;
-      if (groundedRatio(sentence, sources) < minSentenceRatio) return false;
+      final trimmed = sentence.trim();
+      if (trimmed.length >= minSentenceLength) {
+        if (groundedRatio(trimmed, sources) < minSentenceRatio) return false;
+      } else if (longEnough && _isShortClaim(trimmed, sources)) {
+        // 초안 전체가 짧으면 비율로 보지 않는다 ([minLengthToCheck]) — 짧은 문장도 마찬가지
+        return false;
+      }
     }
     return true;
   }
