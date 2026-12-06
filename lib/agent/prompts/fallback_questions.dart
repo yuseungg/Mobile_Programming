@@ -248,4 +248,12 @@ String openingFallbackQuestion(String firstWord) => isEnglish
         : 'You kept the word "$firstWord". Which line were you reading when it came to mind?')
     : (firstWord.isEmpty
         ? generalFallbackQuestions.first
-        : "'$firstWord'라는 낱말이 남았군요. 어느 행을 읽을 때 그 낱말이 떠올랐나요?");
+        : "'$firstWord'${_hasFinalConsonant(firstWord) ? '이라는' : '라는'} 낱말이 남았군요. "
+            '어느 행을 읽을 때 그 낱말이 떠올랐나요?');
+
+/// 끝 글자가 받침 있는 한글이면 true (별 → 이라는, 바다 → 라는). 한글이 아니면 false
+bool _hasFinalConsonant(String word) {
+  if (word.isEmpty) return false;
+  final code = word.codeUnitAt(word.length - 1);
+  return code >= 0xAC00 && code <= 0xD7A3 && (code - 0xAC00) % 28 != 0;
+}
