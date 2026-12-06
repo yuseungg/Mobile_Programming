@@ -535,6 +535,11 @@ class AppStrings {
         '프로필은 당신의 생각을 모아두는 조용한 선반입니다.',
         'Your profile is a quiet shelf that holds your thoughts.',
       );
+  /// 남의 프로필(S12)일 때 — 「당신의」는 보는 사람이 아니라 그 사람의 선반이라
+  static String profileOtherShelfNote(String nickname) => _t(
+        '$nickname 님이 생각을 모아두는 조용한 선반입니다.',
+        'A quiet shelf where $nickname keeps their thoughts.',
+      );
 
   // ── S13 안내 ──────────────────────────────────
   static String get introStart => _t('시 읽으러 가기', 'Go read poems');
