@@ -2,6 +2,7 @@
 // 탭바는 S03 · S08 · S10에서만 보인다. 순서: 시 / 모두의 대화 / 설정
 // 나머지 화면은 탭바 없이 왼쪽 위 뒤로 가기로 돌아온다.
 // 설정 탭은 누를 때마다 새로 만든다 — 그사이 늘어난 이번 달 사용량을 다시 읽도록.
+// 시 탭이 아닐 때 기기 뒤로 가기는 시 탭으로 돌아온다 (앱이 바로 꺼지지 않게). 시 탭에서만 앱을 닫는다.
 import 'package:flutter/material.dart';
 
 import '../features/community/community_list_screen.dart';
@@ -44,6 +45,17 @@ class _TabShellState extends State<TabShell> {
 
   @override
   Widget build(BuildContext context) {
+    final onPoems = _index == AppTab.poems.index;
+    return PopScope(
+      canPop: onPoems,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _select(AppTab.poems.index);
+      },
+      child: _scaffold(),
+    );
+  }
+
+  Widget _scaffold() {
     return Scaffold(
       body: IndexedStack(
         index: _index,
