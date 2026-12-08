@@ -163,7 +163,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 24),
                     child: Text(
-                      AppStrings.profileShelfNote,
+                      isMe
+                          ? AppStrings.profileShelfNote
+                          : AppStrings.profileOtherShelfNote(profile.nickname),
                       textAlign: TextAlign.center,
                       style: AppText.bodySub.copyWith(
                         fontFamily: AppFonts.myeongjo,
