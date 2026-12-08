@@ -8,10 +8,10 @@
 
 | 이름 | 학번 | GitHub |
 | --- | --- | --- |
-| 노재혁 | (추가 예정) | [@jaehyeok-roh](https://github.com/jaehyeok-roh) |
-| 장종호 | (추가 예정) | [@cream-simon](https://github.com/cream-simon) |
-| 유승민 | (추가 예정) | [@yuseungg](https://github.com/yuseungg) |
-| 이강민 | (추가 예정) | [@kangminlee20235615](https://github.com/kangminlee20235615) |
+| 노재혁 | 20236707 | [@jaehyeok-roh](https://github.com/jaehyeok-roh) |
+| 장종호 | 20224229 | [@cream-simon](https://github.com/cream-simon) |
+| 유승민 | 20233297 | [@yuseungg](https://github.com/yuseungg) |
+| 이강민 | 20235615 | [@kangminlee20235615](https://github.com/kangminlee20235615) |
 
 ## 실행
 
