@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 노재혁 | (추가 예정) | [@jaehyeok-roh](https://github.com/jaehyeok-roh) |
 | 장종호 | (추가 예정) | [@cream-simon](https://github.com/cream-simon) |
-| 이승민 | (추가 예정) | [@yuseungg](https://github.com/yuseungg) |
+| 유승민 | (추가 예정) | [@yuseungg](https://github.com/yuseungg) |
 | 이강민 | (추가 예정) | [@kangminlee20235615](https://github.com/kangminlee20235615) |
 
 ## 실행
