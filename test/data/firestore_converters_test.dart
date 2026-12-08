@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:yeobaek/app/language.dart';
+import 'package:yeobaek/app/strings.dart';
 import 'package:yeobaek/data/firestore/converters.dart';
 import 'package:yeobaek/data/firestore/firebase_config.dart';
 import 'package:yeobaek/data/models/chat_message.dart';
@@ -110,14 +112,36 @@ void main() {
       expect(conversation.summaryKo, isEmpty);
     });
 
-    test('#67 전 문서는 요약 한 벌(summary)을 두 언어 모두에 쓴다', () {
+    test('#67 전 한국어 요약은 KR 칸에만, EN 칸은 사실만 적은 영어 대체문', () {
       final conversation = publicConversationFromDoc('u1_seosi', {
         'userId': 'u1',
         'poemId': 'seosi',
+        'firstWord': '바람',
         'summary': '옛 요약',
+        'conversation': [
+          {'role': 'assistant', 'text': '어느 행인가요?'},
+          {'role': 'user', 'text': '2행이요.'},
+        ],
       });
       expect(conversation.summaryKo, '옛 요약');
-      expect(conversation.summaryEn, '옛 요약');
+      expect(
+        conversation.summaryEn,
+        AppStrings.communitySummaryFallback('바람', 1, language: AppLanguage.en),
+      );
+    });
+
+    test('#67 전 영어 요약은 EN 칸에만, KR 칸은 한국어 대체문', () {
+      final conversation = publicConversationFromDoc('u1_seosi', {
+        'userId': 'u1',
+        'poemId': 'seosi',
+        'firstWord': 'wind',
+        'summary': 'An old summary.',
+      });
+      expect(conversation.summaryEn, 'An old summary.');
+      expect(
+        conversation.summaryKo,
+        AppStrings.communitySummaryFallback('wind', 0, language: AppLanguage.ko),
+      );
     });
   });
 
