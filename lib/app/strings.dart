@@ -301,6 +301,12 @@ class AppStrings {
       );
   static String get saveLeaveStay => _t('계속 쓰기', 'Keep writing');
   static String get saveLeaveGo => _t('나가기', 'Leave');
+  // S11에서 바꾼 설정을 저장 안 하고 뒤로 갈 때 묻는 창 (나가기 단추는 saveLeaveGo)
+  static String get settingsLeaveMessage => _t(
+        '바꾼 설정을 아직 저장하지 않았어요. 나가면 바꾼 것이 사라져요.',
+        "You haven't saved your settings. If you leave, your changes will be lost.",
+      );
+  static String get settingsLeaveStay => _t('계속 고르기', 'Keep editing');
   static String get homePendingSaved =>
       _t('보관해 둔 해석을 저장했어요.', 'Saved the interpretation kept on this device.');
 

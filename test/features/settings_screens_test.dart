@@ -112,6 +112,39 @@ void main() {
     expect(find.text('설정을 저장했어요.'), findsOneWidget);
   });
 
+  testWidgets('S11에서 바꾸고 저장 안 한 채 뒤로 가면 한 번 묻는다', (tester) async {
+    await pumpSettings(tester);
+    await openEdit(tester);
+    await tapVisible(tester, find.text('부드럽게'));
+    await tester.pumpAndSettle();
+
+    await tester.binding.handlePopRoute(); // 기기 뒤로
+    await tester.pumpAndSettle();
+    expect(find.text('바꾼 설정을 아직 저장하지 않았어요. 나가면 바꾼 것이 사라져요.'),
+        findsOneWidget);
+
+    await tester.tap(find.text('계속 고르기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsNothing); // 아직 S11
+    expect(find.widgetWithText(FilledButton, '저장'), findsOneWidget);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('나가기'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SettingsScreen), findsOneWidget);
+    expect((await Repositories.settings.load()).tone, defaultSettings.tone);
+  });
+
+  testWidgets('S11에서 바꾼 게 없으면 묻지 않고 돌아간다', (tester) async {
+    await pumpSettings(tester);
+    await openEdit(tester);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing);
+    expect(find.byType(SettingsScreen), findsOneWidget);
+  });
+
   testWidgets('대화 기록 지우기: 취소하면 그대로, 지우면 대화만 비운다', (tester) async {
     Future<List<({bool hasConversation, bool isSaved, String interpretation})>>
         snapshot() async => [
