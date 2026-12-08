@@ -168,8 +168,8 @@ class AppStrings {
   // 대화한 시를 누르면 뜨는 선택 (이어 읽기는 homeContinueTitle 그대로 씀)
   static String get homeReset => _t('초기화', 'Reset');
   static String get homeResetMessage => _t(
-        '초기화하면 이전 대화와 저장한 해석이 모두 사라지고, 처음부터 다시 읽을 수 있어요.',
-        'Resetting removes your previous conversation and saved interpretation, so you can read this poem again from the start.',
+        '초기화하면 이전 대화와 저장한 해석, 밑줄이 모두 사라지고, 처음부터 다시 읽을 수 있어요.',
+        'Resetting removes your previous conversation, saved interpretation and underlines, so you can read this poem again from the start.',
       );
   static String get homeResetCancel => _t('취소', 'Cancel');
   static String get homeResetFailed => _t(

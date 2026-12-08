@@ -133,6 +133,9 @@ class FakeReadingRepository implements ReadingRepository {
 
   @override
   Future<void> resetReading(String userId, String poemId) async {
+    for (final lineNo in _of(userId)[poemId]?.markedLines ?? const <int>[]) {
+      await setMarkedLine(userId, poemId, lineNo, isMarked: false);
+    }
     final saved = _of(userId)[poemId] ?? Reading(poemId: poemId);
     _of(userId)[poemId] = saved.copyWith(
       firstWord: '',
