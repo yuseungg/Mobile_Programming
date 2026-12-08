@@ -6,6 +6,9 @@
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../../app/language.dart';
+import '../../app/strings.dart';
+
 import '../models/chat_message.dart';
 import '../models/public_conversation.dart';
 import '../models/reading.dart';
@@ -93,21 +96,41 @@ Reading readingFromDoc(String poemId, Map<String, dynamic> data) => Reading(
 PublicConversation publicConversationFromDoc(
   String conversationId,
   Map<String, dynamic> data,
-) =>
-    PublicConversation(
-      conversationId: conversationId,
-      userId: data['userId'] as String? ?? '',
-      poemId: data['poemId'] as String? ?? '',
-      firstWord: data['firstWord'] as String? ?? '',
-      // #67 전에 공개된 문서는 요약이 한 벌(summary)뿐이다 — 두 언어 모두 그것으로 보여 준다
-      summaryKo: data['summaryKo'] as String? ?? data['summary'] as String? ?? '',
-      summaryEn: data['summaryEn'] as String? ?? data['summary'] as String? ?? '',
-      interpretation: data['interpretation'] as String? ?? '',
-      empathyCount: (data['empathyCount'] as num?)?.toInt() ?? 0,
-      evidenceLines: _intsOf(data['evidenceLines']),
-      conversation: _messagesOf(data['conversation']),
-      createdAt: _dateOf(data['createdAt']),
+) {
+  final firstWord = data['firstWord'] as String? ?? '';
+  final conversation = _messagesOf(data['conversation']);
+  // #67 전에 공개된 문서는 요약이 한 벌(summary)뿐이다. 그 글은 쓴 언어 칸에만 넣고,
+  // 다른 언어 칸은 사실만 적은 대체문으로 채운다 — EN 화면에 한국어 요약이 뜨지 않게.
+  final legacy = data['summary'] as String?;
+  final legacyIsKorean = legacy != null && _hangul.hasMatch(legacy);
+  String summaryOf(String key, AppLanguage language) {
+    final stored = data[key] as String?;
+    if (stored != null) return stored;
+    if (legacy == null) return '';
+    if (legacyIsKorean == (language == AppLanguage.ko)) return legacy;
+    return AppStrings.communitySummaryFallback(
+      firstWord,
+      conversation.where((message) => !message.isUser).length,
+      language: language,
     );
+  }
+
+  return PublicConversation(
+    conversationId: conversationId,
+    userId: data['userId'] as String? ?? '',
+    poemId: data['poemId'] as String? ?? '',
+    firstWord: firstWord,
+    summaryKo: summaryOf('summaryKo', AppLanguage.ko),
+    summaryEn: summaryOf('summaryEn', AppLanguage.en),
+    interpretation: data['interpretation'] as String? ?? '',
+    empathyCount: (data['empathyCount'] as num?)?.toInt() ?? 0,
+    evidenceLines: _intsOf(data['evidenceLines']),
+    conversation: conversation,
+    createdAt: _dateOf(data['createdAt']),
+  );
+}
+
+final _hangul = RegExp('[가-힣]');
 
 // ── lineStops/{poemId} ─────────────────────────────────
 
