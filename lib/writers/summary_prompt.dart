@@ -6,6 +6,9 @@
 //
 // 걸러내는 쪽은 summary_guard.dart다. 지시문만으로는 새어 나온다.
 //
+// 12/08 (B): 「어디서 시작해 어디로 갔는지」 대신 **그 사람이 시를 어떻게 읽었는지**를 적게 함.
+// 대답만 모아 적으니 남이 읽으면 무슨 말인지 몰랐음 — AI 질문은 대답의 맥락으로 재료에 이미 들어가 있음
+//
 // 요청의 언어(SummaryRequest.language)로 쓰게 한다. S06은 한국어 · 영어를 한 번씩
 // 따로 청하고, 공개 대화에는 두 벌이 함께 남는다 — 보는 사람의 KR / EN에 맞춰 고른다.
 
@@ -42,12 +45,16 @@ String _englishSystemPrompt(SummaryRequest request, Tone tone) {
 
   return '''
 You turn a conversation that a person had with AI after reading a poem into a short summary
-attached to that person's public post. Other people will read it.
+of **how that person read the poem**, attached to their public post. Other people will read it.
 
 Rules
 - Write in English.
 - Write **only what actually happened** in the conversation. Do not add guesses.
-- Do not copy the conversation. Write only where it started and where it went.
+- Write how this person read the poem: which lines they looked at and what they took from them.
+- Use the AI's questions as material: they show what each answer was responding to.
+  An answer cut off from its question makes no sense, so write the person's reading with that context.
+  Do not restate the questions themselves.
+- Do not copy the conversation.
 - Do not judge the interpretation. Never use words that rate it, such as good, deep or lacking.
   This app never scores or ranks interpretations.
 - Put in quotation marks only words that appear exactly in the materials below, in their original language.
@@ -70,12 +77,15 @@ String _koreanSystemPrompt(SummaryRequest request, Tone tone) {
   };
 
   return '''
-너는 한 사람이 시를 읽고 AI와 나눈 대화를, 그 사람의 공개 글에 붙는
-짧은 요약으로 적는 사람이다. 이 글은 다른 사람들이 읽는다.
+너는 한 사람이 시를 읽고 AI와 나눈 대화를 보고, 그 사람이 **시를 어떻게 읽었는지**를
+공개 글에 붙는 짧은 요약으로 적는 사람이다. 이 글은 다른 사람들이 읽는다.
 
 규칙
 - 대화에 **실제로 있었던 것만** 적는다. 짐작해서 보태지 않는다.
-- 대화를 그대로 옮기지 않는다. 어디서 시작해 어디로 갔는지만 적는다.
+- 이 사람이 시를 어떻게 읽었는지 적는다. 어느 행에서 무엇을 보았고 어떻게 받아들였는지.
+- AI 질문은 재료다. 사용자 말이 무엇에 대한 대답인지 알려 준다. 대답만 떼어 놓으면 뜻이 안 통하니
+  질문의 맥락을 살려 그 사람의 읽기를 적는다. 질문 자체를 옮기지는 않는다.
+- 대화를 그대로 옮기지 않는다.
 - 해석을 평가하지 않는다. 좋다 · 깊다 · 아쉽다처럼 값을 매기는 말을 쓰지 않는다.
   이 앱은 해석의 질로 점수나 순위를 주지 않는다.
 - 아래 재료에 없는 말을 따옴표에 넣지 않는다. 인용은 재료에 있는 그대로만 옮긴다.
