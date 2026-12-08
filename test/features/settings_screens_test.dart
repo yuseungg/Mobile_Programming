@@ -13,7 +13,7 @@ import 'package:yeobaek/features/settings/settings_screen.dart';
 void main() {
   setUp(Repositories.useFakes);
 
-  // 기본 테스트 화면(800×600)은 S11 아래쪽(말투 · 기록 지우기)이 잘려 아예 만들어지지 않는다.
+  // 기본 테스트 화면(800×600)은 S11 아래쪽(말투 · 저장)이 잘려 아예 만들어지지 않는다.
   // 세로로 긴 화면에서 돌린다.
   void useTallScreen(WidgetTester tester) {
     tester.view.physicalSize = const Size(800, 2400);
@@ -145,49 +145,11 @@ void main() {
     expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
-  testWidgets('대화 기록 지우기: 취소하면 그대로, 지우면 대화만 비운다', (tester) async {
-    Future<List<({bool hasConversation, bool isSaved, String interpretation})>>
-        snapshot() async => [
-              for (final reading in await Repositories.reading
-                  .fetchMyReadings(FakeData.myUserId))
-                (
-                  hasConversation: reading.conversation.isNotEmpty,
-                  isSaved: reading.isSaved,
-                  interpretation: reading.interpretation,
-                ),
-            ];
-
-    final before = await snapshot();
-    expect(before.any((r) => r.hasConversation), isTrue);
-
+  testWidgets('S11에 대화 기록 지우기가 없다', (tester) async {
     await pumpSettings(tester);
     await openEdit(tester);
-
-    final deleteButton = find.widgetWithText(TextButton, '지우기');
-    final dialog = find.byType(AlertDialog);
-
-    // 취소
-    await tester.ensureVisible(deleteButton);
-    await tester.pumpAndSettle();
-    await tester.tap(deleteButton);
-    await tester.pumpAndSettle();
-    expect(find.text('대화 기록을 지울까요?'), findsOneWidget);
-    await tester.tap(find.descendant(of: dialog, matching: find.text('취소')));
-    await tester.pumpAndSettle();
-    expect(await snapshot(), before);
-
-    // 지우기
-    await tester.tap(deleteButton);
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: dialog, matching: find.text('지우기')));
-    await tester.pumpAndSettle();
-
-    final after = await snapshot();
-    expect(after.every((r) => !r.hasConversation), isTrue);
-    // 저장 여부 · 해석은 그대로
-    expect([for (final r in after) (r.isSaved, r.interpretation)],
-        [for (final r in before) (r.isSaved, r.interpretation)]);
-    expect(find.text('대화 기록을 지웠어요.'), findsOneWidget);
+    expect(find.text('대화 기록 지우기'), findsNothing);
+    expect(find.text('지우기'), findsNothing);
   });
 
   testWidgets('설정 탭을 다시 누르면 사용량을 새로 읽는다', (tester) async {

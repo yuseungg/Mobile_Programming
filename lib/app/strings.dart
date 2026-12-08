@@ -483,33 +483,11 @@ class AppStrings {
   static String get settingsEditComparisonModel =>
       _t('비교할 때 쓸 모델', 'Model for comparing');
   static String get settingsEditTone => _t('AI 말투', 'AI tone');
-  static String get settingsEditDeleteHistory =>
-      _t('대화 기록 지우기', 'Delete conversation history');
-  static String get settingsEditDeleteAction => _t('지우기', 'Delete');
   static String get settingsEditSave => _t('저장', 'Save');
-  static String get settingsEditDeleteHistoryCaption => _t(
-        '저장한 해석과 뱃지는 남아요.',
-        'Saved interpretations and badges stay.',
-      );
   static String get settingsEditSaved => _t('설정을 저장했어요.', 'Settings saved.');
   static String get settingsEditSaveFailed => _t(
         '저장하지 못했어요. 잠시 후 다시 해 주세요.',
         "Couldn't save. Please try again in a moment.",
-      );
-  static String get settingsDeleteDialogTitle =>
-      _t('대화 기록을 지울까요?', 'Delete conversation history?');
-  static String get settingsDeleteDialogBody => _t(
-        '모든 시에서 AI와 나눈 대화가 지워지고, 되돌릴 수 없어요.\n'
-            '저장한 해석, 뱃지, 시를 읽은 날, 공개한 대화는 그대로 남아요.',
-        'Your conversations with AI on every poem will be deleted. This cannot be undone.\n'
-            'Saved interpretations, badges, reading days and shared conversations stay.',
-      );
-  static String get settingsDeleteCancel => _t('취소', 'Cancel');
-  static String get settingsDeleteDone =>
-      _t('대화 기록을 지웠어요.', 'Conversation history deleted.');
-  static String get settingsDeleteFailed => _t(
-        '지우지 못했어요. 잠시 후 다시 해 주세요.',
-        "Couldn't delete. Please try again in a moment.",
       );
 
   // 말투 (S10 · S11 공용)
