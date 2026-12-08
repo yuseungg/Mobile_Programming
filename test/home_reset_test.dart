@@ -114,12 +114,17 @@ void main() {
       summary: (ko: '옛 요약', en: 'Old summary'),
     );
     await Repositories.reading.openComparison(me, poemId);
+    await Repositories.reading.setMarkedLine(me, poemId, 5, isMarked: true);
+    final before = await Repositories.reading.fetchStopCounts(poemId);
 
     await Repositories.reading.resetReading(me, poemId);
     Reading reset = (await Repositories.reading.fetchReading(me, poemId))!;
     expect(reset.interpretation, '');
     expect(reset.evidenceLines, isEmpty);
-    expect(reset.markedLines, [3]); // 멈춘 행은 집계랑 같이 움직여서 그대로
+    expect(reset.markedLines, isEmpty); // 밑줄도 지움
+    final after = await Repositories.reading.fetchStopCounts(poemId);
+    expect(after[3] ?? 0, before[3]! - 1); // 집계도 같이 줄어듦
+    expect(after[5] ?? 0, before[5]! - 1);
     expect(reset.isPublic, true); // 공개는 되돌릴 수 없음
 
     // 빈 해석으로는 대조를 열어도 안 잠김 (잠기면 새 해석을 못 씀)
