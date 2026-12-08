@@ -9,6 +9,7 @@ import '../../data/models/poem.dart';
 import '../../data/models/reading.dart';
 import '../../data/models/user_profile.dart';
 import '../../data/repositories.dart';
+import '../../shared/widgets/app_loading.dart';
 import '../../shared/widgets/book_open_route.dart';
 import '../../shared/widgets/language_toggle.dart';
 import '../../shared/widgets/paper_background.dart';
@@ -48,6 +49,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // 시마다 내 읽기 기록 — 책장 표시(리본 · 읽음 도장)와, 누를 때 이어 읽기 / 초기화 고를지 보려고
   Map<String, Reading> _readings = {};
   bool _loadFailed = false;
+  bool _isResetting = false; // 초기화 중 — 화면을 덮어 진행 중인 걸 보이고 다시 못 누르게
 
   @override
   void initState() {
@@ -214,10 +216,12 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // 지우고 나면 대화가 비어서 S04에서 첫 낱말부터 다시 씀
   Future<void> _reset(String poemId, [BookOpenArgs? from]) async {
+    setState(() => _isResetting = true);
     try {
       await Repositories.reading.resetReading(_userId, poemId);
     } catch (e) {
       if (mounted) {
+        setState(() => _isResetting = false);
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(AppStrings.homeResetFailed)));
       }
       return;
@@ -231,6 +235,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (!mounted) {
       return;
     }
+    setState(() => _isResetting = false);
     Navigator.of(context).pushNamed(AppRoutes.reading(poemId), arguments: from).then((_) => _load());
   }
 
@@ -244,7 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final poem = todayPoem(FakeData.poems, DateTime.now());
 
     // 노트 디자인 (11/28): 종이 배경을 AppBar 뒤까지 깔아 햇빛이 화면 왼쪽 위에 오게 한다
-    return Scaffold(
+    final screen = Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -320,6 +325,21 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ),
       ),
+    );
+    return Stack(
+      children: [
+        screen,
+        if (_isResetting)
+          Positioned.fill(
+            child: ColoredBox(
+              color: AppColors.background.withValues(alpha: 0.9),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Center(child: AppLoading(message: AppStrings.homeResetting)),
+              ),
+            ),
+          ),
+      ],
     );
   }
 

@@ -168,14 +168,15 @@ class AppStrings {
   // 대화한 시를 누르면 뜨는 선택 (이어 읽기는 homeContinueTitle 그대로 씀)
   static String get homeReset => _t('초기화', 'Reset');
   static String get homeResetMessage => _t(
-        '초기화하면 이전 대화와 저장한 해석이 모두 사라지고, 처음부터 다시 읽을 수 있어요.',
-        'Resetting removes your previous conversation and saved interpretation, so you can read this poem again from the start.',
+        '초기화하면 이전 대화와 저장한 해석, 밑줄이 모두 사라지고, 처음부터 다시 읽을 수 있어요.',
+        'Resetting removes your previous conversation, saved interpretation and underlines, so you can read this poem again from the start.',
       );
   static String get homeResetCancel => _t('취소', 'Cancel');
   static String get homeResetFailed => _t(
         '초기화하지 못했어요. 잠시 뒤에 다시 해 주세요.',
         "Couldn't reset. Please try again in a moment.",
       );
+  static String get homeResetting => _t('초기화하고 있어요', 'Resetting');
 
   // ── S04 읽기 ──────────────────────────────────
   static String readingAppBarTitle(String author, String title) =>
@@ -262,6 +263,9 @@ class AppStrings {
         'AI가 내가 한 말만 모아 다듬은 초안이에요. 내 문장으로 고쳐야 저장할 수 있어요.',
         'AI tidied only your own words into this draft. Edit it into your own sentences to save.',
       );
+  // 저장 버튼 바로 위 — 위쪽 안내만으로는 단추가 고장난 줄 알았음
+  static String get saveEditToSave =>
+      _t('초안을 고치면 저장할 수 있어요', 'Edit the draft to save it');
   static String get saveEvidenceLabel =>
       _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
@@ -271,9 +275,10 @@ class AppStrings {
         '대화 전체와 요약, 해석을 닉네임과 함께 올립니다',
         'Your whole conversation, a summary and your interpretation are posted with your nickname',
       );
-  static String get savePublicFixed => _t(
-        '이미 공개한 대화는 되돌릴 수 없어요.',
-        "A conversation you've shared can't be unshared.",
+  // 공개했던 걸 끄면 (12/08) — 저장해야 내려가고, 공감도 같이 없어짐
+  static String get savePublicOff => _t(
+        '끄고 저장하면 모두의 대화에서 내려가고, 받은 공감도 없어져요.',
+        'Save with this off to take it down from Conversations. Its empathy is cleared too.',
       );
   static String get saveLockNotice => _t(
         '저장해야 전문가 해석과 다른 사람의 대화가 열려요.',
@@ -301,6 +306,12 @@ class AppStrings {
       );
   static String get saveLeaveStay => _t('계속 쓰기', 'Keep writing');
   static String get saveLeaveGo => _t('나가기', 'Leave');
+  // S11에서 바꾼 설정을 저장 안 하고 뒤로 갈 때 묻는 창 (나가기 단추는 saveLeaveGo)
+  static String get settingsLeaveMessage => _t(
+        '바꾼 설정을 아직 저장하지 않았어요. 나가면 바꾼 것이 사라져요.',
+        "You haven't saved your settings. If you leave, your changes will be lost.",
+      );
+  static String get settingsLeaveStay => _t('계속 고르기', 'Keep editing');
   static String get homePendingSaved =>
       _t('보관해 둔 해석을 저장했어요.', 'Saved the interpretation kept on this device.');
 
@@ -477,33 +488,11 @@ class AppStrings {
   static String get settingsEditComparisonModel =>
       _t('비교할 때 쓸 모델', 'Model for comparing');
   static String get settingsEditTone => _t('AI 말투', 'AI tone');
-  static String get settingsEditDeleteHistory =>
-      _t('대화 기록 지우기', 'Delete conversation history');
-  static String get settingsEditDeleteAction => _t('지우기', 'Delete');
   static String get settingsEditSave => _t('저장', 'Save');
-  static String get settingsEditDeleteHistoryCaption => _t(
-        '저장한 해석과 뱃지는 남아요.',
-        'Saved interpretations and badges stay.',
-      );
   static String get settingsEditSaved => _t('설정을 저장했어요.', 'Settings saved.');
   static String get settingsEditSaveFailed => _t(
         '저장하지 못했어요. 잠시 후 다시 해 주세요.',
         "Couldn't save. Please try again in a moment.",
-      );
-  static String get settingsDeleteDialogTitle =>
-      _t('대화 기록을 지울까요?', 'Delete conversation history?');
-  static String get settingsDeleteDialogBody => _t(
-        '모든 시에서 AI와 나눈 대화가 지워지고, 되돌릴 수 없어요.\n'
-            '저장한 해석, 뱃지, 시를 읽은 날, 공개한 대화는 그대로 남아요.',
-        'Your conversations with AI on every poem will be deleted. This cannot be undone.\n'
-            'Saved interpretations, badges, reading days and shared conversations stay.',
-      );
-  static String get settingsDeleteCancel => _t('취소', 'Cancel');
-  static String get settingsDeleteDone =>
-      _t('대화 기록을 지웠어요.', 'Conversation history deleted.');
-  static String get settingsDeleteFailed => _t(
-        '지우지 못했어요. 잠시 후 다시 해 주세요.',
-        "Couldn't delete. Please try again in a moment.",
       );
 
   // 말투 (S10 · S11 공용)
@@ -534,6 +523,11 @@ class AppStrings {
   static String get profileShelfNote => _t(
         '프로필은 당신의 생각을 모아두는 조용한 선반입니다.',
         'Your profile is a quiet shelf that holds your thoughts.',
+      );
+  /// 남의 프로필(S12)일 때 — 「당신의」는 보는 사람이 아니라 그 사람의 선반이라
+  static String profileOtherShelfNote(String nickname) => _t(
+        '$nickname 님이 생각을 모아두는 조용한 선반입니다.',
+        'A quiet shelf where $nickname keeps their thoughts.',
       );
 
   // ── S13 안내 ──────────────────────────────────

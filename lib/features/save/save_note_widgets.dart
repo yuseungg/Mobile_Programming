@@ -121,14 +121,14 @@ class PublicCheck extends StatelessWidget {
   const PublicCheck({
     super.key,
     required this.value,
-    required this.fixed,
+    required this.unsharing,
     required this.onChanged,
   });
 
   final bool value;
 
-  /// 이미 공개로 저장해서 되돌릴 수 없는지 — 이유를 아래에 적는다
-  final bool fixed;
+  /// 공개했던 걸 지금 껐는지 — 저장하면 내려간다고 아래에 적는다
+  final bool unsharing;
   final ValueChanged<bool>? onChanged;
 
   @override
@@ -159,7 +159,7 @@ class PublicCheck extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        fixed ? AppStrings.savePublicFixed : AppStrings.savePublicCaption,
+        unsharing ? AppStrings.savePublicOff : AppStrings.savePublicCaption,
         style: AppText.caption,
       ),
     );

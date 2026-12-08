@@ -31,7 +31,7 @@ abstract interface class ReadingRepository {
   Future<List<Reading>> fetchMyReadings(String userId);
 
   /// 이어 읽기용 중간 저장 (첫 낱말 · 대화 · 근거 행 등). isSaved는 바꾸지 않는다.
-  /// 이미 공개로 저장한 읽기면 isPublic도 true로 남는다 (공개는 되돌릴 수 없다).
+  /// isPublic은 바꾸지 않는다 — 공개 여부는 S06 저장([saveInterpretation])에서만 바뀐다.
   /// 대조를 연 뒤에 해석이 바뀌어 있으면 [InterpretationLockedException].
   Future<void> saveProgress(String userId, Reading reading);
 
@@ -48,9 +48,8 @@ abstract interface class ReadingRepository {
   /// [summary]는 반드시 넘긴다. 비공개 저장이면 null. 공개 대화를 새로 만들어야 하는데
   /// summary가 null이거나 한쪽이라도 비어 있으면 아무것도 쓰지 않고 [ArgumentError]를 던진다.
   ///
-  /// 공개는 되돌릴 수 없다 (기획서에 공개 취소 기능 없음). 한 번 공개로 저장한 읽기는
-  /// isPublic=false로 다시 저장해도 isPublic이 true로 남고, 공개 대화도 그대로 남는다.
-  /// → S06은 공개로 저장한 뒤에는 공개 토글을 **켜진 상태로 비활성화**해서 보여준다.
+  /// 공개는 끌 수 있다 (12/08). 공개였던 읽기를 isPublic=false로 저장하면 같은 트랜잭션에서
+  /// 공개 대화와 거기 달린 공감을 지운다. 다시 공개하면 공감 0인 새 글로 만든다.
   /// 만든 공개 대화의 conversationId를 돌려준다. 만들지 않았으면(바꾼 것 포함) null.
   /// 대조를 연 뒤에 해석이 바뀌어 있으면 [InterpretationLockedException].
   Future<String?> saveInterpretation(
@@ -64,8 +63,10 @@ abstract interface class ReadingRepository {
   Future<void> openComparison(String userId, String poemId);
 
   /// S03 「초기화」 (B, 11/25 결정). 그 시를 처음부터 다시 읽게 한다.
-  /// 첫 낱말 · 대화 · 근거 행 · 해석을 비우고 대조 열람도 풀어서 새 해석을 저장할 수 있게 한다.
-  /// 멈춘 행(집계랑 같이 움직임) · 저장 여부 · 공개 여부 · 뱃지는 그대로 (되돌릴 수 없다).
+  /// 첫 낱말 · 대화 · 근거 행 · 해석 · 멈춘 행을 비우고 대조 열람도 풀어서 새 해석을 저장할 수 있게 한다.
+  /// 멈춘 행은 [setMarkedLine]으로 한 줄씩 풀어 lineStops 집계도 같이 줄인다 (보안 규칙이 한 번에 한 줄).
+  /// 밑줄부터 푼다 — 중간에 실패해도 대화가 남아 있어 다시 초기화할 수 있게.
+  /// 저장 여부 · 공개 여부 · 뱃지는 그대로 (공개는 S06에서 끄고 저장하면 내려감).
   /// 공개 대화는 여기서 안 건드리고, 새 해석을 공개 저장할 때 바뀐다 ([saveInterpretation]).
   Future<void> resetReading(String userId, String poemId);
 

@@ -1,5 +1,7 @@
 // 주인: B — 홈에서 대화한 시를 누르면 이어 읽기 / 초기화 (11/25 회의)
 // 초기화 = 그 시의 첫 낱말 · 대화 · 근거 행 · 해석을 비우고 대조 잠금도 풀어서 처음부터 다시 읽기
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -13,6 +15,32 @@ import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/chat/chat_screen.dart';
 import 'package:yeobaek/features/home/home_screen.dart';
 import 'package:yeobaek/features/reading/reading_screen.dart';
+
+// 초기화만 [gate]가 열릴 때까지 늦춤
+class _SlowReset implements ReadingRepository {
+  _SlowReset(this._inner, this._gate);
+
+  final ReadingRepository _inner;
+  final Future<void> _gate;
+
+  @override
+  Future<void> resetReading(String userId, String poemId) async {
+    await _gate;
+    await _inner.resetReading(userId, poemId);
+  }
+
+  @override
+  Future<Reading?> fetchReading(String userId, String poemId) => _inner.fetchReading(userId, poemId);
+
+  @override
+  Future<List<Reading>> fetchMyReadings(String userId) => _inner.fetchMyReadings(userId);
+
+  @override
+  Future<Map<int, int>> fetchStopCounts(String poemId) => _inner.fetchStopCounts(poemId);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
 
 void main() {
   final me = FakeData.myUserId;
@@ -60,6 +88,27 @@ void main() {
     await tapPoem(tester, '봄은 고양이로다');
     expect(find.text(AppStrings.homeReset), findsNothing);
     expect(find.byType(ReadingScreen), findsOneWidget);
+  });
+
+  testWidgets('초기화가 오래 걸리면 진행 중 화면이 뜨고, 끝나면 S04', (tester) async {
+    final gate = Completer<void>();
+    Repositories.reading = _SlowReset(Repositories.reading, gate.future);
+    await tester.pumpWidget(homeApp());
+    await tester.pumpAndSettle();
+
+    await tapPoem(tester, '서시');
+    await tester.tap(find.widgetWithText(OutlinedButton, AppStrings.homeReset));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, AppStrings.homeReset));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text(AppStrings.homeResetting), findsOneWidget);
+    expect(find.byType(ReadingScreen), findsNothing);
+
+    gate.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(ReadingScreen), findsOneWidget);
+    expect(find.text(AppStrings.homeResetting), findsNothing);
   });
 
   testWidgets('초기화하면 안내 뒤 대화 · 해석을 지우고 S04에서 첫 낱말부터', (tester) async {
@@ -114,13 +163,18 @@ void main() {
       summary: (ko: '옛 요약', en: 'Old summary'),
     );
     await Repositories.reading.openComparison(me, poemId);
+    await Repositories.reading.setMarkedLine(me, poemId, 5, isMarked: true);
+    final before = await Repositories.reading.fetchStopCounts(poemId);
 
     await Repositories.reading.resetReading(me, poemId);
     Reading reset = (await Repositories.reading.fetchReading(me, poemId))!;
     expect(reset.interpretation, '');
     expect(reset.evidenceLines, isEmpty);
-    expect(reset.markedLines, [3]); // 멈춘 행은 집계랑 같이 움직여서 그대로
-    expect(reset.isPublic, true); // 공개는 되돌릴 수 없음
+    expect(reset.markedLines, isEmpty); // 밑줄도 지움
+    final after = await Repositories.reading.fetchStopCounts(poemId);
+    expect(after[3] ?? 0, before[3]! - 1); // 집계도 같이 줄어듦
+    expect(after[5] ?? 0, before[5]! - 1);
+    expect(reset.isPublic, true); // 초기화로는 공개가 안 바뀜 (끄는 건 S06에서)
 
     // 빈 해석으로는 대조를 열어도 안 잠김 (잠기면 새 해석을 못 씀)
     await Repositories.reading.openComparison(me, poemId);

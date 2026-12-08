@@ -248,7 +248,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(poemTile);
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    // pageBack()은 영어 툴팁 'Back'으로 찾는다 — YeobaekApp은 KR이면 시스템 문구도 한국어
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
 
     // 가짜 데이터 마지막으로 센 날이 10월 7일이라 오늘 들어가면 +1
@@ -352,7 +353,8 @@ void main() {
     expect(find.byType(ComparisonScreen), findsOneWidget);
   });
 
-  testWidgets('이미 공개한 시는 공개 못 되돌리고 이유 보여줌', (tester) async {
+  // 12/08 — 전엔 한 번 공개하면 체크가 잠겨서 못 껐음
+  testWidgets('이미 공개한 시도 공개를 끌 수 있고, 끄면 저장할 때 내려간다고 알림', (tester) async {
     Reading reading = (await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!;
     await Repositories.reading.saveInterpretation(FakeData.myUserId,
         reading.copyWith(interpretation: '이별', isPublic: true), summary: (ko: '요약', en: 'Summary'));
@@ -361,8 +363,15 @@ void main() {
     await tester.pumpAndSettle();
 
     CheckboxListTile toggle = tester.widget(find.byType(CheckboxListTile));
-    expect(toggle.onChanged, isNull);
-    expect(find.text(AppStrings.savePublicFixed), findsOneWidget);
+    expect(toggle.value, true);
+    expect(toggle.onChanged, isNotNull);
+    expect(find.text(AppStrings.savePublicOff), findsNothing);
+
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    toggle = tester.widget(find.byType(CheckboxListTile));
+    expect(toggle.value, false);
+    expect(find.text(AppStrings.savePublicOff), findsOneWidget);
   });
 
   // 홈은 탭 화면이라 라우터 붙여서 띄움

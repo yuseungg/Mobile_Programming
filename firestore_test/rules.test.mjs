@@ -15,6 +15,7 @@ import {
   Timestamp,
   arrayUnion,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -180,9 +181,11 @@ describe('읽기 기록: 나만, 잠금은 되돌릴 수 없다', () => {
       reading({ hasOpenedComparison: true })));
   });
 
-  test('공개로 저장한 뒤 비공개로 되돌릴 수 없다', async () => {
-    await seed((db) =>
-      setDoc(doc(db, 'users', ME, 'readings', POEM), reading({ isSaved: true, isPublic: true })));
+  test('공개 대화를 남긴 채로는 비공개로 못 바꾼다', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users', ME, 'readings', POEM), reading({ isSaved: true, isPublic: true }));
+      await seedConversation(db, ME, POEM);
+    });
     await assertFails(setDoc(doc(dbOf(ME), 'users', ME, 'readings', POEM),
       reading({ isSaved: true, isPublic: false })));
   });
@@ -214,10 +217,12 @@ describe('읽기 기록: 나만, 잠금은 되돌릴 수 없다', () => {
       reading({ isSaved: true, interpretation: '옛 해석' })));
   });
 
-  test('초기화해도 저장 · 공개는 되돌릴 수 없다', async () => {
-    await seed((db) =>
-      setDoc(doc(db, 'users', ME, 'readings', POEM),
-        reading({ isSaved: true, hasOpenedComparison: true, isPublic: true, interpretation: '옛 해석' })));
+  test('초기화해도 저장은 되돌릴 수 없고, 공개도 공개 대화를 남긴 채로는 못 끈다', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users', ME, 'readings', POEM),
+        reading({ isSaved: true, hasOpenedComparison: true, isPublic: true, interpretation: '옛 해석' }));
+      await seedConversation(db, ME, POEM);
+    });
     await assertFails(setDoc(doc(dbOf(ME), 'users', ME, 'readings', POEM), reading({ isPublic: true })));
     await assertFails(setDoc(doc(dbOf(ME), 'users', ME, 'readings', POEM), reading({ isSaved: true })));
   });
@@ -463,6 +468,56 @@ describe('최종 저장: 뱃지와 공개 대화는 저장과 함께만', () => 
     // 예전 이름(summary)으로는 바꿀 수 없다 — 두 벌로 나뉘었다
     await assertFails(updateDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`),
       { summary: '새 요약' }));
+  });
+
+  // 공개 끄기 (12/08) — S06에서 공개 체크를 끄고 저장
+  test('공개를 끄면서 내 공개 대화와 달린 공감을 같이 지우면 된다', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users', ME, 'readings', POEM),
+        reading({ isSaved: true, isPublic: true, interpretation: '해석' }));
+      await seedConversation(db, ME, POEM, 1);
+      await setDoc(doc(db, 'publicConversations', `${ME}_${POEM}`, 'empathies', OTHER), {});
+    });
+    const db = dbOf(ME);
+    // 주인은 지우려고 공감 목록을 볼 수 있다
+    const empathies = await assertSucceeds(getDocs(collection(db, 'publicConversations', `${ME}_${POEM}`, 'empathies')));
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'users', ME, 'readings', POEM),
+      reading({ isSaved: true, isPublic: false, interpretation: '해석' }));
+    empathies.docs.forEach((d) => batch.delete(d.ref));
+    batch.delete(doc(db, 'publicConversations', `${ME}_${POEM}`));
+    await assertSucceeds(batch.commit());
+  });
+
+  test('공개인 채로는 내 공개 대화를 못 지운다', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users', ME, 'readings', POEM),
+        reading({ isSaved: true, isPublic: true, interpretation: '해석' }));
+      await seedConversation(db, ME, POEM);
+    });
+    await assertFails(deleteDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`)));
+  });
+
+  test('남의 공개 대화는 못 지우고, 남의 공감 목록도 못 본다', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users', ME, 'readings', POEM),
+        reading({ isSaved: true, isPublic: false, interpretation: '해석' }));
+      await setDoc(doc(db, 'users', OTHER, 'readings', POEM),
+        reading({ isSaved: true, isPublic: true, interpretation: '해석' }));
+      await seedConversation(db, OTHER, POEM);
+    });
+    await assertFails(deleteDoc(doc(dbOf(ME), 'publicConversations', `${OTHER}_${POEM}`)));
+    await assertFails(getDocs(collection(dbOf(ME), 'publicConversations', `${OTHER}_${POEM}`, 'empathies')));
+  });
+
+  test('공개 대화를 남긴 채로 남의 공감은 못 지운다', async () => {
+    await seed(async (db) => {
+      await setDoc(doc(db, 'users', ME, 'readings', POEM),
+        reading({ isSaved: true, isPublic: true, interpretation: '해석' }));
+      await seedConversation(db, ME, POEM, 1);
+      await setDoc(doc(db, 'publicConversations', `${ME}_${POEM}`, 'empathies', OTHER), {});
+    });
+    await assertFails(deleteDoc(doc(dbOf(ME), 'publicConversations', `${ME}_${POEM}`, 'empathies', OTHER)));
   });
 
   test('공감 수를 채운 채로 만들 수 없다', async () => {

@@ -51,9 +51,6 @@ class FirestoreReadingRepository implements ReadingRepository {
     }
   }
 
-  static bool _isAlreadyPublic(Reading? saved) =>
-      saved != null && saved.isSaved && saved.isPublic;
-
   @override
   Future<Reading?> fetchReading(String userId, String poemId) async =>
       _readingOf(poemId, await _reading(userId, poemId).get());
@@ -75,7 +72,8 @@ class FirestoreReadingRepository implements ReadingRepository {
         readingToDoc(reading.copyWith(
           isSaved: saved?.isSaved ?? false,
           hasOpenedComparison: saved?.hasOpenedComparison ?? false,
-          isPublic: _isAlreadyPublic(saved) || reading.isPublic,
+          // 공개는 S06 저장에서만 바뀜 — 중간 저장은 있던 값 그대로
+          isPublic: saved?.isPublic ?? reading.isPublic,
         )),
       );
     });
@@ -86,11 +84,23 @@ class FirestoreReadingRepository implements ReadingRepository {
     String userId,
     Reading reading, {
     required ({String ko, String en})? summary,
-  }) {
+  }) async {
     final readingRef = _reading(userId, reading.poemId);
     final userRef = _user(userId);
     final conversationId = publicConversationIdOf(userId, reading.poemId);
     final conversationRef = _conversation(conversationId);
+
+    // 공개를 끄면 내 공개 대화랑 거기 달린 공감도 같이 지움 (12/08)
+    // 트랜잭션 안에선 목록을 못 읽어서 공감 목록은 먼저 읽어 둠
+    // ponytail: 이 사이에 누가 공감하면 그 하나는 남음. 다시 공개하면 그 사람 하트만 켜진 채 0 — 드물어서 둠
+    List<DocumentReference<Map<String, dynamic>>> empathyRefs = [];
+    if (!reading.isPublic) {
+      final mine = await conversationRef.get();
+      if (mine.exists) {
+        final empathies = await conversationRef.collection('empathies').get();
+        empathyRefs = empathies.docs.map((d) => d.reference).toList();
+      }
+    }
 
     return _db.runTransaction((tx) async {
       // 트랜잭션에서는 읽기를 모두 쓰기보다 먼저 한다
@@ -103,8 +113,9 @@ class FirestoreReadingRepository implements ReadingRepository {
       final saved = reading.copyWith(
         isSaved: true,
         hasOpenedComparison: before?.hasOpenedComparison ?? false,
-        isPublic: _isAlreadyPublic(before) || reading.isPublic,
+        isPublic: reading.isPublic,
       );
+      final removesConversation = !saved.isPublic && conversationSnap.exists;
       final createsConversation = saved.isPublic &&
           !conversationSnap.exists &&
           saved.interpretation.trim().isNotEmpty;
@@ -131,6 +142,13 @@ class FirestoreReadingRepository implements ReadingRepository {
         tx.update(userRef, {
           'badgeIds': FieldValue.arrayUnion([saved.poemId]),
         });
+      }
+
+      if (removesConversation) {
+        for (final ref in empathyRefs) {
+          tx.delete(ref);
+        }
+        tx.delete(conversationRef);
       }
 
       if (replacesConversation) {
@@ -173,8 +191,12 @@ class FirestoreReadingRepository implements ReadingRepository {
   }
 
   @override
-  Future<void> resetReading(String userId, String poemId) {
+  Future<void> resetReading(String userId, String poemId) async {
     final ref = _reading(userId, poemId);
+    final marked = _readingOf(poemId, await ref.get())?.markedLines ?? const <int>[];
+    for (final lineNo in marked) {
+      await setMarkedLine(userId, poemId, lineNo, isMarked: false);
+    }
     return _db.runTransaction((tx) async {
       final saved = _readingOf(poemId, await tx.get(ref)) ?? Reading(poemId: poemId);
       // 보안 규칙 isFreshStart — 넷 다 비워야 대조 잠금이 풀림

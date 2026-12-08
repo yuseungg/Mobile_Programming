@@ -3,6 +3,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app/audio_sounds.dart';
 import 'app/language.dart';
@@ -82,6 +83,13 @@ class _YeobaekAppState extends State<YeobaekApp> {
       title: AppStrings.appName,
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
+      // 복사 · 붙여넣기 메뉴, 「뒤로」 · 「닫기」 같은 시스템 문구, 남은 글자 수도 KR / EN을 따른다.
+      // 없으면 KR이어도 「Cut · Copy · Paste」가 영어로 나온다.
+      locale: appLanguage.value == AppLanguage.ko
+          ? const Locale('ko')
+          : const Locale('en'),
+      supportedLocales: const [Locale('en'), Locale('ko')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       onGenerateRoute: AppRouter.onGenerateRoute,
       onGenerateInitialRoutes: AppRouter.onGenerateInitialRoutes,
     );
