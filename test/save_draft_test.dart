@@ -147,7 +147,7 @@ void main() {
     expect(saveTap(tester), isNotNull);
   });
 
-  testWidgets('공개 저장 — 요약이 20초 넘게 안 오면 대신 문장으로 저장함', (tester) async {
+  testWidgets('공개 저장 — 요약이 60초 넘게 안 오면 대신 문장으로 저장함', (tester) async {
     await tester.pumpWidget(MaterialApp(
       onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const SizedBox()),
       home: SaveScreen(poemId: 'jindallae', draftWriter: _DraftWriter('', isFallback: true),
@@ -157,7 +157,7 @@ void main() {
     await tester.tap(find.byType(Checkbox));
     await tester.pump();
     saveTap(tester)!();
-    await tester.pump(const Duration(seconds: 19));
+    await tester.pump(const Duration(seconds: 59));
     expect((await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!.isPublic, false);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
