@@ -36,6 +36,7 @@ void main() {
         findsOneWidget);
     expect(find.byType(BadgeImage), findsNWidgets(profile.badgeIds.length));
     expect(find.text(AppStrings.profileEmailLinked), findsOneWidget);
+    expect(find.text(AppStrings.profileShelfNote), findsOneWidget);
     expect(
       find.byWidgetPredicate((w) =>
           w is Image &&
@@ -54,6 +55,10 @@ void main() {
     expect(find.text(AppStrings.profileOtherTitle(profile.nickname)),
         findsOneWidget);
     expect(find.text(AppStrings.profileEmailLinked), findsNothing);
+    // 「당신의 생각」은 보는 사람 기준이라 남의 선반엔 맞지 않는다
+    expect(find.text(AppStrings.profileShelfNote), findsNothing);
+    expect(find.text(AppStrings.profileOtherShelfNote(profile.nickname)),
+        findsOneWidget);
   });
 
   for (final size in const [Size(600, 960), Size(390, 844), Size(320, 640)]) {
