@@ -1,10 +1,8 @@
 // S11 설정 바꾸기 — 주인: C · 요건 (d) 설정을 변경하는 화면
-// 질문 모델 · 비교 모델(각각 하나 선택), 말투(둘 중 하나), 대화 기록 지우기, 저장.
+// 질문 모델 · 비교 모델(각각 하나 선택), 말투(둘 중 하나), 저장.
 // - 저장하면 Repositories.settings에 쓰고 S10으로 돌아간다. 바뀐 게 없으면 저장 버튼은 꺼져 있다.
 //   (노트 디자인 11/30: 저장은 AppBar 글씨 단추에서 화면 아래 노란 붓 자국으로 옮겼다)
 // - 바꾼 걸 저장 안 하고 뒤로 가면(위 화살표 · 기기 뒤로) 한 번 묻는다 — S06(#106)과 같은 방식
-// - 대화 기록 지우기는 확인 창을 거친다. 모든 읽기의 대화만 비우고,
-//   저장한 해석 · 뱃지 · 누적일수 · 공개한 대화는 남긴다 (ReadingRepository.clearConversations).
 import 'package:flutter/material.dart';
 
 import '../../app/strings.dart';
@@ -30,7 +28,6 @@ class _SettingsEditScreenState extends State<SettingsEditScreen> {
   Settings? _draft; // 화면에서 고르는 중인 값
   bool _hasLoadFailed = false;
   bool _isSaving = false;
-  bool _isDeleting = false;
 
   bool get _isChanged {
     final saved = _saved;
@@ -86,42 +83,6 @@ class _SettingsEditScreenState extends State<SettingsEditScreen> {
       if (!mounted) return;
       setState(() => _isSaving = false);
       _showMessage(AppStrings.settingsEditSaveFailed);
-    }
-  }
-
-  Future<void> _deleteHistory() async {
-    final isConfirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(AppStrings.settingsDeleteDialogTitle),
-        content: Text(
-          AppStrings.settingsDeleteDialogBody,
-          style: AppText.body,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: Text(AppStrings.settingsDeleteCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: Text(AppStrings.settingsEditDeleteAction),
-          ),
-        ],
-      ),
-    );
-    if (isConfirmed != true || !mounted) return;
-
-    setState(() => _isDeleting = true);
-    try {
-      await Repositories.reading.clearConversations(Repositories.userId);
-      if (!mounted) return;
-      _showMessage(AppStrings.settingsDeleteDone);
-    } catch (_) {
-      if (!mounted) return;
-      _showMessage(AppStrings.settingsDeleteFailed);
-    } finally {
-      if (mounted) setState(() => _isDeleting = false);
     }
   }
 
@@ -240,40 +201,6 @@ class _SettingsEditScreenState extends State<SettingsEditScreen> {
                     selected: draft.tone == tone,
                     onTap: () => _update((d) => d.copyWith(tone: tone)),
                   ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            line,
-            const SizedBox(height: 20),
-            // 대화 기록 지우기 — 오른쪽에 밑줄 친 빨간 「지우기」
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      SettingsHeading(AppStrings.settingsEditDeleteHistory),
-                      const SizedBox(height: 6),
-                      Text(
-                        AppStrings.settingsEditDeleteHistoryCaption,
-                        style: AppText.caption,
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton(
-                  onPressed: _isDeleting ? null : _deleteHistory,
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.accent,
-                    textStyle: AppText.bodyStrong.copyWith(
-                      fontSize: 17,
-                      decoration: TextDecoration.underline,
-                      decorationColor: AppColors.accent,
-                    ),
-                    minimumSize: const Size(48, 48),
-                  ),
-                  child: Text(AppStrings.settingsEditDeleteAction),
-                ),
               ],
             ),
             const SizedBox(height: 44),
