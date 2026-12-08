@@ -36,11 +36,10 @@ class FakeReadingRepository implements ReadingRepository {
   Future<void> saveProgress(String userId, Reading reading) async {
     _checkLock(userId, reading);
     final saved = _of(userId)[reading.poemId];
-    final alreadyPublic = saved != null && saved.isSaved && saved.isPublic;
     _of(userId)[reading.poemId] = reading.copyWith(
       isSaved: saved?.isSaved ?? false,
       hasOpenedComparison: saved?.hasOpenedComparison ?? false,
-      isPublic: alreadyPublic || reading.isPublic, // 공개는 되돌릴 수 없다
+      isPublic: saved?.isPublic ?? reading.isPublic, // 공개는 S06 저장에서만 바뀜
     );
   }
 
@@ -55,15 +54,15 @@ class FakeReadingRepository implements ReadingRepository {
     final profile = _store.profiles[userId];
     if (profile == null) throw StateError('no profile: $userId');
 
-    final alreadyPublic = before != null && before.isSaved && before.isPublic;
     final saved = reading.copyWith(
       isSaved: true,
       hasOpenedComparison: before?.hasOpenedComparison ?? false,
-      isPublic: alreadyPublic || reading.isPublic, // 공개는 되돌릴 수 없다
+      isPublic: reading.isPublic, // 공개를 끄고 저장하면 공개 대화를 내림 (12/08)
     );
     // 공개 대화 id는 사용자 · 시마다 하나로 고정 — 있으면 다시 만들지 않는다
     final conversationId = publicConversationIdOf(userId, saved.poemId);
     final existing = _store.conversations[conversationId];
+    final removesConversation = !saved.isPublic && existing != null;
     final createsConversation = saved.isPublic &&
         existing == null &&
         saved.interpretation.trim().isNotEmpty;
@@ -88,6 +87,12 @@ class FakeReadingRepository implements ReadingRepository {
       _store.putProfile(
         profile.copyWith(badgeIds: [...profile.badgeIds, reading.poemId]),
       );
+    }
+
+    if (removesConversation) {
+      // 달린 공감도 같이 — 다시 공개하면 공감 0에서 시작
+      _store.conversations.remove(conversationId);
+      _store.empathies.remove(conversationId);
     }
 
     if (replacesConversation) {

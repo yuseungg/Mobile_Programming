@@ -142,18 +142,26 @@ void main() {
       );
     });
 
-    test('공개는 되돌릴 수 없다 — 비공개로 다시 저장해도 공개로 남는다', () async {
+    test('비공개로 다시 저장하면 공개 대화가 공감과 같이 내려가고, 다시 공개하면 공감 0인 새 글', () async {
       const reading =
           Reading(poemId: 'seosi', interpretation: '해석', isPublic: true);
       final before = store.conversations.length;
-      await readings.saveInterpretation('u1', reading, summary: (ko: '요약', en: 'Summary'));
+      final id = await readings.saveInterpretation('u1', reading, summary: (ko: '요약', en: 'Summary'));
+      store.empathies[id!] = {'u2'}; // 누가 공감해 둔 상태
 
       final again = await readings.saveInterpretation(
-          'u1', reading.copyWith(isPublic: false),
-          summary: (ko: '요약', en: 'Summary'));
+          'u1', reading.copyWith(isPublic: false), summary: null);
       expect(again, isNull);
-      expect((await readings.fetchReading('u1', 'seosi'))!.isPublic, isTrue);
-      expect(store.conversations.length, before + 1);
+      expect((await readings.fetchReading('u1', 'seosi'))!.isPublic, isFalse);
+      expect(store.conversations.length, before);
+      expect(store.empathies[id], isNull);
+
+      // 중간 저장은 공개 여부를 안 바꿈
+      await readings.saveProgress('u1', reading.copyWith(isPublic: true));
+      expect((await readings.fetchReading('u1', 'seosi'))!.isPublic, isFalse);
+
+      expect(await readings.saveInterpretation('u1', reading, summary: (ko: '요약', en: 'Summary')), id);
+      expect(store.conversations[id]!.empathyCount, 0);
     });
 
     test('공개 저장인데 요약이 없거나 한쪽 언어가 비면 아무것도 쓰지 않고 오류', () async {

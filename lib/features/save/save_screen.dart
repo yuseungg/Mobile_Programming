@@ -43,7 +43,7 @@ class _SaveScreenState extends State<SaveScreen> {
   Reading? _reading;
   bool _isLocked = false; // 대조 연 뒤엔 해석 못 고침 (기획서 F4)
   bool _isPublic = false;
-  bool _wasPublic = false; // 공개로 한 번 저장하면 못 되돌림
+  bool _wasPublic = false; // 공개로 저장했던 건지 — 끄면 저장할 때 내려간다고 알림
   bool _isEarlierText = false; // 저장했거나 보관해 둔 내 해석을 불러옴 (대화에서 모은 말 아님)
   bool _isSaving = false;
   bool _isDrafting = false; // 모델이 초안 쓰는 중
@@ -373,13 +373,13 @@ class _SaveScreenState extends State<SaveScreen> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            // 대조 연 뒤라도 비공개였으면 공개로 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
-                            // 공개는 못 되돌림 — 이유를 아래에 적어 둠
+                            // 대조 연 뒤라도 공개 · 비공개는 바꿀 수 있음 (해석은 못 고치니까 그대로 다시 저장됨)
+                            // 공개했던 걸 끄면 저장할 때 내려감 (12/08 — 전엔 한 번 공개하면 못 끄고 잠겨 있었음)
                             PublicCheck(
                               value: _isPublic,
-                              fixed: _wasPublic,
+                              unsharing: _wasPublic && !_isPublic,
                               // 저장 중에 바꾸면 화면만 바뀌고 저장되는 값은 그대로라 막음 (공개 저장은 요약 쓰느라 오래 걸림)
-                              onChanged: (_wasPublic || _isSaving)
+                              onChanged: _isSaving
                                   ? null
                                   : (value) => setState(() => _isPublic = value),
                             ),

@@ -145,11 +145,13 @@ service cloud.firestore {
         && r.hasOpenedComparison == false;
     }
 
-    function keepsLocks(old, r) {
+    function keepsLocks(userId, poemId, old, r) {
       return (!old.isSaved || r.isSaved)                                        // 저장은 되돌릴 수 없다
         && (!old.hasOpenedComparison || r.hasOpenedComparison || isFreshStart(r))  // 대조 열람도 (처음부터만 예외)
         && (!old.hasOpenedComparison || r.interpretation == old.interpretation || isFreshStart(r)) // 대조 후 해석 고정
-        && (!(old.isSaved && old.isPublic) || r.isPublic);                      // 공개는 되돌릴 수 없다
+        // 공개를 끄려면 같은 요청에서 내 공개 대화도 지워야 한다 (12/08 — S06 공개 체크를 다시 끌 수 있게)
+        && (!(old.isSaved && old.isPublic) || r.isPublic
+            || !existsAfter(conversationPath(userId + '_' + poemId)));
     }
 
     match /users/{userId}/readings/{poemId} {
@@ -157,7 +159,7 @@ service cloud.firestore {
       allow create: if isMe(userId) && validReading(request.resource.data);
       allow update: if isMe(userId)
         && validReading(request.resource.data)
-        && keepsLocks(resource.data, request.resource.data);
+        && keepsLocks(userId, poemId, resource.data, request.resource.data);
       allow delete: if false;
     }
 
@@ -267,7 +269,10 @@ service cloud.firestore {
         && getAfter(readingPath(request.auth.uid, resource.data.poemId)).data.isPublic == true
         && getAfter(readingPath(request.auth.uid, resource.data.poemId)).data.interpretation
              == request.resource.data.interpretation;
-      allow delete: if false;
+      // 공개 끄기 (12/08) — 내 것만, 같이 저장되는 내 읽기가 비공개일 때만
+      allow delete: if signedIn()
+        && conversationId == request.auth.uid + '_' + resource.data.poemId
+        && getAfter(readingPath(request.auth.uid, resource.data.poemId)).data.isPublic == false;
 
       match /empathies/{userId} {
         allow read: if isMe(userId)
@@ -281,6 +286,11 @@ service cloud.firestore {
           && getAfter(conversationPath(conversationId)).data.empathyCount
              == get(conversationPath(conversationId)).data.empathyCount - 1;
         allow update: if false;
+        // 공개를 끌 때 글 주인이 받은 공감을 같이 지운다 — 남겨 두면 다시 공개했을 때 공감 수 0인데
+        // 공감 문서는 남아서 그 사람이 누르면 -1이 됨. 주인은 지우려고 목록만 볼 수 있다
+        allow list: if get(conversationPath(conversationId)).data.userId == request.auth.uid;
+        allow delete: if get(conversationPath(conversationId)).data.userId == request.auth.uid
+          && !existsAfter(conversationPath(conversationId));
       }
     }
 
