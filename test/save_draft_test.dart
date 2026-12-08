@@ -1,5 +1,7 @@
 // 주인: B — S06 초안을 모델이 내 말만 가지고 다듬음 (#64)
 // 모델 초안은 그대로 저장 못 하고 고쳐야 저장됨. 못 쓰거나 늦으면 모은 말 그대로
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +10,7 @@ import 'package:yeobaek/data/fakes/fake_data.dart';
 import 'package:yeobaek/data/repositories.dart';
 import 'package:yeobaek/features/save/save_screen.dart';
 import 'package:yeobaek/writers/draft_writer.dart';
+import 'package:yeobaek/writers/summary_writer.dart';
 
 // 정해 둔 글 돌려주는 초안 작성기. 뭘 받았는지도 남김
 class _DraftWriter implements DraftWriter {
@@ -24,6 +27,12 @@ class _DraftWriter implements DraftWriter {
     await Future<void>.delayed(delay);
     return DraftText(text, isFallback: isFallback);
   }
+}
+
+// 답이 영영 안 오는 요약기
+class _NeverSummaryWriter implements SummaryWriter {
+  @override
+  Future<SummaryText> write(SummaryRequest request) => Completer<SummaryText>().future;
 }
 
 void main() {
@@ -62,10 +71,12 @@ void main() {
     expect(fieldText(tester), '나는 떠나는 건 님이고 남는 건 나라고 봤어요.');
     expect(find.text(AppStrings.saveDraftWrittenNotice), findsOneWidget);
     expect(saveTap(tester), isNull);
+    expect(find.text(AppStrings.saveEditToSave), findsOneWidget); // 왜 안 눌리는지 단추 위에
 
     await tester.enterText(find.byType(TextField), '떠나는 건 님이고 남는 건 나다.');
     await tester.pump();
     expect(saveTap(tester), isNotNull);
+    expect(find.text(AppStrings.saveEditToSave), findsNothing);
   });
 
   testWidgets('초안 쓰는 동안은 진행 막대 뜨고 칸 · 저장 막힘, 그동안 모은 말 보임', (tester) async {
@@ -134,5 +145,24 @@ void main() {
     expect(fieldText(tester), contains(myWords));
     expect(find.text(AppStrings.saveDraftWrittenNotice), findsNothing);
     expect(saveTap(tester), isNotNull);
+  });
+
+  testWidgets('공개 저장 — 요약이 20초 넘게 안 오면 대신 문장으로 저장함', (tester) async {
+    await tester.pumpWidget(MaterialApp(
+      onGenerateRoute: (_) => MaterialPageRoute<void>(builder: (_) => const SizedBox()),
+      home: SaveScreen(poemId: 'jindallae', draftWriter: _DraftWriter('', isFallback: true),
+          summaryWriter: _NeverSummaryWriter()),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(Checkbox));
+    await tester.pump();
+    saveTap(tester)!();
+    await tester.pump(const Duration(seconds: 19));
+    expect((await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!.isPublic, false);
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+    final saved = (await Repositories.reading.fetchReading(FakeData.myUserId, 'jindallae'))!;
+    expect(saved.isSaved, true);
+    expect(saved.isPublic, true);
   });
 }

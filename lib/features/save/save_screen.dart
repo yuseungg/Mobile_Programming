@@ -36,6 +36,8 @@ class SaveScreen extends StatefulWidget {
 }
 
 class _SaveScreenState extends State<SaveScreen> {
+  static const summaryTimeout = Duration(seconds: 20);
+
   final String _userId = Repositories.userId;
 
   Reading? _reading;
@@ -237,7 +239,8 @@ class _SaveScreenState extends State<SaveScreen> {
         conversation: toSave.conversation, interpretation: toSave.interpretation, language: language);
     SummaryText result;
     try {
-      result = await writer.write(request);
+      // 요약 한 번에 최대 60초 × 다시 쓰기라 2분 넘게 「저장하고 있어요」일 수 있었음 — 20초에서 끊음
+      result = await writer.write(request).timeout(summaryTimeout);
     } catch (e) {
       result = await const FakeSummaryWriter().write(request);
     }
@@ -380,6 +383,11 @@ class _SaveScreenState extends State<SaveScreen> {
                                   : (value) => setState(() => _isPublic = value),
                             ),
                             const SizedBox(height: 8),
+                            if (!onlyView && !_isDrafting && _modelDraft != null &&
+                                _interpretationController.text.trim() == _modelDraft) ...[
+                              Text(AppStrings.saveEditToSave, textAlign: TextAlign.center, style: AppText.bodySub),
+                              const SizedBox(height: 4),
+                            ],
                             // 형광펜 「저장하기」 (속은 FilledButton) — 가운데 한 토막
                             Center(
                               child: SizedBox(
