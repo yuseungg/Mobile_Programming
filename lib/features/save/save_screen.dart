@@ -36,7 +36,7 @@ class SaveScreen extends StatefulWidget {
 }
 
 class _SaveScreenState extends State<SaveScreen> {
-  static const summaryTimeout = Duration(seconds: 20);
+  static const summaryTimeout = Duration(seconds: 60);
 
   final String _userId = Repositories.userId;
 
@@ -239,7 +239,8 @@ class _SaveScreenState extends State<SaveScreen> {
         conversation: toSave.conversation, interpretation: toSave.interpretation, language: language);
     SummaryText result;
     try {
-      // 요약 한 번에 최대 60초 × 다시 쓰기라 2분 넘게 「저장하고 있어요」일 수 있었음 — 20초에서 끊음
+      // 요약 한 번에 최대 60초 × 다시 쓰기라 2분 넘게 「저장하고 있어요」일 수 있었음 — 60초에서 끊음
+      // 20초였는데 그러면 느린 모델 요약은 다 잘리고 사실 문장으로 대신 올라감 (12/08). 한 번 부르는 시간(60초)에 맞춤
       result = await writer.write(request).timeout(summaryTimeout);
     } catch (e) {
       result = await const FakeSummaryWriter().write(request);
