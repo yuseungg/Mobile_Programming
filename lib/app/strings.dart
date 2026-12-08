@@ -176,6 +176,7 @@ class AppStrings {
         '초기화하지 못했어요. 잠시 뒤에 다시 해 주세요.',
         "Couldn't reset. Please try again in a moment.",
       );
+  static String get homeResetting => _t('초기화하고 있어요', 'Resetting');
 
   // ── S04 읽기 ──────────────────────────────────
   static String readingAppBarTitle(String author, String title) =>
@@ -262,6 +263,9 @@ class AppStrings {
         'AI가 내가 한 말만 모아 다듬은 초안이에요. 내 문장으로 고쳐야 저장할 수 있어요.',
         'AI tidied only your own words into this draft. Edit it into your own sentences to save.',
       );
+  // 저장 버튼 바로 위 — 위쪽 안내만으로는 단추가 고장난 줄 알았음
+  static String get saveEditToSave =>
+      _t('초안을 고치면 저장할 수 있어요', 'Edit the draft to save it');
   static String get saveEvidenceLabel =>
       _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
@@ -483,33 +487,11 @@ class AppStrings {
   static String get settingsEditComparisonModel =>
       _t('비교할 때 쓸 모델', 'Model for comparing');
   static String get settingsEditTone => _t('AI 말투', 'AI tone');
-  static String get settingsEditDeleteHistory =>
-      _t('대화 기록 지우기', 'Delete conversation history');
-  static String get settingsEditDeleteAction => _t('지우기', 'Delete');
   static String get settingsEditSave => _t('저장', 'Save');
-  static String get settingsEditDeleteHistoryCaption => _t(
-        '저장한 해석과 뱃지는 남아요.',
-        'Saved interpretations and badges stay.',
-      );
   static String get settingsEditSaved => _t('설정을 저장했어요.', 'Settings saved.');
   static String get settingsEditSaveFailed => _t(
         '저장하지 못했어요. 잠시 후 다시 해 주세요.',
         "Couldn't save. Please try again in a moment.",
-      );
-  static String get settingsDeleteDialogTitle =>
-      _t('대화 기록을 지울까요?', 'Delete conversation history?');
-  static String get settingsDeleteDialogBody => _t(
-        '모든 시에서 AI와 나눈 대화가 지워지고, 되돌릴 수 없어요.\n'
-            '저장한 해석, 뱃지, 시를 읽은 날, 공개한 대화는 그대로 남아요.',
-        'Your conversations with AI on every poem will be deleted. This cannot be undone.\n'
-            'Saved interpretations, badges, reading days and shared conversations stay.',
-      );
-  static String get settingsDeleteCancel => _t('취소', 'Cancel');
-  static String get settingsDeleteDone =>
-      _t('대화 기록을 지웠어요.', 'Conversation history deleted.');
-  static String get settingsDeleteFailed => _t(
-        '지우지 못했어요. 잠시 후 다시 해 주세요.',
-        "Couldn't delete. Please try again in a moment.",
       );
 
   // 말투 (S10 · S11 공용)
