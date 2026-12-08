@@ -64,8 +64,10 @@ abstract interface class ReadingRepository {
   Future<void> openComparison(String userId, String poemId);
 
   /// S03 「초기화」 (B, 11/25 결정). 그 시를 처음부터 다시 읽게 한다.
-  /// 첫 낱말 · 대화 · 근거 행 · 해석을 비우고 대조 열람도 풀어서 새 해석을 저장할 수 있게 한다.
-  /// 멈춘 행(집계랑 같이 움직임) · 저장 여부 · 공개 여부 · 뱃지는 그대로 (되돌릴 수 없다).
+  /// 첫 낱말 · 대화 · 근거 행 · 해석 · 멈춘 행을 비우고 대조 열람도 풀어서 새 해석을 저장할 수 있게 한다.
+  /// 멈춘 행은 [setMarkedLine]으로 한 줄씩 풀어 lineStops 집계도 같이 줄인다 (보안 규칙이 한 번에 한 줄).
+  /// 밑줄부터 푼다 — 중간에 실패해도 대화가 남아 있어 다시 초기화할 수 있게.
+  /// 저장 여부 · 공개 여부 · 뱃지는 그대로 (되돌릴 수 없다).
   /// 공개 대화는 여기서 안 건드리고, 새 해석을 공개 저장할 때 바뀐다 ([saveInterpretation]).
   Future<void> resetReading(String userId, String poemId);
 

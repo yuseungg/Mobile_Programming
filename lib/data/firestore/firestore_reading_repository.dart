@@ -173,8 +173,12 @@ class FirestoreReadingRepository implements ReadingRepository {
   }
 
   @override
-  Future<void> resetReading(String userId, String poemId) {
+  Future<void> resetReading(String userId, String poemId) async {
     final ref = _reading(userId, poemId);
+    final marked = _readingOf(poemId, await ref.get())?.markedLines ?? const <int>[];
+    for (final lineNo in marked) {
+      await setMarkedLine(userId, poemId, lineNo, isMarked: false);
+    }
     return _db.runTransaction((tx) async {
       final saved = _readingOf(poemId, await tx.get(ref)) ?? Reading(poemId: poemId);
       // 보안 규칙 isFreshStart — 넷 다 비워야 대조 잠금이 풀림
