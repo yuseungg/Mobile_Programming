@@ -113,6 +113,21 @@ void main() {
       expect(find.text('로그인'), findsOneWidget);
     });
 
+    testWidgets('시스템 문구(복사 · 붙여넣기 · 뒤로)도 KR / EN을 따른다', (tester) async {
+      await tester.pumpWidget(const YeobaekApp());
+      await tester.pumpAndSettle();
+      MaterialLocalizations strings() => MaterialLocalizations.of(
+          tester.element(find.byType(TextField).first));
+      expect(strings().copyButtonLabel, '복사');
+      expect(strings().backButtonTooltip, '뒤로');
+
+      await tester.tap(find.text(AppStrings.languageEnglish));
+      await tester.pumpAndSettle();
+      expect(strings().copyButtonLabel, 'Copy');
+      expect(strings().backButtonTooltip, 'Back');
+      expect(find.text('Sign in'), findsOneWidget);
+    });
+
     testWidgets('처음 설치하고 켜면 S01부터 영어', (tester) async {
       await loadAppLanguage(); // main()이 runApp 전에 부르는 것과 같다
       await tester.pumpWidget(const YeobaekApp());
