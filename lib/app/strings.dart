@@ -176,6 +176,7 @@ class AppStrings {
         '초기화하지 못했어요. 잠시 뒤에 다시 해 주세요.',
         "Couldn't reset. Please try again in a moment.",
       );
+  static String get homeResetting => _t('초기화하고 있어요', 'Resetting');
 
   // ── S04 읽기 ──────────────────────────────────
   static String readingAppBarTitle(String author, String title) =>
@@ -262,6 +263,9 @@ class AppStrings {
         'AI가 내가 한 말만 모아 다듬은 초안이에요. 내 문장으로 고쳐야 저장할 수 있어요.',
         'AI tidied only your own words into this draft. Edit it into your own sentences to save.',
       );
+  // 저장 버튼 바로 위 — 위쪽 안내만으로는 단추가 고장난 줄 알았음
+  static String get saveEditToSave =>
+      _t('초안을 고치면 저장할 수 있어요', 'Edit the draft to save it');
   static String get saveEvidenceLabel =>
       _t('대화에서 확인한 줄', 'Lines confirmed in the conversation');
   static String get savePublicLabel =>
