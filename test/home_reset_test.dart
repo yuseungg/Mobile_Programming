@@ -174,7 +174,7 @@ void main() {
     final after = await Repositories.reading.fetchStopCounts(poemId);
     expect(after[3] ?? 0, before[3]! - 1); // 집계도 같이 줄어듦
     expect(after[5] ?? 0, before[5]! - 1);
-    expect(reset.isPublic, true); // 공개는 되돌릴 수 없음
+    expect(reset.isPublic, true); // 초기화로는 공개가 안 바뀜 (끄는 건 S06에서)
 
     // 빈 해석으로는 대조를 열어도 안 잠김 (잠기면 새 해석을 못 씀)
     await Repositories.reading.openComparison(me, poemId);
