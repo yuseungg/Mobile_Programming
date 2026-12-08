@@ -275,9 +275,10 @@ class AppStrings {
         '대화 전체와 요약, 해석을 닉네임과 함께 올립니다',
         'Your whole conversation, a summary and your interpretation are posted with your nickname',
       );
-  static String get savePublicFixed => _t(
-        '이미 공개한 대화는 되돌릴 수 없어요.',
-        "A conversation you've shared can't be unshared.",
+  // 공개했던 걸 끄면 (12/08) — 저장해야 내려가고, 공감도 같이 없어짐
+  static String get savePublicOff => _t(
+        '끄고 저장하면 모두의 대화에서 내려가고, 받은 공감도 없어져요.',
+        'Save with this off to take it down from Conversations. Its empathy is cleared too.',
       );
   static String get saveLockNotice => _t(
         '저장해야 전문가 해석과 다른 사람의 대화가 열려요.',
