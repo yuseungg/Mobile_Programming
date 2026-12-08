@@ -248,7 +248,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(poemTile);
     await tester.pumpAndSettle();
-    await tester.pageBack();
+    // pageBack()은 영어 툴팁 'Back'으로 찾는다 — YeobaekApp은 KR이면 시스템 문구도 한국어
+    await tester.tap(find.byTooltip('뒤로'));
     await tester.pumpAndSettle();
 
     // 가짜 데이터 마지막으로 센 날이 10월 7일이라 오늘 들어가면 +1
